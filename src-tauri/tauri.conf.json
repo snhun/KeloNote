@@ -16,7 +16,8 @@
         "minWidth": 780,
         "minHeight": 540,
         "resizable": true,
-        "fullscreen": false
+        "fullscreen": false,
+        "decorations": false
       }
     ],
     "security": {

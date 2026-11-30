@@ -33,7 +33,12 @@ fn setup_system_tray(app: &tauri::App) -> Result<(), Box<dyn std::error::Error>>
         .show_menu_on_left_click(false)
         .on_menu_event(|app, event| match event.id.as_ref() {
             "tray_show" => show_main_window(app),
-            "tray_quit" => app.exit(0),
+            "tray_quit" => {
+                if let Some(db) = app.try_state::<Database>() {
+                    db.checkpoint();
+                }
+                app.exit(0);
+            }
             _ => {}
         })
         .on_tray_icon_event(|tray, event| {
@@ -89,12 +94,14 @@ pub fn run() {
             commands::get_db_size,
             commands::import_snapshot,
             commands::save_notebook,
+            commands::save_notebooks_batch,
             commands::delete_notebook,
             commands::save_note,
             commands::save_notes_batch,
             commands::delete_note_permanently,
             commands::empty_trash,
             commands::search_notes,
+            commands::search_note_ids,
             commands::export_zip_archive,
             commands::import_zip_archive,
             commands::test_webdav,

@@ -1,4 +1,15 @@
-use crate::models::{Note, WorkspaceSnapshot};
+use crate::models::{Note, Notebook, WorkspaceSnapshot};
+use serde::Deserialize;
+
+#[derive(Deserialize)]
+struct RawBackupSnapshot {
+    #[serde(default)]
+    version: String,
+    #[serde(default)]
+    exported_at: i64,
+    notebooks: Vec<Notebook>,
+    notes: Vec<Note>,
+}
 use std::collections::HashSet;
 use std::io::{Cursor, Read, Write};
 use zip::write::SimpleFileOptions;
@@ -30,8 +41,10 @@ pub fn create_zip_bytes(snapshot: &WorkspaceSnapshot) -> Result<Vec<u8>, String>
             let safe_name = sanitize_filename(&note.title);
             let safe_short_id = sanitize_id_fragment(&note.id, idx);
             let mut entry_path = format!("notes/{}_{}.md", safe_name, safe_short_id);
-            if used_paths.contains(&entry_path) {
-                entry_path = format!("notes/{}_{}_{}.md", safe_name, safe_short_id, idx);
+            let mut suffix = idx;
+            while used_paths.contains(&entry_path) {
+                entry_path = format!("notes/{}_{}_{}.md", safe_name, safe_short_id, suffix);
+                suffix = suffix.saturating_add(1);
             }
             let md_doc = format_note_as_markdown(note);
             zip.start_file(&entry_path, options)
@@ -91,15 +104,20 @@ pub fn parse_zip_bytes(bytes: &[u8]) -> Result<WorkspaceSnapshot, String> {
     if json_str.len() as u64 > MAX_MANIFEST_BYTES {
         return Err("manifest.json 解压后体积超过安全限制 (64 MB)".to_string());
     }
-    let raw_val: serde_json::Value = serde_json::from_str(&json_str)
-        .map_err(|e| format!("manifest.json 格式无效: {e}"))?;
-    let has_valid_arrays = raw_val.get("notebooks").and_then(|v| v.as_array()).is_some()
-        && raw_val.get("notes").and_then(|v| v.as_array()).is_some();
-    if !has_valid_arrays {
-        return Err("manifest.json 缺少有效的 notebooks 或 notes 数据，不是有效的 KeloNote 备份".to_string());
-    }
-    serde_json::from_value::<WorkspaceSnapshot>(raw_val)
-        .map_err(|e| format!("manifest.json 格式无效: {e}"))
+    // 单次反序列化直接校验必填 notebooks/notes 数组，避免先构建 serde_json::Value DOM 造成的双倍内存峰值
+    let raw: RawBackupSnapshot = serde_json::from_str(&json_str).map_err(|e| {
+        format!("manifest.json 格式无效或缺少有效的 notebooks/notes 数据: {e}")
+    })?;
+    Ok(WorkspaceSnapshot {
+        version: if raw.version.trim().is_empty() {
+            env!("CARGO_PKG_VERSION").to_string()
+        } else {
+            raw.version
+        },
+        exported_at: raw.exported_at,
+        notebooks: raw.notebooks,
+        notes: raw.notes,
+    })
 }
 
 /// 取安全过滤后 ID 的末尾 8 位（保留随机熵，避免同时段创建的 uid 前缀碰撞）
@@ -207,7 +225,6 @@ fn sanitize_filename(name: &str) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::models::Notebook;
 
     #[test]
     fn test_zip_roundtrip_and_sanitize() {

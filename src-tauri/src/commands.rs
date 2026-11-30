@@ -57,6 +57,14 @@ pub fn save_notebook(db: State<'_, Database>, notebook: Notebook) -> Result<(), 
 }
 
 #[tauri::command]
+pub fn save_notebooks_batch(
+    db: State<'_, Database>,
+    notebooks: Vec<Notebook>,
+) -> Result<(), String> {
+    db.upsert_notebooks_batch(&notebooks)
+}
+
+#[tauri::command]
 pub fn delete_notebook(
     db: State<'_, Database>,
     id: String,
@@ -88,6 +96,11 @@ pub fn empty_trash(db: State<'_, Database>) -> Result<usize, String> {
 #[tauri::command]
 pub fn search_notes(db: State<'_, Database>, query: String) -> Result<Vec<Note>, String> {
     db.search_notes(&query)
+}
+
+#[tauri::command]
+pub fn search_note_ids(db: State<'_, Database>, query: String) -> Result<Vec<String>, String> {
+    db.search_note_ids(&query)
 }
 
 /// 使用 Tauri 2 零拷贝二进制 IPC 返回 ZIP 字节流，避免 JSON 整数数组序列化带来的内存膨胀

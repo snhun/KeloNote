@@ -14,9 +14,7 @@ pub struct Database {
 
 impl Drop for Database {
     fn drop(&mut self) {
-        if let Ok(conn) = self.conn.lock() {
-            let _ = conn.execute_batch("PRAGMA optimize; PRAGMA wal_checkpoint(PASSIVE);");
-        }
+        self.checkpoint();
     }
 }
 
@@ -72,6 +70,13 @@ impl Database {
             total = total.saturating_add(meta.len());
         }
         total
+    }
+
+    /// 主动优化查询计划并刷盘 WAL，供应用退出前或 Drop 时调用
+    pub fn checkpoint(&self) {
+        if let Ok(conn) = self.conn.lock() {
+            let _ = conn.execute_batch("PRAGMA optimize; PRAGMA wal_checkpoint(PASSIVE);");
+        }
     }
 
     fn lock(&self) -> Result<MutexGuard<'_, Connection>, String> {
@@ -289,6 +294,44 @@ impl Database {
             }
         }
         Self::upsert_notebook_conn(&conn, &clean_nb).map_err(|e| e.to_string())
+    }
+
+    /// 单事务批量写入笔记本（含环状层级检测），消除目录树导入时的 N 次 IPC 与事务开销
+    pub fn upsert_notebooks_batch(&self, notebooks: &[Notebook]) -> Result<(), String> {
+        if notebooks.is_empty() {
+            return Ok(());
+        }
+        let mut conn = self.lock()?;
+        let tx = conn.transaction().map_err(|e| e.to_string())?;
+        let mut parent_map = Self::list_notebook_parents_conn(&tx)?;
+        for nb in notebooks {
+            if !nb.id.trim().is_empty() {
+                parent_map.insert(nb.id.clone(), nb.parent_id.clone());
+            }
+        }
+        for nb in notebooks {
+            if nb.id.trim().is_empty() {
+                continue;
+            }
+            let mut clean_nb = nb.clone();
+            if clean_nb.title.trim().is_empty() {
+                clean_nb.title = "未命名笔记本".to_string();
+            }
+            if clean_nb.icon.trim().is_empty() {
+                clean_nb.icon = "📁".to_string();
+            }
+            if let Some(ref pid) = clean_nb.parent_id {
+                if pid == &clean_nb.id
+                    || !parent_map.contains_key(pid)
+                    || Self::would_create_cycle(&parent_map, &clean_nb.id, pid)
+                {
+                    clean_nb.parent_id = None;
+                }
+            }
+            parent_map.insert(clean_nb.id.clone(), clean_nb.parent_id.clone());
+            Self::upsert_notebook_conn(&tx, &clean_nb).map_err(|e| e.to_string())?;
+        }
+        tx.commit().map_err(|e| e.to_string())
     }
 
     fn upsert_notebook_conn(conn: &Connection, nb: &Notebook) -> rusqlite::Result<()> {
@@ -614,6 +657,96 @@ impl Database {
         Ok(notes)
     }
 
+    /// 轻量级全文检索：仅返回匹配的笔记 ID 列表，供前端大库检索零正文 IPC 传输使用
+    pub fn search_note_ids(&self, query: &str) -> Result<Vec<String>, String> {
+        let q = query.trim();
+        let conn = self.lock()?;
+        if q.is_empty() {
+            let mut stmt = conn
+                .prepare_cached(
+                    "SELECT id FROM notes WHERE is_trashed = 0 ORDER BY is_pinned DESC, updated_at DESC",
+                )
+                .map_err(|e| e.to_string())?;
+            let rows = stmt
+                .query_map([], |row| row.get::<_, String>(0))
+                .map_err(|e| e.to_string())?;
+            return rows.collect::<Result<Vec<_>, _>>().map_err(|e| e.to_string());
+        }
+
+        let tokens: Vec<&str> = q.split_whitespace().collect();
+        let is_fts_safe = !tokens.is_empty()
+            && tokens
+                .iter()
+                .all(|t| t.chars().all(|c| c.is_ascii_alphanumeric()));
+
+        if is_fts_safe {
+            let fts_query = tokens
+                .iter()
+                .map(|t| format!(""{}"*", t.replace('"', """")))
+                .collect::<Vec<_>>()
+                .join(" ");
+            let fts_result = (|| -> Result<Vec<String>, rusqlite::Error> {
+                let mut stmt = conn.prepare_cached(
+                    "SELECT n.id
+                     FROM notes n
+                     INNER JOIN notes_fts f ON f.rowid = n.rowid
+                     WHERE n.is_trashed = 0 AND notes_fts MATCH ?1
+                     ORDER BY n.is_pinned DESC, n.updated_at DESC",
+                )?;
+                let rows = stmt.query_map(params![fts_query], |row| row.get::<_, String>(0))?;
+                rows.collect()
+            })();
+            if let Ok(ids) = fts_result {
+                if !ids.is_empty() {
+                    return Ok(ids);
+                }
+            }
+        }
+
+        let anchor_token = tokens
+            .iter()
+            .max_by_key(|t| t.chars().count())
+            .copied()
+            .unwrap_or(tokens[0]);
+        let anchor_pattern = format!("%{}%", Self::escape_like(anchor_token));
+        let lower_tokens: Vec<String> = tokens.iter().map(|t| t.to_lowercase()).collect();
+        let mut stmt = conn
+            .prepare_cached(
+                "SELECT id, title, body, tags_json
+                 FROM notes
+                 WHERE is_trashed = 0 AND (
+                    title LIKE ?1 ESCAPE '\'
+                    OR body LIKE ?1 ESCAPE '\'
+                    OR tags_json LIKE ?1 ESCAPE '\'
+                 )
+                 ORDER BY is_pinned DESC, updated_at DESC",
+            )
+            .map_err(|e| e.to_string())?;
+        let mut rows = stmt.query(params![anchor_pattern]).map_err(|e| e.to_string())?;
+        let mut matched_ids = Vec::new();
+        while let Some(row) = rows.next().map_err(|e| e.to_string())? {
+            let id: String = row.get(0).map_err(|e| e.to_string())?;
+            let title: String = row.get(1).map_err(|e| e.to_string())?;
+            let body: String = row.get(2).map_err(|e| e.to_string())?;
+            let tags_raw: String = row.get(3).map_err(|e| e.to_string())?;
+            let tags: Vec<String> = serde_json::from_str(&tags_raw).unwrap_or_default();
+            let title_l = title.to_lowercase();
+            let tags_l = tags.join(" ").to_lowercase();
+            let mut body_l: Option<String> = None;
+            let matched = lower_tokens.iter().all(|t| {
+                if title_l.contains(t) || tags_l.contains(t) {
+                    return true;
+                }
+                let bl = body_l.get_or_insert_with(|| body.to_lowercase());
+                bl.contains(t)
+            });
+            if matched {
+                matched_ids.push(id);
+            }
+        }
+        Ok(matched_ids)
+    }
+
     /// 单锁一致性导出完整工作区快照
     pub fn export_snapshot(&self) -> Result<WorkspaceSnapshot, String> {
         let conn = self.lock()?;
@@ -895,5 +1028,28 @@ mod tests {
             exported.notes[0].tags,
             vec!["rust".to_string(), "笔记".to_string()]
         );
+    }
+
+    #[test]
+    fn test_upsert_notebooks_batch_and_search_note_ids() {
+        let db = Database::open_in_memory().unwrap();
+        db.upsert_notebooks_batch(&[
+            sample_nb("nb-child", "Child", Some("nb-root")),
+            sample_nb("nb-root", "Root", None),
+        ])
+        .unwrap();
+        let snap = db.export_snapshot().unwrap();
+        assert_eq!(snap.notebooks.len(), 2);
+        let child = snap.notebooks.iter().find(|n| n.id == "nb-child").unwrap();
+        assert_eq!(child.parent_id.as_deref(), Some("nb-root"));
+
+        db.upsert_notes_batch(&[
+            sample_note("n1", "nb-root", "SQLite FTS5 Engine", "Native fast search"),
+            sample_note("n2", "nb-child", "中文索引测试", "验证轻量级 ID 检索"),
+        ])
+        .unwrap();
+        assert_eq!(db.search_note_ids("sqlite fts5").unwrap(), vec!["n1"]);
+        assert_eq!(db.search_note_ids("轻量级").unwrap(), vec!["n2"]);
+        db.checkpoint();
     }
 }

@@ -71,7 +71,12 @@ impl PortableState {
         if meta.len() > MAX_SETTINGS_BYTES as u64 {
             return Err("本地配置文件体积异常，超过安全限制 (1 MB)".to_string());
         }
-        std::fs::read_to_string(&path).map_err(|e| format!("读取本地配置文件失败: {e}"))
+        let content =
+            std::fs::read_to_string(&path).map_err(|e| format!("读取本地配置文件失败: {e}"))?;
+        if content.trim().is_empty() {
+            return Ok("{}".to_string());
+        }
+        Ok(content)
     }
 
     pub fn save_settings(&self, json_str: &str) -> Result<(), String> {

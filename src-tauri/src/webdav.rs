@@ -58,10 +58,13 @@ fn validate_config(cfg: &WebDavConfig) -> Result<(), String> {
     if url.contains('?') || url.contains('#') || url.chars().any(char::is_control) {
         return Err("WebDAV 服务器地址不能包含查询参数、锚点或控制字符".to_string());
     }
-    let rest = url
-        .strip_prefix("https://")
-        .or_else(|| url.strip_prefix("http://"))
-        .ok_or_else(|| "WebDAV 服务器地址必须以 https:// 或 http:// 开头".to_string())?;
+    let rest = if url.len() >= 8 && url[..8].eq_ignore_ascii_case("https://") {
+        &url[8..]
+    } else if url.len() >= 7 && url[..7].eq_ignore_ascii_case("http://") {
+        &url[7..]
+    } else {
+        return Err("WebDAV 服务器地址必须以 https:// 或 http:// 开头".to_string());
+    };
     let host = rest.split('/').next().unwrap_or("").trim();
     if host.is_empty() || host.chars().any(char::is_whitespace) {
         return Err("WebDAV 服务器地址缺少有效主机名".to_string());
@@ -126,6 +129,7 @@ pub fn test_connection(cfg: &WebDavConfig) -> Result<String, String> {
     let http = client()?;
     let target = join_dir_url(&cfg.url, &cfg.remote_dir);
     let resp = apply_auth(http.request(dav_method(b"PROPFIND")?, &target), cfg)
+        .timeout(Duration::from_secs(15))
         .header("Depth", "0")
         .header("Content-Type", "application/xml; charset=utf-8")
         .body(PROPFIND_MIN_BODY)
@@ -166,6 +170,7 @@ fn ensure_remote_dir(http: &Client, cfg: &WebDavConfig, skip_probe: bool) -> Res
     if !skip_probe {
         let target = join_dir_url(&cfg.url, &cfg.remote_dir);
         if let Ok(resp) = apply_auth(http.request(dav_method(b"PROPFIND")?, &target), cfg)
+            .timeout(Duration::from_secs(15))
             .header("Depth", "0")
             .header("Content-Type", "application/xml; charset=utf-8")
             .body(PROPFIND_MIN_BODY)
@@ -374,9 +379,9 @@ fn parse_propfind_zip_entries(xml: &str) -> Vec<RemoteBackupEntry> {
                                 {
                                     entries.push(RemoteBackupEntry {
                                         name,
-                                        href: href.clone(),
+                                        href: std::mem::take(&mut href),
                                         size_bytes: size,
-                                        last_modified: modified.clone(),
+                                        last_modified: modified.take(),
                                     });
                                 }
                             }
