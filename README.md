@@ -8,19 +8,30 @@
 
 ## 中文简介
 
-**KeloNote（柯洛笔记）** 是一款受 [Joplin](https://github.com/laurent22/joplin) 启发、基于 **Tauri 2.0 + Rust + SQLite (FTS5)** 构建的离线优先全平台 Markdown 笔记应用，专注**原生高性能、低内存占用、WebDAV 云端备份与 ZIP 压缩归档**。
+**KeloNote（柯洛笔记）** 是一款受 [Joplin](https://github.com/laurent22/joplin) 启发、基于 **Tauri 2.0 + Rust + SQLite (FTS5)** 构建的**绿色便携、离线优先**全平台 Markdown 笔记应用，专注**原生高性能、低内存占用、数据随目录便携迁移、WebDAV 云端备份与 ZIP 压缩归档**。
 
 ### 核心特性
-- **全平台原生与低占用**：复用操作系统原生 WebView，Rust 核心编译为原生机器码，覆盖 Windows、macOS（Apple Silicon / Intel）与 Linux（并支持扩展 Android / iOS）。
-- **离线优先与高速检索**：本地 SQLite WAL 模式存储，内置 FTS5 全文索引，支持多级嵌套笔记本、标签筛选、待办事项（To-Do）、星标置顶与回收站。
-- **实时分栏 Markdown 编辑器**：支持编辑 / 分栏 / 预览三模式切换、文档大纲跳转、笔记内查找（`Ctrl/Cmd+F`）、多行缩进、交互式待办复选框与深色/浅色主题。
-- **ZIP 压缩备份与恢复**：内置 Deflate 压缩打包 `manifest.json` 及带 YAML Frontmatter 的 `notes/*.md`，支持一键导出与无损迁移。
+- **绿色软件与无感迁移**：默认将全部数据保存在程序同级 `data/` 目录（含 `kelonote.sqlite3` 笔记数据库、`settings.json` 主题/界面/WebDAV 配置及 Windows `webview2/` 缓存），不污染系统盘与注册表；重装系统、更换电脑或拷贝至 U 盘后直接双击即可无缝继续使用。若安装在只读系统目录，则自动降级到系统应用目录确保稳定运行。
+- **全平台原生与低占用**：复用操作系统原生 WebView，Rust 核心编译为原生机器码，提供 Windows 绿色免安装 ZIP 与安装包、macOS（Apple Silicon / Intel）与 Linux（AppImage / deb）。
+- **离线优先与高速检索**：本地 SQLite WAL 模式存储，内置 FTS5 全文索引，支持多级嵌套笔记本、标签筛选、待办事项（To-Do）、星标置顶与回收站一键撤销。
+- **实时分栏 Markdown 编辑器**：支持编辑 / 分栏 / 预览三模式切换、文档大纲跳转、笔记内查找（`Ctrl/Cmd+F`）、多行缩进、交互式待办复选框、深色/浅色主题以及中/英双语即时切换（默认中文）。
+- **ZIP 压缩备份与恢复**：内置 Deflate 压缩打包 `manifest.json` 及带 YAML Frontmatter 的 `notes/*.md`，支持拖放导入与无损迁移。
 - **WebDAV 云端备份同步**：原生支持坚果云（Nutstore）、Nextcloud、群晖 NAS、Alist 等标准 WebDAV 服务。
+
+### 绿色目录结构
+```text
+KeloNote/
+├── KeloNote.exe          # Windows 主程序（macOS 为 KeloNote.app 同级目录，Linux 为 AppImage 同级目录）
+└── data/
+    ├── kelonote.sqlite3  # 笔记、笔记本、标签与 FTS5 全文索引数据库
+    ├── settings.json     # 主题、视图偏好、折叠状态与 WebDAV 配置
+    └── webview2/         # Windows WebView2 本地缓存（自动隔离在目录内）
+```
 
 ### GitHub Actions 手动构建与发布
 1. 将本仓库推送至 GitHub，打开仓库的 **Actions** 页面。
 2. 选择 **构建与发布 Release** 工作流，点击 **Run workflow**。
-3. 填写发布版本号（默认 `1.0.0`，为全局唯一版本号来源），按需勾选 **是否发布 GitHub Release**，运行后即可自动编译各操作系统安装包并发布。
+3. 填写发布版本号（默认 `1.0.0`，为全局唯一版本号来源），按需勾选 **是否发布 GitHub Release**，运行后即可自动编译各操作系统安装包及 Windows 绿色便携压缩包。
 
 ### 开源协议
 本项目基于 [MIT License](LICENSE) 开源。
@@ -29,12 +40,13 @@
 
 ## English Introduction
 
-**KeloNote** is an offline-first, cross-platform Markdown note-taking application inspired by [Joplin](https://github.com/laurent22/joplin) and built with **Tauri 2.0 + Rust + SQLite (FTS5)**. It focuses on **native high performance, low memory footprint, WebDAV cloud backup, and ZIP compressed archiving**.
+**KeloNote** is a **portable, offline-first**, cross-platform Markdown note-taking application inspired by [Joplin](https://github.com/laurent22/joplin) and built with **Tauri 2.0 + Rust + SQLite (FTS5)**. It focuses on **native high performance, low memory footprint, self-contained portable data storage, WebDAV cloud backup, and ZIP compressed archiving**.
 
 ### Key Features
-- **Cross-Platform Native & Lightweight**: Uses the OS-native WebView with a compiled Rust core, supporting Windows, macOS (Apple Silicon & Intel), and Linux (with Tauri 2.0 mobile readiness for Android & iOS).
+- **True Portable / Green Mode**: Stores all notes (`data/kelonote.sqlite3`), app preferences & WebDAV settings (`data/settings.json`), and Windows WebView2 profile (`data/webview2/`) inside a `data/` folder right next to the application (`KeloNote.exe`, `KeloNote.app`, or `.AppImage`). Copy the folder to another drive or reinstall your OS and open it seamlessly without losing data. Automatically falls back to the OS app-data directory if installed in a read-only location.
+- **Cross-Platform Native & Lightweight**: Uses the OS-native WebView with a compiled Rust core, shipping a ready-to-run Windows portable ZIP alongside Windows/macOS/Linux installers.
 - **Offline-First & Fast Search**: Local SQLite WAL storage with FTS5 full-text search, nested notebooks, tags, to-dos, pinned notes, and trash management.
-- **Live Split Markdown Editor**: Supports Edit / Split / Preview modes, document outline navigation, in-note find (`Ctrl/Cmd+F`), multi-line indentation, interactive task checkboxes, and Light / Dark themes.
+- **Live Split Markdown Editor**: Supports Edit / Split / Preview modes, document outline navigation, in-note find (`Ctrl/Cmd+F`), multi-line indentation, interactive task checkboxes, Light / Dark themes, and instant Chinese / English UI switching (defaults to Chinese).
 - **ZIP Compressed Backup & Restore**: Exports Deflate-compressed `.zip` archives containing `manifest.json` and YAML-frontmatter `notes/*.md` files for lossless backup and migration.
 - **WebDAV Cloud Backup**: Native Rust WebDAV client compatible with Nutstore, Nextcloud, Synology NAS, Alist, and other standard WebDAV servers.
 

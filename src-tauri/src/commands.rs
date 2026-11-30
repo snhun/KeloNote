@@ -1,12 +1,31 @@
 use crate::backup;
 use crate::db::Database;
 use crate::models::{
-    BackupResult, Note, Notebook, RemoteBackupEntry, WebDavConfig, WorkspaceSnapshot,
+    BackupResult, Note, Notebook, PortableInfo, RemoteBackupEntry, WebDavConfig, WorkspaceSnapshot,
 };
+use crate::portable::PortableState;
 use crate::webdav;
 use chrono::Local;
 use tauri::ipc::{InvokeBody, Request, Response};
 use tauri::State;
+
+#[tauri::command]
+pub fn get_portable_info(portable: State<'_, PortableState>) -> PortableInfo {
+    portable.info()
+}
+
+#[tauri::command]
+pub fn load_app_settings(portable: State<'_, PortableState>) -> Result<String, String> {
+    portable.load_settings()
+}
+
+#[tauri::command]
+pub fn save_app_settings(
+    portable: State<'_, PortableState>,
+    settings_json: String,
+) -> Result<(), String> {
+    portable.save_settings(&settings_json)
+}
 
 #[tauri::command]
 pub fn get_workspace(db: State<'_, Database>) -> Result<WorkspaceSnapshot, String> {

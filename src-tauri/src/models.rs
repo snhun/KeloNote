@@ -85,3 +85,9 @@ pub struct BackupResult {
     pub compressed_bytes: usize,
     pub location: String,
 }
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct PortableInfo {
+    pub data_dir: String,
+    pub is_portable: bool,
+}

@@ -415,8 +415,8 @@
   <!-- Mobile / Narrow Viewport Header -->
   <header class="mobile-header">
     <div class="mobile-header-group">
-      <button id="btnToggleSidebar" class="btn-secondary btn-sm" title="切换笔记本栏" aria-label="切换笔记本栏">☰ 笔记本</button>
-      <button id="btnToggleList" class="btn-secondary btn-sm" title="切换笔记列表" aria-label="切换笔记列表">📄 列表</button>
+      <button id="btnToggleSidebar" class="btn-secondary btn-sm" data-i18n="mob_notebooks" data-i18n-title="tip_toggle_sidebar" title="切换笔记本栏" aria-label="切换笔记本栏">☰ 笔记本</button>
+      <button id="btnToggleList" class="btn-secondary btn-sm" data-i18n="mob_list" data-i18n-title="tip_toggle_list" title="切换笔记列表" aria-label="切换笔记列表">📄 列表</button>
     </div>
     <div class="mobile-brand"><span>🌲</span><span>KeloNote</span></div>
     <div class="mobile-header-group">
@@ -445,8 +445,9 @@
           </div>
         </div>
         <div style="display:flex;align-items:center;gap:2px;flex-shrink:0">
-          <button id="btnShortcuts" class="toolbar-btn" title="快捷键帮助 (Ctrl/Cmd+/)" aria-label="快捷键帮助">⌨️</button>
-          <button id="btnThemeToggle" class="toolbar-btn" title="切换深色/浅色主题" aria-label="切换深色/浅色主题">🌙</button>
+          <button id="btnLangToggle" class="toolbar-btn" data-i18n-title="tip_lang_toggle" title="切换语言 / Switch Language" aria-label="切换语言">EN</button>
+          <button id="btnShortcuts" class="toolbar-btn" data-i18n-title="tip_shortcuts" title="快捷键帮助 (Ctrl/Cmd+/)" aria-label="快捷键帮助">⌨️</button>
+          <button id="btnThemeToggle" class="toolbar-btn" data-i18n-title="tip_theme" title="切换深色/浅色主题" aria-label="切换深色/浅色主题">🌙</button>
         </div>
       </div>
 
@@ -455,15 +456,15 @@
 
         <div>
           <div class="section-head">
-            <span class="section-label">笔记本</span>
-            <button id="btnNewNotebook" class="toolbar-btn" title="新建笔记本">＋ 新建</button>
+            <span class="section-label" data-i18n="sec_notebooks">笔记本</span>
+            <button id="btnNewNotebook" class="toolbar-btn" data-i18n="btn_new_nb" data-i18n-title="modal_nb_new" title="新建笔记本">＋ 新建</button>
           </div>
           <div class="nav-stack" id="notebookList"></div>
         </div>
 
         <div>
           <div class="section-head">
-            <span class="section-label">标签</span>
+            <span class="section-label" data-i18n="sec_tags">标签</span>
             <span id="tagTotalCount" class="brand-sub">0</span>
           </div>
           <div class="tag-cloud" id="tagCloud"></div>
@@ -471,8 +472,8 @@
       </div>
 
       <div class="sidebar-footer">
-        <button id="btnOpenZipModal" class="btn-secondary btn-full"><span>📦</span><span>ZIP 压缩备份 / 恢复</span></button>
-        <button id="btnOpenWebdavModal" class="btn-primary btn-full"><span>☁️</span><span>WebDAV 云备份同步</span></button>
+        <button id="btnOpenZipModal" class="btn-secondary btn-full"><span>📦</span><span data-i18n="btn_zip_backup">ZIP 压缩备份 / 恢复</span></button>
+        <button id="btnOpenWebdavModal" class="btn-primary btn-full"><span>☁️</span><span data-i18n="btn_webdav_sync">WebDAV 云备份同步</span></button>
       </div>
     </aside>
 
@@ -482,20 +483,20 @@
         <div class="list-header-top">
           <h2 id="listHeading" class="list-heading truncate">全部笔记</h2>
           <div class="mobile-header-group">
-            <button id="btnEmptyTrash" class="hidden btn-danger btn-sm" title="清空回收站">清空</button>
-            <button id="btnNewNote" class="btn-primary btn-sm" title="新建笔记 (Ctrl/Cmd+N)">＋ 笔记</button>
-            <button id="btnNewTodo" class="btn-secondary btn-sm" title="新建待办">☑ 待办</button>
+            <button id="btnEmptyTrash" class="hidden btn-danger btn-sm" data-i18n="btn_empty_trash" data-i18n-title="confirm_empty_trash_title" title="清空回收站">清空</button>
+            <button id="btnNewNote" class="btn-primary btn-sm" data-i18n="btn_new_note" data-i18n-title="tip_new_note" title="新建笔记 (Ctrl/Cmd+N)">＋ 笔记</button>
+            <button id="btnNewTodo" class="btn-secondary btn-sm" data-i18n="btn_new_todo" data-i18n-title="tip_new_todo" title="新建待办">☑ 待办</button>
           </div>
         </div>
         <div class="list-controls">
           <div class="search-wrap">
-            <input id="searchInput" type="text" placeholder="全文检索，空格分多词 (Ctrl/Cmd+K)..." class="input-field compact" style="padding-right:24px" />
-            <button id="btnClearSearch" class="hidden search-clear" title="清空搜索" aria-label="清空搜索">✕</button>
+            <input id="searchInput" type="text" data-i18n-placeholder="ph_search" placeholder="全文检索，空格分多词 (Ctrl/Cmd+K)..." class="input-field compact" style="padding-right:24px" />
+            <button id="btnClearSearch" class="hidden search-clear" data-i18n-title="tip_clear_search" title="清空搜索" aria-label="清空搜索">✕</button>
           </div>
-          <select id="sortSelect" class="input-field compact auto" title="排序方式" aria-label="排序方式">
-            <option value="updated">最近更新</option>
-            <option value="created">创建时间</option>
-            <option value="title">标题排序</option>
+          <select id="sortSelect" class="input-field compact auto" data-i18n-title="tip_sort" title="排序方式" aria-label="排序方式">
+            <option value="updated" data-i18n="sort_updated">最近更新</option>
+            <option value="created" data-i18n="sort_created">创建时间</option>
+            <option value="title" data-i18n="sort_title">标题排序</option>
           </select>
         </div>
       </div>
@@ -506,77 +507,77 @@
     <main class="pane-editor">
       <div id="emptyEditorState" class="hidden empty-state">
         <div style="font-size:36px;margin-bottom:10px">🌲</div>
-        <h3 style="margin:0 0 6px;font-size:16px">尚未选中笔记</h3>
-        <p class="text-muted" style="margin:0 0 16px;font-size:12.5px">在左侧选择一篇笔记，或按快捷键快速创建。</p>
-        <button id="btnEmptyNewNote" class="btn-primary btn-sm">＋ 创建新笔记</button>
+        <h3 style="margin:0 0 6px;font-size:16px" data-i18n="empty_title">尚未选中笔记</h3>
+        <p class="text-muted" style="margin:0 0 16px;font-size:12.5px" data-i18n="empty_desc">在左侧选择一篇笔记，或按快捷键快速创建。</p>
+        <button id="btnEmptyNewNote" class="btn-primary btn-sm" data-i18n="empty_btn">＋ 创建新笔记</button>
       </div>
 
       <div id="editorWorkspace" class="editor-workspace">
         <div class="editor-header">
-          <input id="noteTitleInput" type="text" placeholder="输入笔记标题..." class="title-input" />
+          <input id="noteTitleInput" type="text" data-i18n-placeholder="ph_note_title" placeholder="输入笔记标题..." class="title-input" />
           <div class="header-actions">
-            <select id="noteNotebookSelect" class="input-field compact auto" title="所属笔记本" aria-label="所属笔记本"></select>
-            <button id="btnToggleTodo" class="btn-secondary btn-sm" title="切换待办状态">☐ 设为待办</button>
-            <button id="btnTogglePin" class="btn-secondary btn-sm" title="星标置顶">☆ 置顶</button>
-            <div class="segmented" title="切换视图模式 (Ctrl/Cmd+E)">
-              <button data-mode="edit" class="view-mode-btn">编辑</button>
-              <button data-mode="split" class="view-mode-btn">分栏</button>
-              <button data-mode="preview" class="view-mode-btn">预览</button>
+            <select id="noteNotebookSelect" class="input-field compact auto" data-i18n-title="tip_notebook_sel" title="所属笔记本" aria-label="所属笔记本"></select>
+            <button id="btnToggleTodo" class="btn-secondary btn-sm" data-i18n-title="tip_toggle_todo" title="切换待办状态">☐ 设为待办</button>
+            <button id="btnTogglePin" class="btn-secondary btn-sm" data-i18n-title="tip_toggle_pin" title="星标置顶">☆ 置顶</button>
+            <div class="segmented" data-i18n-title="tip_view_mode" title="切换视图模式 (Ctrl/Cmd+E)">
+              <button data-mode="edit" class="view-mode-btn" data-i18n="mode_edit">编辑</button>
+              <button data-mode="split" class="view-mode-btn" data-i18n="mode_split">分栏</button>
+              <button data-mode="preview" class="view-mode-btn" data-i18n="mode_preview">预览</button>
             </div>
-            <button id="btnToggleOutline" class="btn-secondary btn-sm" title="切换大纲目录 (Ctrl/Cmd+Shift+O)">📑 大纲</button>
-            <button id="btnDuplicateNote" class="btn-secondary btn-sm" title="复制当前笔记">📄 复制</button>
-            <button id="btnExportMd" class="btn-secondary btn-sm" title="导出当前笔记为 Markdown">⬇ .md</button>
-            <button id="btnPrintNote" class="btn-secondary btn-sm" title="打印或导出为 PDF" aria-label="打印或导出为 PDF">🖨️</button>
-            <button id="btnTrashNote" class="btn-secondary btn-sm" title="移至回收站" aria-label="移至回收站">🗑️</button>
-            <button id="btnRestoreNote" class="hidden btn-primary btn-sm">恢复</button>
-            <button id="btnPurgeNote" class="hidden btn-danger btn-sm">彻底删除</button>
+            <button id="btnToggleOutline" class="btn-secondary btn-sm" data-i18n="btn_outline" data-i18n-title="tip_outline" title="切换大纲目录 (Ctrl/Cmd+Shift+O)">📑 大纲</button>
+            <button id="btnDuplicateNote" class="btn-secondary btn-sm" data-i18n="btn_duplicate" data-i18n-title="tip_duplicate" title="复制当前笔记">📄 复制</button>
+            <button id="btnExportMd" class="btn-secondary btn-sm" data-i18n-title="tip_export_md" title="导出当前笔记为 Markdown">⬇ .md</button>
+            <button id="btnPrintNote" class="btn-secondary btn-sm" data-i18n-title="tip_print" title="打印或导出为 PDF" aria-label="打印或导出为 PDF">🖨️</button>
+            <button id="btnTrashNote" class="btn-secondary btn-sm" data-i18n-title="tip_trash" title="移至回收站" aria-label="移至回收站">🗑️</button>
+            <button id="btnRestoreNote" class="hidden btn-primary btn-sm" data-i18n="btn_restore">恢复</button>
+            <button id="btnPurgeNote" class="hidden btn-danger btn-sm" data-i18n="btn_purge">彻底删除</button>
           </div>
         </div>
 
         <div id="trashBanner" class="hidden trash-banner">
-          <span>🗑️ 此笔记位于回收站中，当前为只读状态。如需编辑请先点击右上角「恢复」。</span>
+          <span data-i18n="trash_banner">🗑️ 此笔记位于回收站中，当前为只读状态。如需编辑请先点击右上角「恢复」。</span>
         </div>
 
         <div class="tags-bar">
-          <span class="text-muted">标签:</span>
+          <span class="text-muted" data-i18n="lbl_tags">标签:</span>
           <div id="noteTagsContainer" style="display:flex;align-items:center;gap:6px;flex-wrap:wrap"></div>
-          <input id="tagInput" type="text" placeholder="+ 添加标签后回车" class="tag-add-input" />
+          <input id="tagInput" type="text" data-i18n-placeholder="ph_add_tag" placeholder="+ 添加标签后回车" class="tag-add-input" />
         </div>
 
         <div id="mdToolbar" class="md-toolbar">
-          <button data-md="bold" class="toolbar-btn" title="加粗 (Ctrl/Cmd+B)"><b>B</b></button>
-          <button data-md="italic" class="toolbar-btn" title="斜体 (Ctrl/Cmd+I)"><i>I</i></button>
-          <button data-md="strike" class="toolbar-btn" title="删除线"><s>S</s></button>
-          <button data-md="highlight" class="toolbar-btn" title="高亮">==高亮==</button>
-          <button data-md="h2" class="toolbar-btn" title="二级标题">H2</button>
-          <button data-md="h3" class="toolbar-btn" title="三级标题">H3</button>
-          <button data-md="code" class="toolbar-btn" title="行内代码">&lt;/&gt;</button>
-          <button data-md="codeblock" class="toolbar-btn" title="代码块">代码块</button>
-          <button data-md="quote" class="toolbar-btn" title="引用">引用</button>
-          <button data-md="ul" class="toolbar-btn" title="无序列表">• 列表</button>
-          <button data-md="ol" class="toolbar-btn" title="有序列表">1. 列表</button>
-          <button data-md="task" class="toolbar-btn" title="待办清单">☑ 清单</button>
-          <button data-md="table" class="toolbar-btn" title="表格">表格</button>
-          <button data-md="link" class="toolbar-btn" title="链接">链接</button>
-          <button data-md="hr" class="toolbar-btn" title="分隔线">―</button>
+          <button data-md="bold" class="toolbar-btn" data-i18n-title="md_bold" title="加粗 (Ctrl/Cmd+B)"><b>B</b></button>
+          <button data-md="italic" class="toolbar-btn" data-i18n-title="md_italic" title="斜体 (Ctrl/Cmd+I)"><i>I</i></button>
+          <button data-md="strike" class="toolbar-btn" data-i18n-title="md_strike" title="删除线"><s>S</s></button>
+          <button data-md="highlight" class="toolbar-btn" data-i18n="md_hl_btn" data-i18n-title="md_hl" title="高亮">==高亮==</button>
+          <button data-md="h2" class="toolbar-btn" data-i18n-title="md_h2" title="二级标题">H2</button>
+          <button data-md="h3" class="toolbar-btn" data-i18n-title="md_h3" title="三级标题">H3</button>
+          <button data-md="code" class="toolbar-btn" data-i18n-title="md_code" title="行内代码">&lt;/&gt;</button>
+          <button data-md="codeblock" class="toolbar-btn" data-i18n="md_codeblock" data-i18n-title="md_codeblock" title="代码块">代码块</button>
+          <button data-md="quote" class="toolbar-btn" data-i18n="md_quote" data-i18n-title="md_quote" title="引用">引用</button>
+          <button data-md="ul" class="toolbar-btn" data-i18n="md_ul" data-i18n-title="md_ul_tip" title="无序列表">• 列表</button>
+          <button data-md="ol" class="toolbar-btn" data-i18n="md_ol" data-i18n-title="md_ol_tip" title="有序列表">1. 列表</button>
+          <button data-md="task" class="toolbar-btn" data-i18n="md_task" data-i18n-title="md_task_tip" title="待办清单">☑ 清单</button>
+          <button data-md="table" class="toolbar-btn" data-i18n="md_table" data-i18n-title="md_table" title="表格">表格</button>
+          <button data-md="link" class="toolbar-btn" data-i18n="md_link" data-i18n-title="md_link" title="链接">链接</button>
+          <button data-md="hr" class="toolbar-btn" data-i18n-title="md_hr" title="分隔线">―</button>
         </div>
 
         <div id="findBar" class="find-bar hidden" role="search" aria-label="笔记内查找">
-          <input id="findInput" type="text" placeholder="在当前笔记中查找..." class="input-field compact" />
+          <input id="findInput" type="text" data-i18n-placeholder="ph_find" placeholder="在当前笔记中查找..." class="input-field compact" />
           <span id="findCount" class="find-count">0 / 0</span>
-          <button id="btnFindPrev" type="button" class="btn-secondary btn-sm" title="上一个 (Shift+Enter)">↑</button>
-          <button id="btnFindNext" type="button" class="btn-secondary btn-sm" title="下一个 (Enter)">↓</button>
-          <button id="btnCloseFind" type="button" class="toolbar-btn" title="关闭查找 (Esc)" aria-label="关闭查找">✕</button>
+          <button id="btnFindPrev" type="button" class="btn-secondary btn-sm" data-i18n-title="tip_find_prev" title="上一个 (Shift+Enter)">↑</button>
+          <button id="btnFindNext" type="button" class="btn-secondary btn-sm" data-i18n-title="tip_find_next" title="下一个 (Enter)">↓</button>
+          <button id="btnCloseFind" type="button" class="toolbar-btn" data-i18n-title="tip_find_close" title="关闭查找 (Esc)" aria-label="关闭查找">✕</button>
         </div>
 
         <div class="split-area">
           <div id="editorPane" class="editor-pane">
-            <textarea id="noteBodyInput" class="editor-textarea" placeholder="开始使用 Markdown 写作..."></textarea>
+            <textarea id="noteBodyInput" class="editor-textarea" data-i18n-placeholder="ph_note_body" placeholder="开始使用 Markdown 写作..."></textarea>
           </div>
           <div id="previewPane" class="md-preview"></div>
           <aside id="outlinePane" class="outline-pane hidden" aria-label="文档大纲">
             <div class="outline-head">
-              <span>📑 文档大纲</span>
+              <span data-i18n="outline_head">📑 文档大纲</span>
               <button id="btnCloseOutline" class="toolbar-btn" aria-label="关闭大纲">✕</button>
             </div>
             <div id="outlineList" class="outline-list"></div>
@@ -606,21 +607,21 @@
       </div>
       <div style="display:flex;flex-direction:column;gap:12px">
         <div>
-          <label class="field-label" for="newNbTitle">笔记本名称</label>
-          <input id="newNbTitle" type="text" placeholder="例如：工作项目 / 学习笔记" class="input-field" />
+          <label class="field-label" for="newNbTitle" data-i18n="lbl_nb_name">笔记本名称</label>
+          <input id="newNbTitle" type="text" data-i18n-placeholder="ph_nb_name" placeholder="例如：工作项目 / 学习笔记" class="input-field" />
         </div>
         <div>
-          <label class="field-label">图标</label>
+          <label class="field-label" data-i18n="lbl_nb_icon">图标</label>
           <div id="nbIconPicker" class="icon-picker"></div>
         </div>
         <div>
-          <label class="field-label" for="newNbParent">父级笔记本（可选，支持嵌套层级）</label>
+          <label class="field-label" for="newNbParent" data-i18n="lbl_nb_parent">父级笔记本（可选，支持嵌套层级）</label>
           <select id="newNbParent" class="input-field"></select>
         </div>
       </div>
       <div class="modal-actions">
-        <button data-close-modal="modalNotebook" class="btn-secondary">取消</button>
-        <button id="btnConfirmNewNb" class="btn-primary">保存笔记本</button>
+        <button data-close-modal="modalNotebook" class="btn-secondary" data-i18n="btn_cancel">取消</button>
+        <button id="btnConfirmNewNb" class="btn-primary" data-i18n="btn_save_nb">保存笔记本</button>
       </div>
     </div>
   </div>
@@ -634,8 +635,8 @@
       </div>
       <p id="confirmMessage" class="text-muted" style="margin:0;font-size:13px;line-height:1.6"></p>
       <div class="modal-actions">
-        <button data-close-modal="modalConfirm" class="btn-secondary">取消</button>
-        <button id="btnConfirmOk" class="btn-danger">确认</button>
+        <button data-close-modal="modalConfirm" class="btn-secondary" data-i18n="btn_cancel">取消</button>
+        <button id="btnConfirmOk" class="btn-danger" data-i18n="btn_confirm">确认</button>
       </div>
     </div>
   </div>
@@ -644,22 +645,22 @@
   <div id="modalZip" class="modal-backdrop hidden" role="dialog" aria-modal="true">
     <div class="modal-card">
       <div class="modal-head">
-        <h3>📦 ZIP 压缩备份与恢复</h3>
+        <h3 data-i18n="modal_zip_title">📦 ZIP 压缩备份与恢复</h3>
         <button data-close-modal="modalZip" class="toolbar-btn" aria-label="关闭">✕</button>
       </div>
-      <p class="text-muted" style="margin:0;font-size:12.5px;line-height:1.6">
-        将全部笔记本、标签与 Markdown 笔记（含 YAML Frontmatter 与 <code>manifest.json</code>）打包为标准 Deflate 压缩 <code>.zip</code> 归档，支持跨平台无损迁移。
+      <p class="text-muted" style="margin:0;font-size:12.5px;line-height:1.6" data-i18n="modal_zip_desc">
+        将全部笔记本、标签与 Markdown 笔记（含 YAML Frontmatter 与 manifest.json）打包为标准 Deflate 压缩 .zip 归档，支持跨平台无损迁移。
       </p>
       <div id="zipStatsBox" class="modal-box"></div>
       <div class="modal-grid-2">
-        <button id="btnExportZip" class="btn-primary" style="padding:10px"><span>⬇️</span><span>立即导出 ZIP 备份</span></button>
+        <button id="btnExportZip" class="btn-primary" style="padding:10px"><span>⬇️</span><span data-i18n="btn_export_zip">立即导出 ZIP 备份</span></button>
         <label class="btn-secondary" style="padding:10px;cursor:pointer">
-          <span>⬆️</span><span>从 ZIP 归档恢复</span>
+          <span>⬆️</span><span data-i18n="btn_import_zip">从 ZIP 归档恢复</span>
           <input id="inputImportZip" type="file" accept=".zip" class="hidden" />
         </label>
       </div>
       <label class="btn-secondary btn-full" style="cursor:pointer">
-        <span>📄</span><span>导入单个 / 多个 Markdown (.md) 文件</span>
+        <span>📄</span><span data-i18n="btn_import_md">导入单个 / 多个 Markdown (.md) 文件</span>
         <input id="inputImportMd" type="file" accept=".md,.markdown,.txt" multiple class="hidden" />
       </label>
       <div id="zipLog" class="modal-box hidden"></div>
@@ -670,48 +671,48 @@
   <div id="modalWebdav" class="modal-backdrop hidden" role="dialog" aria-modal="true">
     <div class="modal-card">
       <div class="modal-head">
-        <h3>☁️ WebDAV 云端备份与同步</h3>
+        <h3 data-i18n="modal_wd_title">☁️ WebDAV 云端备份与同步</h3>
         <button data-close-modal="modalWebdav" class="toolbar-btn" aria-label="关闭">✕</button>
       </div>
       <div id="webdavModeNotice" class="modal-box text-muted"></div>
       <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap">
-        <span class="text-muted" style="font-size:12px">快捷预设:</span>
-        <button data-preset="nutstore" class="btn-secondary btn-sm">坚果云</button>
+        <span class="text-muted" style="font-size:12px" data-i18n="wd_presets">快捷预设:</span>
+        <button data-preset="nutstore" class="btn-secondary btn-sm" data-i18n="wd_nutstore">坚果云</button>
         <button data-preset="nextcloud" class="btn-secondary btn-sm">Nextcloud</button>
         <button data-preset="alist" class="btn-secondary btn-sm">Alist / NAS</button>
       </div>
       <div style="display:flex;flex-direction:column;gap:10px">
         <div>
-          <label class="field-label" for="wdUrl">WebDAV 服务器地址 (HTTPS)</label>
+          <label class="field-label" for="wdUrl" data-i18n="lbl_wd_url">WebDAV 服务器地址 (HTTPS)</label>
           <input id="wdUrl" type="url" placeholder="https://dav.jianguoyun.com/dav/" class="input-field" />
         </div>
         <div class="modal-grid-2">
           <div>
-            <label class="field-label" for="wdUser">用户名 / 账号</label>
+            <label class="field-label" for="wdUser" data-i18n="lbl_wd_user">用户名 / 账号</label>
             <input id="wdUser" type="text" placeholder="user@example.com" class="input-field" />
           </div>
           <div>
-            <label class="field-label" for="wdPass">应用专用密码</label>
+            <label class="field-label" for="wdPass" data-i18n="lbl_wd_pass">应用专用密码</label>
             <div class="input-with-btn">
               <input id="wdPass" type="password" placeholder="••••••••" class="input-field" />
-              <button id="btnToggleWdPass" type="button" class="input-eye-btn" title="显示/隐藏密码" aria-label="显示/隐藏密码">👁️</button>
+              <button id="btnToggleWdPass" type="button" class="input-eye-btn" data-i18n-title="tip_toggle_pass" title="显示/隐藏密码" aria-label="显示/隐藏密码">👁️</button>
             </div>
           </div>
         </div>
         <div>
-          <label class="field-label" for="wdDir">远程备份目录</label>
+          <label class="field-label" for="wdDir" data-i18n="lbl_wd_dir">远程备份目录</label>
           <input id="wdDir" type="text" placeholder="/KeloNoteBackups" class="input-field" />
         </div>
       </div>
       <div class="modal-actions" style="justify-content:flex-start">
-        <button id="btnWebdavSave" class="btn-secondary">保存配置</button>
-        <button id="btnWebdavTest" class="btn-secondary">测试连接</button>
-        <button id="btnWebdavBackup" class="btn-primary" style="margin-left:auto">☁️ 立即压缩并备份</button>
+        <button id="btnWebdavSave" class="btn-secondary" data-i18n="btn_wd_save">保存配置</button>
+        <button id="btnWebdavTest" class="btn-secondary" data-i18n="btn_wd_test">测试连接</button>
+        <button id="btnWebdavBackup" class="btn-primary" style="margin-left:auto" data-i18n="btn_wd_backup">☁️ 立即压缩并备份</button>
       </div>
       <div style="border-top:1px solid var(--border);padding-top:12px;display:flex;flex-direction:column;gap:8px">
         <div style="display:flex;align-items:center;justify-content:space-between">
-          <span style="font-size:12px;font-weight:600">远程备份快照列表</span>
-          <button id="btnWebdavRefresh" class="toolbar-btn">↻ 刷新</button>
+          <span style="font-size:12px;font-weight:600" data-i18n="wd_snap_title">远程备份快照列表</span>
+          <button id="btnWebdavRefresh" class="toolbar-btn" data-i18n="btn_wd_refresh">↻ 刷新</button>
         </div>
         <div id="webdavBackupList" class="snap-list"></div>
       </div>
@@ -722,23 +723,23 @@
   <div id="modalShortcuts" class="modal-backdrop hidden" role="dialog" aria-modal="true">
     <div class="modal-card" style="max-width:440px">
       <div class="modal-head">
-        <h3>⌨️ 快捷键指南</h3>
+        <h3 data-i18n="modal_kbd_title">⌨️ 快捷键指南</h3>
         <button data-close-modal="modalShortcuts" class="toolbar-btn" aria-label="关闭">✕</button>
       </div>
       <div>
-        <div class="kbd-row"><span>新建笔记</span><span class="kbd-key">Ctrl / Cmd + N</span></div>
-        <div class="kbd-row"><span>聚焦全文检索</span><span class="kbd-key">Ctrl / Cmd + K</span></div>
-        <div class="kbd-row"><span>当前笔记内查找</span><span class="kbd-key">Ctrl / Cmd + F</span></div>
-        <div class="kbd-row"><span>立即保存当前笔记</span><span class="kbd-key">Ctrl / Cmd + S</span></div>
-        <div class="kbd-row"><span>切换编辑 / 分栏 / 预览</span><span class="kbd-key">Ctrl / Cmd + E</span></div>
-        <div class="kbd-row"><span>切换文档大纲面板</span><span class="kbd-key">Ctrl / Cmd + Shift + O</span></div>
-        <div class="kbd-row"><span>加粗 / 斜体（编辑器内）</span><span class="kbd-key">Ctrl / Cmd + B / I</span></div>
-        <div class="kbd-row"><span>多行缩进 / 反缩进</span><span class="kbd-key">Tab / Shift + Tab</span></div>
-        <div class="kbd-row"><span>打开快捷键帮助</span><span class="kbd-key">Ctrl / Cmd + /</span></div>
-        <div class="kbd-row"><span>关闭当前弹窗</span><span class="kbd-key">Esc</span></div>
+        <div class="kbd-row"><span data-i18n="kbd_new">新建笔记</span><span class="kbd-key">Ctrl / Cmd + N</span></div>
+        <div class="kbd-row"><span data-i18n="kbd_search">聚焦全文检索</span><span class="kbd-key">Ctrl / Cmd + K</span></div>
+        <div class="kbd-row"><span data-i18n="kbd_find">当前笔记内查找</span><span class="kbd-key">Ctrl / Cmd + F</span></div>
+        <div class="kbd-row"><span data-i18n="kbd_save">立即保存当前笔记</span><span class="kbd-key">Ctrl / Cmd + S</span></div>
+        <div class="kbd-row"><span data-i18n="kbd_mode">切换编辑 / 分栏 / 预览</span><span class="kbd-key">Ctrl / Cmd + E</span></div>
+        <div class="kbd-row"><span data-i18n="kbd_outline">切换文档大纲面板</span><span class="kbd-key">Ctrl / Cmd + Shift + O</span></div>
+        <div class="kbd-row"><span data-i18n="kbd_bi">加粗 / 斜体（编辑器内）</span><span class="kbd-key">Ctrl / Cmd + B / I</span></div>
+        <div class="kbd-row"><span data-i18n="kbd_tab">多行缩进 / 反缩进</span><span class="kbd-key">Tab / Shift + Tab</span></div>
+        <div class="kbd-row"><span data-i18n="kbd_help">打开快捷键帮助</span><span class="kbd-key">Ctrl / Cmd + /</span></div>
+        <div class="kbd-row"><span data-i18n="kbd_esc">关闭当前弹窗</span><span class="kbd-key">Esc</span></div>
       </div>
       <div class="modal-actions">
-        <button data-close-modal="modalShortcuts" class="btn-primary btn-sm">知道了</button>
+        <button data-close-modal="modalShortcuts" class="btn-primary btn-sm" data-i18n="btn_got_it">知道了</button>
       </div>
     </div>
   </div>
@@ -747,8 +748,8 @@
   <div id="dropOverlay" class="drop-overlay hidden" aria-hidden="true">
     <div class="drop-overlay-card">
       <div style="font-size:32px;margin-bottom:8px">📥</div>
-      <div style="font-weight:700;font-size:15px">释放即可导入文件</div>
-      <div class="text-muted" style="font-size:12px;margin-top:4px">支持 .md / .markdown / .txt 笔记与 .zip 备份归档</div>
+      <div style="font-weight:700;font-size:15px" data-i18n="drop_title">释放即可导入文件</div>
+      <div class="text-muted" style="font-size:12px;margin-top:4px" data-i18n="drop_desc">支持 .md / .markdown / .txt 笔记与 .zip 备份归档</div>
     </div>
   </div>
 
@@ -764,7 +765,501 @@
       const WEBDAV_KEY = 'kelonote_webdav_cfg_v1';
       const WEBDAV_SIM_KEY = 'kelonote_webdav_sim_snaps_v1';
       const THEME_KEY = 'kelonote_theme_v1';
+      const LANG_KEY = 'kelonote_lang_v1';
       const PREFS_KEY = 'kelonote_ui_prefs_v1';
+
+      const I18N = {
+        zh: {
+          app_title: 'KeloNote · 柯洛笔记 — 原生高性能跨平台 Markdown 笔记',
+          mob_notebooks: '☰ 笔记本',
+          mob_list: '📄 列表',
+          tip_toggle_sidebar: '切换笔记本栏',
+          tip_toggle_list: '切换笔记列表',
+          tip_lang_toggle: '切换为英文 (Switch to English)',
+          tip_shortcuts: '快捷键帮助 (Ctrl/Cmd+/)',
+          tip_theme: '切换深色/浅色主题',
+          badge_portable: '🌿 绿色便携模式',
+          badge_native: '⚡ 原生系统目录',
+          badge_preview: '🌐 离线预览模式',
+          badge_data_dir_prefix: '数据目录: ',
+          sec_notebooks: '笔记本',
+          btn_new_nb: '＋ 新建',
+          sec_tags: '标签',
+          no_tags: '暂无标签',
+          btn_zip_backup: 'ZIP 压缩备份 / 恢复',
+          btn_webdav_sync: 'WebDAV 云备份同步',
+          nav_all: '📚 全部笔记',
+          nav_todo: '☑️ 待办事项',
+          nav_pinned: '⭐ 星标置顶',
+          nav_trash: '🗑️ 回收站',
+          head_all: '全部笔记',
+          head_todo: '待办事项',
+          head_pinned: '星标置顶',
+          head_trash: '回收站',
+          head_notebook: '笔记本',
+          btn_empty_trash: '清空',
+          btn_new_note: '＋ 笔记',
+          btn_new_todo: '☑ 待办',
+          tip_new_note: '新建笔记 (Ctrl/Cmd+N)',
+          tip_new_todo: '新建待办',
+          ph_search: '全文检索，空格分多词 (Ctrl/Cmd+K)...',
+          tip_clear_search: '清空搜索',
+          tip_sort: '排序方式',
+          sort_updated: '最近更新',
+          sort_created: '创建时间',
+          sort_title: '标题排序',
+          list_empty: '当前视图下没有匹配的笔记',
+          untitled_note: '无标题笔记',
+          empty_snippet: '（空白笔记）',
+          empty_title: '尚未选中笔记',
+          empty_desc: '在左侧选择一篇笔记，或按快捷键快速创建。',
+          empty_btn: '＋ 创建新笔记',
+          ph_note_title: '输入笔记标题...',
+          tip_notebook_sel: '所属笔记本',
+          tip_toggle_todo: '切换待办状态',
+          tip_toggle_pin: '星标置顶',
+          tip_view_mode: '切换视图模式 (Ctrl/Cmd+E)',
+          todo_set: '☐ 设为待办',
+          todo_open: '☑ 待办中',
+          todo_done: '✅ 已完成',
+          pin_set: '☆ 置顶',
+          pin_done: '⭐ 已置顶',
+          mode_edit: '编辑',
+          mode_split: '分栏',
+          mode_preview: '预览',
+          btn_outline: '📑 大纲',
+          tip_outline: '切换大纲目录 (Ctrl/Cmd+Shift+O)',
+          btn_duplicate: '📄 复制',
+          tip_duplicate: '复制当前笔记',
+          tip_export_md: '导出当前笔记为 Markdown',
+          tip_print: '打印或导出为 PDF',
+          tip_trash: '移至回收站',
+          btn_restore: '恢复',
+          btn_purge: '彻底删除',
+          trash_banner: '🗑️ 此笔记位于回收站中，当前为只读状态。如需编辑请先点击右上角「恢复」。',
+          lbl_tags: '标签:',
+          ph_add_tag: '+ 添加标签后回车',
+          md_bold: '加粗 (Ctrl/Cmd+B)',
+          md_italic: '斜体 (Ctrl/Cmd+I)',
+          md_strike: '删除线',
+          md_hl: '高亮',
+          md_hl_btn: '==高亮==',
+          md_h2: '二级标题',
+          md_h3: '三级标题',
+          md_code: '行内代码',
+          md_codeblock: '代码块',
+          md_quote: '引用',
+          md_ul: '• 列表',
+          md_ul_tip: '无序列表',
+          md_ol: '1. 列表',
+          md_ol_tip: '有序列表',
+          md_task: '☑ 清单',
+          md_task_tip: '待办清单',
+          md_table: '表格',
+          md_link: '链接',
+          md_hr: '分隔线',
+          ph_find: '在当前笔记中查找...',
+          tip_find_prev: '上一个 (Shift+Enter)',
+          tip_find_next: '下一个 (Enter)',
+          tip_find_close: '关闭查找 (Esc)',
+          ph_note_body: '开始使用 Markdown 写作...',
+          outline_head: '📑 文档大纲',
+          outline_empty: '当前笔记暂无标题（使用 # 创建标题）',
+          preview_empty: '（暂无内容，开始输入 Markdown 吧）',
+          code_copy: '复制',
+          code_copied: '已复制',
+          stat_storage: '本地占用 {size}',
+          stat_chars: '{len} 字符{sel} · 约 {mins} 分钟阅读{tasks}',
+          stat_sel: ' · 已选 {n} 字符',
+          stat_lines: '{n} 行',
+          stat_saving: '● 保存中...',
+          stat_updated: '✓ 更新于 {time}',
+          modal_nb_new: '新建笔记本',
+          modal_nb_edit: '编辑笔记本',
+          lbl_nb_name: '笔记本名称',
+          ph_nb_name: '例如：工作项目 / 学习笔记',
+          lbl_nb_icon: '图标',
+          lbl_nb_parent: '父级笔记本（可选，支持嵌套层级）',
+          nb_parent_none: '无（顶级笔记本）',
+          btn_cancel: '取消',
+          btn_confirm: '确认',
+          btn_save_nb: '保存笔记本',
+          modal_zip_title: '📦 ZIP 压缩备份与恢复',
+          modal_zip_desc: '将全部笔记本、标签与 Markdown 笔记（含 YAML Frontmatter 与 manifest.json）打包为标准 Deflate 压缩 .zip 归档，支持跨平台无损迁移。',
+          btn_export_zip: '立即导出 ZIP 备份',
+          btn_import_zip: '从 ZIP 归档恢复',
+          btn_import_md: '导入单个 / 多个 Markdown (.md) 文件',
+          zip_stat_nbs: '📚 笔记本数量：<strong>{n}</strong> 个',
+          zip_stat_notes: '📝 笔记总数：<strong>{total}</strong> 篇（含 {active} 篇活跃笔记）',
+          zip_stat_size: '💾 原始数据体积：<strong>{size}</strong>（导出启用 Deflate 压缩）',
+          zip_stat_dir_portable: '📂 绿色数据目录：',
+          zip_stat_dir_system: '📂 系统数据目录：',
+          modal_wd_title: '☁️ WebDAV 云端备份与同步',
+          wd_notice_native: '✅ <strong>原生 Tauri Rust 引擎已就绪</strong>：通过异步连接池执行标准 WebDAV (<code>PROPFIND/MKCOL/PUT/GET</code>)。',
+          wd_notice_preview: 'ℹ️ <strong>浏览器离线预览模式</strong>：预览环境无法直连你的私有 WebDAV 服务器，此处可体验配置与本地快照恢复；编译原生客户端后直连真实 WebDAV。',
+          wd_presets: '快捷预设:',
+          wd_nutstore: '坚果云',
+          lbl_wd_url: 'WebDAV 服务器地址 (HTTPS)',
+          lbl_wd_user: '用户名 / 账号',
+          lbl_wd_pass: '应用专用密码',
+          tip_toggle_pass: '显示/隐藏密码',
+          lbl_wd_dir: '远程备份目录',
+          btn_wd_save: '保存配置',
+          btn_wd_test: '测试连接',
+          btn_wd_backup: '☁️ 立即压缩并备份',
+          wd_snap_title: '远程备份快照列表',
+          btn_wd_refresh: '↻ 刷新',
+          wd_snap_empty: '暂无远程快照，点击「立即压缩并备份」或「刷新」加载列表。',
+          wd_snap_notes: ' · {n} 篇笔记',
+          modal_kbd_title: '⌨️ 快捷键指南',
+          kbd_new: '新建笔记',
+          kbd_search: '聚焦全文检索',
+          kbd_find: '当前笔记内查找',
+          kbd_save: '立即保存当前笔记',
+          kbd_mode: '切换编辑 / 分栏 / 预览',
+          kbd_outline: '切换文档大纲面板',
+          kbd_bi: '加粗 / 斜体（编辑器内）',
+          kbd_tab: '多行缩进 / 反缩进',
+          kbd_help: '打开快捷键帮助',
+          kbd_esc: '关闭当前弹窗',
+          btn_got_it: '知道了',
+          drop_title: '释放即可导入文件',
+          drop_desc: '支持 .md / .markdown / .txt 笔记与 .zip 备份归档',
+          confirm_del_nb_title: '删除笔记本',
+          confirm_del_nb_msg: '确定删除笔记本「{title}」吗？其中的笔记将自动迁移至默认笔记本，子笔记本将提升到上一级，不会丢失数据。',
+          confirm_empty_trash_title: '清空回收站',
+          confirm_empty_trash_msg: '确定永久清空回收站中的所有笔记吗？此操作无法撤销。',
+          confirm_purge_title: '彻底删除笔记',
+          confirm_purge_msg: '确定永久删除「{title}」吗？删除后无法恢复。',
+          confirm_del_snap_title: '删除备份快照',
+          confirm_del_snap_msg: '确定删除备份快照「{name}」吗？',
+          confirm_restore_snap_title: '恢复云端备份',
+          confirm_restore_snap_msg: '确定从快照「{name}」合并恢复工作区吗？相同 ID 的笔记将被快照版本覆盖。',
+          toast_saved: '已保存当前笔记',
+          toast_nb_deleted: '已删除笔记本，原笔记已迁移',
+          toast_trash_emptied: '回收站已清空',
+          toast_duplicated: '已创建笔记副本',
+          toast_exported_md: '已导出 {name}',
+          toast_trashed: '笔记已移至回收站',
+          toast_undo: '撤销',
+          toast_undo_trashed: '已撤销移至回收站',
+          toast_restored: '笔记已从回收站恢复',
+          toast_purged: '笔记已彻底删除',
+          toast_nb_need_title: '请输入笔记本名称',
+          toast_nb_updated: '已更新笔记本「{title}」',
+          toast_nb_created: '已创建笔记本「{title}」',
+          toast_zip_exported: 'ZIP 压缩备份已导出',
+          toast_zip_restored: 'ZIP 备份恢复成功',
+          toast_md_imported: '已导入 {n} 篇 Markdown 文件',
+          toast_wd_saved: 'WebDAV 配置已保存至本地配置目录',
+          toast_lang_switched: '已切换为中文',
+          new_todo_title: '新待办事项',
+          new_todo_body: '# 待办清单\n\n- [ ] 第一项任务\n- [ ] 第二项任务\n',
+          new_note_body: '# 新笔记\n\n在这里开始记录...',
+          dup_suffix: ' (副本)',
+          err_autosave: '自动保存失败: {err}',
+          err_ls_full: '浏览器本地存储空间已满，请及时导出 ZIP 备份',
+          err_db_sync: '本地数据库同步失败: {err}',
+          err_db_load: '读取本地数据库失败: {err}',
+          err_no_inflate: '当前环境不支持 Deflate 解压',
+          err_zip_invalid: '无效的 ZIP 文件结构',
+          err_zip_cd: 'ZIP 中央目录已损坏',
+          err_zip_no_manifest: 'ZIP 归档中未找到 manifest.json',
+          err_zip_method: '不支持的 ZIP 压缩方式 ({method})',
+          err_zip_too_big: 'manifest.json 超过 64 MB 安全限制',
+          err_zip_lh: 'ZIP 本地文件头已损坏',
+          err_zip_oob: 'ZIP 数据区越界或已截断',
+          err_zip_inflate_big: 'manifest.json 解压后超过 64 MB 安全限制',
+          err_zip_crc: 'ZIP 校验和 (CRC32) 不匹配，归档可能已损坏',
+          err_zip_bad_manifest: 'manifest.json 缺少有效的笔记数据',
+          err_zip_file_big: 'ZIP 文件体积超过 80 MB 安全限制',
+          untitled_nb: '未命名笔记本',
+          default_nb: '默认笔记本',
+          tip_expand_nb: '展开子笔记本',
+          tip_collapse_nb: '折叠子笔记本',
+          tip_edit_nb: '编辑笔记本',
+          tip_del_nb: '删除笔记本',
+          tip_remove_tag: '移除标签',
+          tip_del_snap: '删除快照',
+          snippet_placeholder: '文本',
+          snippet_table: '\n| 列 1 | 列 2 |\n| --- | --- |\n| 内容 A | 内容 B |\n',
+          busy_packing: '正在打包...',
+          busy_testing: '连接测试中...',
+          busy_backing_up: '正在压缩备份...',
+          busy_refreshing: '刷新中...',
+          busy_restoring: '恢复中...',
+          zip_log_exported: '✅ 已导出 {name}（压缩后 {size}，体积压缩约 {ratio}%）',
+          zip_log_md_imported: '✅ 已成功导入 {n} 篇 Markdown 笔记',
+          zip_log_restored: '✅ 已从 {name} 恢复 {nbs} 个笔记本与 {notes} 篇笔记',
+          err_zip_export: 'ZIP 导出失败: {err}',
+          err_md_too_big: '已跳过超大文件 {name}（超过 16 MB）',
+          imported_note_fallback: '导入笔记',
+          imported_tag: '导入',
+          err_md_import: 'Markdown 导入失败: {err}',
+          err_zip_restore: 'ZIP 恢复失败: {err}',
+          err_drop_type: '请拖入 .md / .markdown / .txt 或 .zip 文件',
+          err_drop_failed: '拖放导入失败: {err}',
+          err_wd_url: '请输入有效的 WebDAV 地址（https:// 或 http://，不含 ?/#）',
+          err_wd_host: 'WebDAV 地址缺少有效主机名',
+          err_wd_dir: '远程备份目录包含非法路径段',
+          toast_wd_preview_ok: '配置格式校验通过（{url}），原生端将通过 Rust 直连',
+          toast_wd_uploaded: '已上传 {name} ({size})',
+          err_wd_backup: 'WebDAV 备份失败: {err}',
+          toast_wd_sim_created: '已生成 WebDAV 压缩快照 {name} ({size})',
+          toast_wd_refreshed: '已刷新 {n} 份远程快照',
+          toast_wd_sim_refreshed: '已刷新本地模拟 WebDAV 快照列表',
+          err_wd_delete: '删除远程快照失败: {err}',
+          toast_wd_deleted: '已删除快照 {name}',
+          toast_wd_restored_remote: '已从远程快照 {name} 恢复',
+          err_wd_restore: '恢复失败: {err}',
+          toast_wd_restored_local: '已从快照 {name} 恢复工作区'
+        },
+        en: {
+          app_title: 'KeloNote — Fast Native Cross-Platform Markdown Notes',
+          mob_notebooks: '☰ Notebooks',
+          mob_list: '📄 Notes',
+          tip_toggle_sidebar: 'Toggle notebooks sidebar',
+          tip_toggle_list: 'Toggle notes list',
+          tip_lang_toggle: '切换为中文 (Switch to Chinese)',
+          tip_shortcuts: 'Keyboard Shortcuts (Ctrl/Cmd+/)',
+          tip_theme: 'Toggle Light / Dark theme',
+          badge_portable: '🌿 Portable Mode',
+          badge_native: '⚡ Native App Data',
+          badge_preview: '🌐 Offline Preview',
+          badge_data_dir_prefix: 'Data directory: ',
+          sec_notebooks: 'Notebooks',
+          btn_new_nb: '+ New',
+          sec_tags: 'Tags',
+          no_tags: 'No tags yet',
+          btn_zip_backup: 'ZIP Backup / Restore',
+          btn_webdav_sync: 'WebDAV Cloud Sync',
+          nav_all: '📚 All Notes',
+          nav_todo: '☑️ To-Dos',
+          nav_pinned: '⭐ Pinned',
+          nav_trash: '🗑️ Trash',
+          head_all: 'All Notes',
+          head_todo: 'To-Dos',
+          head_pinned: 'Pinned',
+          head_trash: 'Trash',
+          head_notebook: 'Notebook',
+          btn_empty_trash: 'Empty',
+          btn_new_note: '+ Note',
+          btn_new_todo: '☑ To-Do',
+          tip_new_note: 'New note (Ctrl/Cmd+N)',
+          tip_new_todo: 'New to-do',
+          ph_search: 'Search notes, space for multiple words (Ctrl/Cmd+K)...',
+          tip_clear_search: 'Clear search',
+          tip_sort: 'Sort order',
+          sort_updated: 'Last Updated',
+          sort_created: 'Date Created',
+          sort_title: 'Title (A–Z)',
+          list_empty: 'No matching notes in this view',
+          untitled_note: 'Untitled Note',
+          empty_snippet: '(Empty note)',
+          empty_title: 'No note selected',
+          empty_desc: 'Select a note on the left or press Ctrl/Cmd+N to create one.',
+          empty_btn: '+ Create Note',
+          ph_note_title: 'Note title...',
+          tip_notebook_sel: 'Notebook',
+          tip_toggle_todo: 'Toggle To-Do status',
+          tip_toggle_pin: 'Pin note',
+          tip_view_mode: 'Switch view mode (Ctrl/Cmd+E)',
+          todo_set: '☐ To-Do',
+          todo_open: '☑ Open To-Do',
+          todo_done: '✅ Done',
+          pin_set: '☆ Pin',
+          pin_done: '⭐ Pinned',
+          mode_edit: 'Edit',
+          mode_split: 'Split',
+          mode_preview: 'Preview',
+          btn_outline: '📑 Outline',
+          tip_outline: 'Toggle document outline (Ctrl/Cmd+Shift+O)',
+          btn_duplicate: '📄 Copy',
+          tip_duplicate: 'Duplicate note',
+          tip_export_md: 'Export note as Markdown',
+          tip_print: 'Print or Export PDF',
+          tip_trash: 'Move to Trash',
+          btn_restore: 'Restore',
+          btn_purge: 'Delete Permanently',
+          trash_banner: '🗑️ This note is in Trash (read-only). Click "Restore" above to edit.',
+          lbl_tags: 'Tags:',
+          ph_add_tag: '+ Add tag & Enter',
+          md_bold: 'Bold (Ctrl/Cmd+B)',
+          md_italic: 'Italic (Ctrl/Cmd+I)',
+          md_strike: 'Strikethrough',
+          md_hl: 'Highlight',
+          md_hl_btn: '==Mark==',
+          md_h2: 'Heading 2',
+          md_h3: 'Heading 3',
+          md_code: 'Inline code',
+          md_codeblock: 'Code block',
+          md_quote: 'Quote',
+          md_ul: '• List',
+          md_ul_tip: 'Bulleted list',
+          md_ol: '1. List',
+          md_ol_tip: 'Numbered list',
+          md_task: '☑ Task',
+          md_task_tip: 'Checklist',
+          md_table: 'Table',
+          md_link: 'Link',
+          md_hr: 'Divider',
+          ph_find: 'Find in current note...',
+          tip_find_prev: 'Previous (Shift+Enter)',
+          tip_find_next: 'Next (Enter)',
+          tip_find_close: 'Close find (Esc)',
+          ph_note_body: 'Start writing in Markdown...',
+          outline_head: '📑 Outline',
+          outline_empty: 'No headings yet (use # to create headings)',
+          preview_empty: '(No content yet — start typing Markdown)',
+          code_copy: 'Copy',
+          code_copied: 'Copied',
+          stat_storage: 'Storage {size}',
+          stat_chars: '{len} chars{sel} · ~{mins} min read{tasks}',
+          stat_sel: ' · {n} selected',
+          stat_lines: '{n} lines',
+          stat_saving: '● Saving...',
+          stat_updated: '✓ Saved {time}',
+          modal_nb_new: 'New Notebook',
+          modal_nb_edit: 'Edit Notebook',
+          lbl_nb_name: 'Notebook Name',
+          ph_nb_name: 'e.g. Work Projects / Study Notes',
+          lbl_nb_icon: 'Icon',
+          lbl_nb_parent: 'Parent Notebook (optional)',
+          nb_parent_none: 'None (Top-level)',
+          btn_cancel: 'Cancel',
+          btn_confirm: 'Confirm',
+          btn_save_nb: 'Save Notebook',
+          modal_zip_title: '📦 ZIP Backup & Restore',
+          modal_zip_desc: 'Packages all notebooks, tags, and Markdown notes (with YAML Frontmatter & manifest.json) into a standard Deflate .zip archive for lossless migration.',
+          btn_export_zip: 'Export ZIP Backup',
+          btn_import_zip: 'Restore from ZIP',
+          btn_import_md: 'Import Markdown (.md) Files',
+          zip_stat_nbs: '📚 Notebooks: <strong>{n}</strong>',
+          zip_stat_notes: '📝 Notes: <strong>{total}</strong> ({active} active)',
+          zip_stat_size: '💾 Workspace size: <strong>{size}</strong> (Deflate compressed on export)',
+          zip_stat_dir_portable: '📂 Portable data dir: ',
+          zip_stat_dir_system: '📂 System data dir: ',
+          modal_wd_title: '☁️ WebDAV Cloud Backup & Sync',
+          wd_notice_native: '✅ <strong>Native Tauri Rust Engine Ready</strong>: Standard WebDAV (<code>PROPFIND/MKCOL/PUT/GET</code>) via async pool.',
+          wd_notice_preview: 'ℹ️ <strong>Browser Preview Mode</strong>: Direct WebDAV connections require the native client; you can test settings & local snapshots here.',
+          wd_presets: 'Presets:',
+          wd_nutstore: 'Nutstore',
+          lbl_wd_url: 'WebDAV Server URL (HTTPS)',
+          lbl_wd_user: 'Username',
+          lbl_wd_pass: 'App Password',
+          tip_toggle_pass: 'Show / hide password',
+          lbl_wd_dir: 'Remote Backup Folder',
+          btn_wd_save: 'Save Config',
+          btn_wd_test: 'Test Connection',
+          btn_wd_backup: '☁️ Compress & Backup Now',
+          wd_snap_title: 'Remote Backup Snapshots',
+          btn_wd_refresh: '↻ Refresh',
+          wd_snap_empty: 'No remote snapshots yet. Click "Compress & Backup Now" or "Refresh".',
+          wd_snap_notes: ' · {n} notes',
+          modal_kbd_title: '⌨️ Keyboard Shortcuts',
+          kbd_new: 'New note',
+          kbd_search: 'Focus global search',
+          kbd_find: 'Find in current note',
+          kbd_save: 'Save note immediately',
+          kbd_mode: 'Cycle Edit / Split / Preview',
+          kbd_outline: 'Toggle outline panel',
+          kbd_bi: 'Bold / Italic (in editor)',
+          kbd_tab: 'Indent / Outdent lines',
+          kbd_help: 'Show shortcuts help',
+          kbd_esc: 'Close active modal or find bar',
+          btn_got_it: 'Got it',
+          drop_title: 'Drop files to import',
+          drop_desc: 'Supports .md / .markdown / .txt notes and .zip backup archives',
+          confirm_del_nb_title: 'Delete Notebook',
+          confirm_del_nb_msg: 'Delete notebook "{title}"? Its notes will be moved to the default notebook and sub-notebooks will be promoted.',
+          confirm_empty_trash_title: 'Empty Trash',
+          confirm_empty_trash_msg: 'Permanently delete all notes in Trash? This cannot be undone.',
+          confirm_purge_title: 'Delete Permanently',
+          confirm_purge_msg: 'Permanently delete "{title}"? This cannot be undone.',
+          confirm_del_snap_title: 'Delete Snapshot',
+          confirm_del_snap_msg: 'Delete backup snapshot "{name}"?',
+          confirm_restore_snap_title: 'Restore Cloud Backup',
+          confirm_restore_snap_msg: 'Merge and restore workspace from "{name}"? Notes with matching IDs will be overwritten.',
+          toast_saved: 'Note saved',
+          toast_nb_deleted: 'Notebook deleted; notes moved safely',
+          toast_trash_emptied: 'Trash emptied',
+          toast_duplicated: 'Note duplicated',
+          toast_exported_md: 'Exported {name}',
+          toast_trashed: 'Moved to Trash',
+          toast_undo: 'Undo',
+          toast_undo_trashed: 'Restored from Trash',
+          toast_restored: 'Note restored from Trash',
+          toast_purged: 'Note permanently deleted',
+          toast_nb_need_title: 'Please enter a notebook name',
+          toast_nb_updated: 'Updated notebook "{title}"',
+          toast_nb_created: 'Created notebook "{title}"',
+          toast_zip_exported: 'ZIP backup exported',
+          toast_zip_restored: 'ZIP backup restored',
+          toast_md_imported: 'Imported {n} Markdown file(s)',
+          toast_wd_saved: 'WebDAV config saved to local data directory',
+          toast_lang_switched: 'Switched to English',
+          new_todo_title: 'New To-Do',
+          new_todo_body: '# To-Do Checklist\n\n- [ ] First task\n- [ ] Second task\n',
+          new_note_body: '# New Note\n\nStart writing here...',
+          dup_suffix: ' (Copy)',
+          err_autosave: 'Auto-save failed: {err}',
+          err_ls_full: 'Browser storage is full. Please export a ZIP backup.',
+          err_db_sync: 'Local database sync failed: {err}',
+          err_db_load: 'Failed to load local database: {err}',
+          err_no_inflate: 'Deflate decompression is not supported in this environment',
+          err_zip_invalid: 'Invalid ZIP archive structure',
+          err_zip_cd: 'Corrupted ZIP central directory',
+          err_zip_no_manifest: 'manifest.json not found in ZIP archive',
+          err_zip_method: 'Unsupported ZIP compression method ({method})',
+          err_zip_too_big: 'manifest.json exceeds the 64 MB safety limit',
+          err_zip_lh: 'Corrupted ZIP local file header',
+          err_zip_oob: 'ZIP data range out of bounds or truncated',
+          err_zip_inflate_big: 'Decompressed manifest.json exceeds 64 MB limit',
+          err_zip_crc: 'ZIP CRC32 checksum mismatch; archive may be corrupted',
+          err_zip_bad_manifest: 'manifest.json is missing valid note data',
+          err_zip_file_big: 'ZIP file exceeds the 80 MB safety limit',
+          untitled_nb: 'Untitled Notebook',
+          default_nb: 'Default Notebook',
+          tip_expand_nb: 'Expand sub-notebooks',
+          tip_collapse_nb: 'Collapse sub-notebooks',
+          tip_edit_nb: 'Edit notebook',
+          tip_del_nb: 'Delete notebook',
+          tip_remove_tag: 'Remove tag',
+          tip_del_snap: 'Delete snapshot',
+          snippet_placeholder: 'text',
+          snippet_table: '\n| Column 1 | Column 2 |\n| --- | --- |\n| Cell A | Cell B |\n',
+          busy_packing: 'Packing...',
+          busy_testing: 'Testing...',
+          busy_backing_up: 'Backing up...',
+          busy_refreshing: 'Refreshing...',
+          busy_restoring: 'Restoring...',
+          zip_log_exported: '✅ Exported {name} ({size}, ~{ratio}% compressed)',
+          zip_log_md_imported: '✅ Imported {n} Markdown note(s)',
+          zip_log_restored: '✅ Restored {nbs} notebook(s) and {notes} note(s) from {name}',
+          err_zip_export: 'ZIP export failed: {err}',
+          err_md_too_big: 'Skipped oversized file {name} (> 16 MB)',
+          imported_note_fallback: 'Imported Note',
+          imported_tag: 'Imported',
+          err_md_import: 'Markdown import failed: {err}',
+          err_zip_restore: 'ZIP restore failed: {err}',
+          err_drop_type: 'Please drop .md / .markdown / .txt or .zip files',
+          err_drop_failed: 'Drag & drop import failed: {err}',
+          err_wd_url: 'Enter a valid WebDAV URL (https:// or http://, no ?/#)',
+          err_wd_host: 'WebDAV URL is missing a valid hostname',
+          err_wd_dir: 'Remote backup directory contains invalid path segments',
+          toast_wd_preview_ok: 'URL format valid ({url}); native app connects directly via Rust',
+          toast_wd_uploaded: 'Uploaded {name} ({size})',
+          err_wd_backup: 'WebDAV backup failed: {err}',
+          toast_wd_sim_created: 'Created WebDAV snapshot {name} ({size})',
+          toast_wd_refreshed: 'Loaded {n} remote snapshot(s)',
+          toast_wd_sim_refreshed: 'Refreshed local simulated WebDAV snapshots',
+          err_wd_delete: 'Failed to delete remote snapshot: {err}',
+          toast_wd_deleted: 'Deleted snapshot {name}',
+          toast_wd_restored_remote: 'Restored from remote snapshot {name}',
+          err_wd_restore: 'Restore failed: {err}',
+          toast_wd_restored_local: 'Restored workspace from snapshot {name}'
+        }
+      };
       const MAX_MANIFEST_BYTES = 64 * 1024 * 1024;
       const NB_ICONS = ['📁', '📂', '📘', '🗂️', '⚙️', '💡', '📝', '🔖', '🚀', '🧪'];
       const IS_TAURI = Boolean(window.__TAURI_INTERNALS__ || window.__TAURI__);
@@ -972,6 +1467,7 @@
         searchQuery: '',
         sortBy: 'updated',
         selectedNoteId: null,
+        lang: 'zh',
         viewMode: 'split',
         showOutline: false,
         collapsedNotebooks: new Set(),
@@ -984,7 +1480,8 @@
           password: '',
           remote_dir: '/KeloNoteBackups'
         },
-        webdavSnaps: []
+        webdavSnaps: [],
+        portableInfo: { data_dir: '', is_portable: false }
       };
 
       // --- Debounced Persistence & Tauri SQLite Bridge ---
@@ -1008,6 +1505,74 @@
         return (typeof CSS !== 'undefined' && CSS.escape) ? CSS.escape(String(v)) : String(v).replace(/["\\]/g, '\\$&');
       }
 
+      function t(key, vars) {
+        const dict = I18N[state.lang] || I18N.zh;
+        let str = dict[key] !== undefined ? dict[key] : (I18N.zh[key] !== undefined ? I18N.zh[key] : key);
+        if (vars) {
+          for (const [k, v] of Object.entries(vars)) str = str.replaceAll(`{${k}}`, String(v));
+        }
+        return str;
+      }
+
+      function syncRuntimeBadge() {
+        const badge = $('runtimeBadge');
+        if (!badge) return;
+        if (IS_TAURI && state.portableInfo && state.portableInfo.data_dir) {
+          badge.textContent = state.portableInfo.is_portable ? t('badge_portable') : t('badge_native');
+          badge.title = t('badge_data_dir_prefix') + state.portableInfo.data_dir;
+        } else {
+          badge.textContent = IS_TAURI ? t('badge_native') : t('badge_preview');
+        }
+      }
+
+      function applyI18n() {
+        document.documentElement.lang = state.lang === 'en' ? 'en' : 'zh-CN';
+        document.title = t('app_title');
+        document.querySelectorAll('[data-i18n]').forEach(el => {
+          el.textContent = t(el.dataset.i18n);
+        });
+        document.querySelectorAll('[data-i18n-placeholder]').forEach(el => {
+          el.placeholder = t(el.dataset.i18nPlaceholder);
+        });
+        document.querySelectorAll('[data-i18n-title]').forEach(el => {
+          const tip = t(el.dataset.i18nTitle);
+          el.title = tip;
+          if (el.hasAttribute('aria-label')) el.setAttribute('aria-label', tip);
+        });
+        const langBtn = $('btnLangToggle');
+        if (langBtn) langBtn.textContent = state.lang === 'en' ? '中' : 'EN';
+        syncRuntimeBadge();
+        updateStorageStat();
+        lastPreviewKey = { body: null, readOnly: null };
+        renderAll();
+        updateZipStatsBox();
+        renderWebdavList();
+        const notice = $('webdavModeNotice');
+        if (notice) notice.innerHTML = IS_TAURI ? t('wd_notice_native') : t('wd_notice_preview');
+      }
+
+      function buildPortableSettingsPayload() {
+        return {
+          lang: state.lang,
+          theme: document.documentElement.classList.contains('dark') ? 'dark' : 'light',
+          prefs: {
+            viewMode: state.viewMode,
+            sortBy: state.sortBy,
+            showOutline: state.showOutline,
+            collapsedNotebooks: Array.from(state.collapsedNotebooks)
+          },
+          webdavConfig: state.webdavConfig
+        };
+      }
+
+      let settingsChain = Promise.resolve();
+      function persistPortableSettings() {
+        if (!IS_TAURI) return;
+        const payload = JSON.stringify(buildPortableSettingsPayload(), null, 2);
+        const run = () => tauriInvoke('save_app_settings', { settingsJson: payload }).catch(() => {});
+        settingsChain = settingsChain.then(run, run);
+      }
+
       function saveUiPrefs() {
         try {
           localStorage.setItem(PREFS_KEY, JSON.stringify({
@@ -1017,6 +1582,7 @@
             collapsedNotebooks: Array.from(state.collapsedNotebooks)
           }));
         } catch (_) {}
+        persistPortableSettings();
       }
 
       function estimateWorkspaceBytes() {
@@ -1028,7 +1594,7 @@
 
       function updateStorageStat() {
         const statEl = $('statStorage');
-        if (statEl) statEl.textContent = '本地占用 ' + fmtBytes(cachedWorkspaceBytes);
+        if (statEl) statEl.textContent = t('stat_storage', { size: fmtBytes(cachedWorkspaceBytes) });
       }
 
       function flushPersistNow(skipSizeRefresh = false) {
@@ -1048,7 +1614,7 @@
                 for (const n of batch) {
                   if (!pendingNotes.has(n.id)) pendingNotes.set(n.id, n);
                 }
-                showToast('自动保存失败: ' + err, 'error');
+                showToast(t('err_autosave', { err }), 'error');
               }
             }
             if (!skipSizeRefresh) {
@@ -1064,13 +1630,13 @@
             const serialized = JSON.stringify({ notebooks: state.notebooks, notes: state.notes });
             cachedWorkspaceBytes = typeof Blob !== 'undefined' ? new Blob([serialized]).size : serialized.length * 2;
             try { localStorage.setItem(STORAGE_KEY, serialized); } catch (_) {
-              showToast('浏览器本地存储空间已满，请及时导出 ZIP 备份', 'error');
+              showToast(t('err_ls_full'), 'error');
             }
             workspaceDirty = false;
             updateStorageStat();
           }
           const sel = getSelectedNote();
-          if (sel && $('statUpdated')) $('statUpdated').textContent = `✓ 更新于 ${fmtTime(sel.updated_at)}`;
+          if (sel && $('statUpdated')) $('statUpdated').textContent = t('stat_updated', { time: fmtTime(sel.updated_at) });
         };
         persistChain = persistChain.then(run, run);
         return persistChain;
@@ -1093,7 +1659,7 @@
       function schedulePersist(noteChanged) {
         workspaceDirty = true;
         if (noteChanged) pendingNotes.set(noteChanged.id, noteChanged);
-        if ($('statUpdated')) $('statUpdated').textContent = '● 保存中...';
+        if ($('statUpdated')) $('statUpdated').textContent = t('stat_saving');
         if (saveTimer) clearTimeout(saveTimer);
         saveTimer = setTimeout(() => { flushPersistNow(); }, 280);
       }
@@ -1110,7 +1676,7 @@
               cachedWorkspaceBytes = (typeof dbBytes === 'number' && dbBytes > 0) ? dbBytes : estimateWorkspaceBytes();
               updateStorageStat();
             } catch (err) {
-              showToast('本地数据库同步失败: ' + err, 'error');
+              showToast(t('err_db_sync', { err }), 'error');
             }
           };
           persistChain = persistChain.then(runAction, runAction);
@@ -1136,6 +1702,10 @@
           } catch (_) {}
         }
         try {
+          const savedLang = localStorage.getItem(LANG_KEY);
+          if (savedLang === 'en' || savedLang === 'zh') state.lang = savedLang;
+        } catch (_) {}
+        try {
           if (localStorage.getItem(THEME_KEY) === 'dark') document.documentElement.classList.add('dark');
         } catch (_) {}
         try {
@@ -1149,6 +1719,42 @@
           if (Array.isArray(prefs.collapsedNotebooks)) state.collapsedNotebooks = new Set(prefs.collapsedNotebooks);
         } catch (_) {}
 
+        if (IS_TAURI) {
+          try {
+            const pInfo = await tauriInvoke('get_portable_info');
+            if (pInfo && typeof pInfo.data_dir === 'string') {
+              state.portableInfo = pInfo;
+              syncRuntimeBadge();
+            }
+          } catch (_) {}
+          try {
+            const rawCfg = await tauriInvoke('load_app_settings');
+            const parsed = JSON.parse(rawCfg || '{}');
+            const hasPortableCfg = parsed && (parsed.lang || parsed.theme || parsed.prefs || parsed.webdavConfig);
+            if (hasPortableCfg) {
+              if (parsed.lang === 'en' || parsed.lang === 'zh') state.lang = parsed.lang;
+              if (parsed.theme === 'dark') document.documentElement.classList.add('dark');
+              else if (parsed.theme === 'light') document.documentElement.classList.remove('dark');
+              if (parsed.prefs) {
+                if (['edit', 'split', 'preview'].includes(parsed.prefs.viewMode)) state.viewMode = parsed.prefs.viewMode;
+                if (['updated', 'created', 'title'].includes(parsed.prefs.sortBy)) {
+                  state.sortBy = parsed.prefs.sortBy;
+                  $('sortSelect').value = parsed.prefs.sortBy;
+                }
+                if (typeof parsed.prefs.showOutline === 'boolean') state.showOutline = parsed.prefs.showOutline;
+                if (Array.isArray(parsed.prefs.collapsedNotebooks)) state.collapsedNotebooks = new Set(parsed.prefs.collapsedNotebooks);
+              }
+              if (parsed.webdavConfig && typeof parsed.webdavConfig === 'object') {
+                state.webdavConfig = Object.assign(state.webdavConfig, parsed.webdavConfig);
+              }
+            } else {
+              // 首次以绿色模式启动时，将已有偏好写入 data/settings.json，重装系统不丢失
+              persistPortableSettings();
+            }
+          } catch (_) {}
+          $('btnThemeToggle').textContent = document.documentElement.classList.contains('dark') ? '☀️' : '🌙';
+        }
+
         let loaded = false;
         if (IS_TAURI) {
           try {
@@ -1159,7 +1765,7 @@
               loaded = true;
             }
           } catch (err) {
-            showToast('读取本地数据库失败: ' + err, 'error');
+            showToast(t('err_db_load', { err }), 'error');
           }
         }
 
@@ -1192,18 +1798,18 @@
         const first = state.notes.find(n => !n.is_trashed) || state.notes[0];
         state.selectedNoteId = first ? first.id : null;
         await flushPersistNow();
-        renderAll();
+        applyI18n();
       }
 
       // --- Pure JS Standard ZIP (CRC32 + Deflate via CompressionStream / STORE fallback) ---
       const CRC_TABLE = (() => {
-        const t = new Uint32Array(256);
+        const tbl = new Uint32Array(256);
         for (let i = 0; i < 256; i++) {
           let c = i;
           for (let k = 0; k < 8; k++) c = (c & 1) ? (0xedb88320 ^ (c >>> 1)) : (c >>> 1);
-          t[i] = c >>> 0;
+          tbl[i] = c >>> 0;
         }
-        return t;
+        return tbl;
       })();
 
       function crc32(bytes) {
@@ -1226,7 +1832,7 @@
       }
 
       async function inflateRaw(bytes) {
-        if (typeof DecompressionStream === 'undefined') throw new Error('当前环境不支持 Deflate 解压');
+        if (typeof DecompressionStream === 'undefined') throw new Error(t('err_no_inflate'));
         const ds = new DecompressionStream('deflate-raw');
         const writer = ds.writable.getWriter();
         writer.write(bytes);
@@ -1338,14 +1944,14 @@
       }
 
       async function parseWorkspaceZipUint8(bytes) {
-        if (bytes.length < 22) throw new Error('无效的 ZIP 文件结构');
+        if (bytes.length < 22) throw new Error(t('err_zip_invalid'));
         const dv = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
         const dec = new TextDecoder('utf-8');
         let eocdPos = -1;
         for (let i = bytes.length - 22; i >= Math.max(0, bytes.length - 65557); i--) {
           if (dv.getUint32(i, true) === 0x06054b50) { eocdPos = i; break; }
         }
-        if (eocdPos < 0) throw new Error('无效的 ZIP 文件结构');
+        if (eocdPos < 0) throw new Error(t('err_zip_invalid'));
         const entryCount = dv.getUint16(eocdPos + 10, true);
         let cdOffset = dv.getUint32(eocdPos + 16, true);
 
@@ -1360,7 +1966,7 @@
           const extraLen = dv.getUint16(cdOffset + 30, true);
           const commentLen = dv.getUint16(cdOffset + 32, true);
           const localOffset = dv.getUint32(cdOffset + 42, true);
-          if (cdOffset + 46 + nameLen > bytes.length) throw new Error('ZIP 中央目录已损坏');
+          if (cdOffset + 46 + nameLen > bytes.length) throw new Error(t('err_zip_cd'));
           const name = dec.decode(bytes.subarray(cdOffset + 46, cdOffset + 46 + nameLen));
           cdOffset += 46 + nameLen + extraLen + commentLen;
 
@@ -1373,24 +1979,24 @@
             candidate = { method, expectedCrc, compSize, uncompSize, localOffset };
           }
         }
-        if (!candidate) throw new Error('ZIP 归档中未找到 manifest.json');
+        if (!candidate) throw new Error(t('err_zip_no_manifest'));
         const { method, expectedCrc, compSize, uncompSize, localOffset } = candidate;
-        if (method !== 0 && method !== 8) throw new Error(`不支持的 ZIP 压缩方式 (${method})`);
-        if (uncompSize > MAX_MANIFEST_BYTES) throw new Error('manifest.json 超过 64 MB 安全限制');
+        if (method !== 0 && method !== 8) throw new Error(t('err_zip_method', { method }));
+        if (uncompSize > MAX_MANIFEST_BYTES) throw new Error(t('err_zip_too_big'));
         if (localOffset + 30 > bytes.length || dv.getUint32(localOffset, true) !== 0x04034b50) {
-          throw new Error('ZIP 本地文件头已损坏');
+          throw new Error(t('err_zip_lh'));
         }
         const lhNameLen = dv.getUint16(localOffset + 26, true);
         const lhExtraLen = dv.getUint16(localOffset + 28, true);
         const dataStart = localOffset + 30 + lhNameLen + lhExtraLen;
-        if (dataStart + compSize > bytes.length) throw new Error('ZIP 数据区越界或已截断');
+        if (dataStart + compSize > bytes.length) throw new Error(t('err_zip_oob'));
         const compData = bytes.subarray(dataStart, dataStart + compSize);
         const rawData = method === 8 ? await inflateRaw(compData) : compData;
-        if (rawData.length > MAX_MANIFEST_BYTES) throw new Error('manifest.json 解压后超过 64 MB 安全限制');
-        if (expectedCrc && crc32(rawData) !== expectedCrc) throw new Error('ZIP 校验和 (CRC32) 不匹配，归档可能已损坏');
+        if (rawData.length > MAX_MANIFEST_BYTES) throw new Error(t('err_zip_inflate_big'));
+        if (expectedCrc && crc32(rawData) !== expectedCrc) throw new Error(t('err_zip_crc'));
         const snap = JSON.parse(dec.decode(rawData));
         if (!Array.isArray(snap.notebooks) || !Array.isArray(snap.notes)) {
-          throw new Error('manifest.json 缺少有效的笔记数据');
+          throw new Error(t('err_zip_bad_manifest'));
         }
         return snap;
       }
@@ -1404,14 +2010,14 @@
           validNbIds.add(nb.id);
           cleanNbs.push({
             ...nb,
-            title: (typeof nb.title === 'string' && nb.title.trim()) ? nb.title : '未命名笔记本',
+            title: (typeof nb.title === 'string' && nb.title.trim()) ? nb.title : t('untitled_nb'),
             icon: nb.icon || '📁',
             parent_id: nb.parent_id || null
           });
         }
         if (!cleanNbs.length) {
-          const t = nowMs();
-          cleanNbs.push({ id: 'nb-default', title: '默认笔记本', parent_id: null, icon: '📁', created_at: t, updated_at: t });
+          const now = nowMs();
+          cleanNbs.push({ id: 'nb-default', title: t('default_nb'), parent_id: null, icon: '📁', created_at: now, updated_at: now });
           validNbIds.add('nb-default');
         }
         const parentMap = new Map(cleanNbs.map(n => [n.id, n.parent_id]));
@@ -1578,7 +2184,7 @@
               i++;
             }
             if (i < lines.length) i++;
-            html += `<div class="code-block-wrap"><button type="button" class="code-copy-btn" data-copy-code="1">复制</button><pre><code class="lang-${lang}">${escapeHtml(codeLines.join('\n'))}</code></pre></div>`;
+            html += `<div class="code-block-wrap"><button type="button" class="code-copy-btn" data-copy-code="1">${t('code_copy')}</button><pre><code class="lang-${lang}">${escapeHtml(codeLines.join('\n'))}</code></pre></div>`;
             continue;
           }
 
@@ -1684,7 +2290,7 @@
           }
           html += `<p>${pLines.map(renderInline).join('<br />')}</p>`;
         }
-        return html || '<p class="text-muted">（暂无内容，开始输入 Markdown 吧）</p>';
+        return html || `<p class="text-muted">${escapeHtml(t('preview_empty'))}</p>`;
       }
 
       // --- Filtering & Rendering ---
@@ -1715,7 +2321,7 @@
 
         list.sort((a, b) => {
           if (a.is_pinned !== b.is_pinned) return a.is_pinned ? -1 : 1;
-          if (state.sortBy === 'title') return (a.title || '').localeCompare(b.title || '', 'zh-CN');
+          if (state.sortBy === 'title') return (a.title || '').localeCompare(b.title || '', state.lang === 'en' ? 'en' : 'zh-CN');
           if (state.sortBy === 'created') return (b.created_at || 0) - (a.created_at || 0);
           return (b.updated_at || 0) - (a.updated_at || 0);
         });
@@ -1790,10 +2396,10 @@
         }
 
         const quickItems = [
-          { type: 'all', label: '📚 全部笔记', count: activeCount },
-          { type: 'todo', label: '☑️ 待办事项', count: todoOpen },
-          { type: 'pinned', label: '⭐ 星标置顶', count: pinnedCount },
-          { type: 'trash', label: '🗑️ 回收站', count: trashCount }
+          { type: 'all', label: t('nav_all'), count: activeCount },
+          { type: 'todo', label: t('nav_todo'), count: todoOpen },
+          { type: 'pinned', label: t('nav_pinned'), count: pinnedCount },
+          { type: 'trash', label: t('nav_trash'), count: trashCount }
         ];
         $('quickNavList').innerHTML = quickItems.map(it => `
           <div class="nav-item ${state.filterType === it.type ? 'active' : ''}" data-filter-type="${it.type}">
@@ -1815,12 +2421,12 @@
           return `
             <div class="nav-item ${isActive ? 'active' : ''}" style="padding-left:${pad}px" data-nb-id="${escId}">
               <div class="nb-label-wrap">
-                ${hasKids ? `<button type="button" class="nb-caret" data-toggle-nb="${escId}" title="${isCollapsed ? '展开子笔记本' : '折叠子笔记本'}" aria-label="${isCollapsed ? '展开子笔记本' : '折叠子笔记本'}">${isCollapsed ? '▸' : '▾'}</button>` : ''}
+                ${hasKids ? `<button type="button" class="nb-caret" data-toggle-nb="${escId}" title="${escapeHtml(isCollapsed ? t('tip_expand_nb') : t('tip_collapse_nb'))}" aria-label="${escapeHtml(isCollapsed ? t('tip_expand_nb') : t('tip_collapse_nb'))}">${isCollapsed ? '▸' : '▾'}</button>` : ''}
                 <span class="truncate">${escapeHtml(nb.icon || '📁')} ${escapeHtml(nb.title)}</span>
               </div>
               <div class="nb-actions">
-                <button data-rename-nb="${escId}" class="nb-icon-btn" title="编辑笔记本" aria-label="编辑笔记本">✎</button>
-                ${state.notebooks.length > 1 ? `<button data-del-nb="${escId}" class="nb-icon-btn del" title="删除笔记本" aria-label="删除笔记本">✕</button>` : ''}
+                <button data-rename-nb="${escId}" class="nb-icon-btn" title="${escapeHtml(t('tip_edit_nb'))}" aria-label="${escapeHtml(t('tip_edit_nb'))}">✎</button>
+                ${state.notebooks.length > 1 ? `<button data-del-nb="${escId}" class="nb-icon-btn del" title="${escapeHtml(t('tip_del_nb'))}" aria-label="${escapeHtml(t('tip_del_nb'))}">✕</button>` : ''}
                 <span class="badge-count">${nbCounts.get(nb.id) || 0}</span>
               </div>
             </div>
@@ -1836,12 +2442,12 @@
         $('tagTotalCount').textContent = String(tagCounts.size);
         $('tagCloud').innerHTML = tagCounts.size
           ? Array.from(tagCounts.entries())
-              .sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0], 'zh-CN'))
+              .sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0], state.lang === 'en' ? 'en' : 'zh-CN'))
               .map(([tag, cnt]) => {
                 const active = state.filterType === 'tag' && state.filterValue === tag;
                 return `<button data-tag-filter="${escapeHtml(tag)}" class="tag-pill ${active ? 'active' : ''}">#${escapeHtml(tag)} <span style="opacity:0.75">${cnt}</span></button>`;
               }).join('')
-          : '<span class="text-muted" style="font-size:12px;padding:0 4px">暂无标签</span>';
+          : `<span class="text-muted" style="font-size:12px;padding:0 4px">${escapeHtml(t('no_tags'))}</span>`;
       }
 
       const noteSnippetCache = new WeakMap();
@@ -1850,19 +2456,19 @@
           const body = noteOrBody.body || '';
           const cached = noteSnippetCache.get(noteOrBody);
           if (cached && cached.body === body) return cached.snippet;
-          const snippet = body.slice(0, 240).replace(/[#*`>\-\[\]]/g, '').replace(/\s+/g, ' ').trim().slice(0, 56) || '（空白笔记）';
+          const snippet = body.slice(0, 240).replace(/[#*`>\-\[\]]/g, '').replace(/\s+/g, ' ').trim().slice(0, 56) || t('empty_snippet');
           noteSnippetCache.set(noteOrBody, { body, snippet });
           return snippet;
         }
-        return (noteOrBody || '').slice(0, 240).replace(/[#*`>\-\[\]]/g, '').replace(/\s+/g, ' ').trim().slice(0, 56) || '（空白笔记）';
+        return (noteOrBody || '').slice(0, 240).replace(/[#*`>\-\[\]]/g, '').replace(/\s+/g, ' ').trim().slice(0, 56) || t('empty_snippet');
       }
 
       function renderNoteList() {
-        const headingMap = { all: '全部笔记', todo: '待办事项', pinned: '星标置顶', trash: '回收站' };
-        let heading = headingMap[state.filterType] || '全部笔记';
+        const headingMap = { all: t('head_all'), todo: t('head_todo'), pinned: t('head_pinned'), trash: t('head_trash') };
+        let heading = headingMap[state.filterType] || t('head_all');
         if (state.filterType === 'notebook') {
           const nb = state.notebooks.find(x => x.id === state.filterValue);
-          heading = nb ? `${nb.icon || '📁'} ${nb.title}` : '笔记本';
+          heading = nb ? `${nb.icon || '📁'} ${nb.title}` : t('head_notebook');
         } else if (state.filterType === 'tag') {
           heading = `#${state.filterValue}`;
         }
@@ -1873,7 +2479,7 @@
 
         const container = $('noteListContainer');
         if (!notes.length) {
-          container.innerHTML = '<div class="text-muted" style="padding:24px;text-align:center;font-size:12px">当前视图下没有匹配的笔记</div>';
+          container.innerHTML = `<div class="text-muted" style="padding:24px;text-align:center;font-size:12px">${escapeHtml(t('list_empty'))}</div>`;
           return;
         }
         const hlRegex = compileHighlightRegex(state.searchQuery);
@@ -1885,7 +2491,7 @@
                 ${n.is_todo ? `<input type="checkbox" data-list-todo="${escId}" ${n.todo_completed ? 'checked' : ''} ${n.is_trashed ? 'disabled' : ''} style="margin-top:3px;accent-color:var(--accent);cursor:${n.is_trashed ? 'not-allowed' : 'pointer'}" />` : ''}
                 <div class="note-card-body">
                   <div class="note-card-title truncate ${n.is_todo && n.todo_completed ? 'done' : ''}" data-card-title="${escId}">
-                    ${n.is_pinned ? '⭐ ' : ''}${highlightText(n.title || '无标题笔记', hlRegex)}
+                    ${n.is_pinned ? '⭐ ' : ''}${highlightText(n.title || t('untitled_note'), hlRegex)}
                   </div>
                   <div class="note-card-snippet truncate" data-card-snippet="${escId}">${highlightText(noteSnippet(n), hlRegex)}</div>
                   <div class="note-card-meta">
@@ -1916,13 +2522,13 @@
 
       function updateActiveCardInPlace(note) {
         const safeId = cssEsc(note.id);
-        const t = document.querySelector(`[data-card-title="${safeId}"]`);
-        if (t) {
-          const titleText = note.title || '无标题笔记';
+        const titleEl = document.querySelector(`[data-card-title="${safeId}"]`);
+        if (titleEl) {
+          const titleText = note.title || t('untitled_note');
           if (state.searchQuery.trim()) {
-            t.innerHTML = (note.is_pinned ? '⭐ ' : '') + highlightText(titleText, state.searchQuery);
+            titleEl.innerHTML = (note.is_pinned ? '⭐ ' : '') + highlightText(titleText, state.searchQuery);
           } else {
-            t.textContent = (note.is_pinned ? '⭐ ' : '') + titleText;
+            titleEl.textContent = (note.is_pinned ? '⭐ ' : '') + titleText;
           }
         }
         const sn = document.querySelector(`[data-card-snippet="${safeId}"]`);
@@ -1964,8 +2570,8 @@
         }
         nbSel.value = note.notebook_id;
 
-        $('btnToggleTodo').textContent = note.is_todo ? (note.todo_completed ? '✅ 已完成' : '☑ 待办中') : '☐ 设为待办';
-        $('btnTogglePin').textContent = note.is_pinned ? '⭐ 已置顶' : '☆ 置顶';
+        $('btnToggleTodo').textContent = note.is_todo ? (note.todo_completed ? t('todo_done') : t('todo_open')) : t('todo_set');
+        $('btnTogglePin').textContent = note.is_pinned ? t('pin_done') : t('pin_set');
         $('btnTogglePin').setAttribute('aria-pressed', String(Boolean(note.is_pinned)));
 
         $('btnTrashNote').classList.toggle('hidden', note.is_trashed);
@@ -1980,10 +2586,10 @@
         $('btnToggleTodo').disabled = isTrashed;
         $('btnTogglePin').disabled = isTrashed;
 
-        $('noteTagsContainer').innerHTML = (note.tags || []).map(t => `
+        $('noteTagsContainer').innerHTML = (note.tags || []).map(tag => `
           <span class="note-tag-chip">
-            #${escapeHtml(t)}
-            ${isTrashed ? '' : `<button data-remove-tag="${escapeHtml(t)}" title="移除标签" aria-label="移除标签">×</button>`}
+            #${escapeHtml(tag)}
+            ${isTrashed ? '' : `<button data-remove-tag="${escapeHtml(tag)}" title="${escapeHtml(t('tip_remove_tag'))}" aria-label="${escapeHtml(t('tip_remove_tag'))}">×</button>`}
           </span>
         `).join('');
 
@@ -2056,7 +2662,7 @@
         if (!state.showOutline) return;
         const list = $('outlineList');
         if (!currentHeadings.length) {
-          list.innerHTML = '<div class="text-muted" style="padding:8px;font-size:12px">当前笔记暂无标题（使用 # 创建标题）</div>';
+          list.innerHTML = `<div class="text-muted" style="padding:8px;font-size:12px">${escapeHtml(t('outline_empty'))}</div>`;
           return;
         }
         list.innerHTML = currentHeadings.map(h => {
@@ -2079,8 +2685,8 @@
         const m = metrics || getNoteMetrics(note);
         const ta = $('noteBodyInput');
         const selLen = (ta && document.activeElement === ta) ? Math.max(0, ta.selectionEnd - ta.selectionStart) : 0;
-        const selSuffix = selLen > 0 ? ` · 已选 ${selLen} 字符` : '';
-        $('statChars').textContent = `${text.length} 字符${selSuffix} · 约 ${m.readMins} 分钟阅读${m.taskSuffix}`;
+        const selSuffix = selLen > 0 ? t('stat_sel', { n: selLen }) : '';
+        $('statChars').textContent = t('stat_chars', { len: text.length, sel: selSuffix, mins: m.readMins, tasks: m.taskSuffix });
       }
 
       function renderPreviewAndStats(note) {
@@ -2094,8 +2700,8 @@
         const m = getNoteMetrics(note);
         renderOutline(m.headings);
         updateCharStat(note, m);
-        $('statLines').textContent = `${m.lines} 行`;
-        $('statUpdated').textContent = `${pendingNotes.has(note.id) ? '● 保存中...' : '✓ 更新于 ' + fmtTime(note.updated_at)}`;
+        $('statLines').textContent = t('stat_lines', { n: m.lines });
+        $('statUpdated').textContent = pendingNotes.has(note.id) ? t('stat_saving') : t('stat_updated', { time: fmtTime(note.updated_at) });
       }
 
       function schedulePreviewUpdate(note) {
@@ -2126,19 +2732,19 @@
           ? state.filterValue
           : (state.notebooks[0] ? state.notebooks[0].id : null);
         if (!targetNb) return;
-        const t = nowMs();
+        const now = nowMs();
         const note = {
           id: uid(),
           notebook_id: targetNb,
-          title: isTodo ? '新待办事项' : '无标题笔记',
-          body: isTodo ? '# 待办清单\n\n- [ ] 第一项任务\n- [ ] 第二项任务\n' : '# 新笔记\n\n在这里开始记录...',
+          title: isTodo ? t('new_todo_title') : t('untitled_note'),
+          body: isTodo ? t('new_todo_body') : t('new_note_body'),
           is_todo: Boolean(isTodo),
           todo_completed: false,
           is_pinned: state.filterType === 'pinned',
           is_trashed: false,
           tags: state.filterType === 'tag' && state.filterValue ? [state.filterValue] : [],
-          created_at: t,
-          updated_at: t
+          created_at: now,
+          updated_at: now
         };
         state.notes.unshift(note);
         if (state.searchQuery) {
@@ -2183,7 +2789,7 @@
         const start = ta.selectionStart;
         const end = ta.selectionEnd;
         const hasSel = end > start;
-        const sel = hasSel ? ta.value.slice(start, end) : '文本';
+        const sel = hasSel ? ta.value.slice(start, end) : t('snippet_placeholder');
         const wrapSpecs = {
           bold: ['**', '**'],
           italic: ['*', '*'],
@@ -2213,7 +2819,7 @@
           return;
         }
         const rawMap = {
-          table: `\n| 列 1 | 列 2 |\n| --- | --- |\n| 内容 A | 内容 B |\n`,
+          table: t('snippet_table'),
           hr: `\n---\n`
         };
         const rep = rawMap[action] || sel;
@@ -2247,7 +2853,7 @@
       function openNotebookModal(editNbId = null) {
         state.editingNotebookId = editNbId;
         const existing = editNbId ? state.notebooks.find(n => n.id === editNbId) : null;
-        $('nbModalTitle').textContent = existing ? '编辑笔记本' : '新建笔记本';
+        $('nbModalTitle').textContent = existing ? t('modal_nb_edit') : t('modal_nb_new');
         $('newNbTitle').value = existing ? existing.title : '';
         state.selectedNbIcon = existing ? (existing.icon || '📁') : '📁';
         renderNbIconPicker();
@@ -2259,7 +2865,7 @@
           return `<option value="${escapeHtml(nb.id)}">${prefix}${escapeHtml(nb.icon || '📁')} ${escapeHtml(nb.title)}</option>`;
         }).join('');
         const parentSel = $('newNbParent');
-        parentSel.innerHTML = '<option value="">无（顶级笔记本）</option>' + options;
+        parentSel.innerHTML = `<option value="">${escapeHtml(t('nb_parent_none'))}</option>` + options;
         parentSel.value = (existing && existing.parent_id && !excluded.has(existing.parent_id)) ? existing.parent_id : '';
         openModal('modalNotebook');
         $('newNbTitle').focus();
@@ -2267,10 +2873,14 @@
 
       function updateZipStatsBox() {
         const active = state.notes.filter(n => !n.is_trashed).length;
+        const dirLine = state.portableInfo && state.portableInfo.data_dir
+          ? `<div class="truncate" title="${escapeHtml(state.portableInfo.data_dir)}">${state.portableInfo.is_portable ? t('zip_stat_dir_portable') : t('zip_stat_dir_system')}<code>${escapeHtml(state.portableInfo.data_dir)}</code></div>`
+          : '';
         $('zipStatsBox').innerHTML = `
-          <div>📚 笔记本数量：<strong>${state.notebooks.length}</strong> 个</div>
-          <div>📝 笔记总数：<strong>${state.notes.length}</strong> 篇（含 ${active} 篇活跃笔记）</div>
-          <div>💾 原始数据体积：<strong>${fmtBytes(cachedWorkspaceBytes)}</strong>（导出启用 Deflate 压缩）</div>
+          <div>${t('zip_stat_nbs', { n: state.notebooks.length })}</div>
+          <div>${t('zip_stat_notes', { total: state.notes.length, active })}</div>
+          <div>${t('zip_stat_size', { size: fmtBytes(cachedWorkspaceBytes) })}</div>
+          ${dirLine}
         `;
       }
 
@@ -2286,9 +2896,7 @@
         $('wdPass').value = state.webdavConfig.password || '';
         $('wdDir').value = state.webdavConfig.remote_dir || '/KeloNoteBackups';
         $('wdPass').type = 'password';
-        $('webdavModeNotice').innerHTML = IS_TAURI
-          ? '✅ <strong>原生 Tauri Rust 引擎已就绪</strong>：通过异步连接池执行标准 WebDAV (<code>PROPFIND/MKCOL/PUT/GET</code>)。'
-          : 'ℹ️ <strong>浏览器离线预览模式</strong>：预览环境无法直连你的私有 WebDAV 服务器，此处可体验配置与本地快照恢复；编译原生客户端后直连真实 WebDAV。';
+        $('webdavModeNotice').innerHTML = IS_TAURI ? t('wd_notice_native') : t('wd_notice_preview');
         renderWebdavList();
         openModal('modalWebdav');
       }
@@ -2296,7 +2904,7 @@
       function renderWebdavList() {
         const box = $('webdavBackupList');
         if (!state.webdavSnaps.length) {
-          box.innerHTML = '<div class="text-muted" style="padding:8px 0">暂无远程快照，点击「立即压缩并备份」或「刷新」加载列表。</div>';
+          box.innerHTML = `<div class="text-muted" style="padding:8px 0">${escapeHtml(t('wd_snap_empty'))}</div>`;
           return;
         }
         box.innerHTML = state.webdavSnaps.map(s => {
@@ -2305,11 +2913,11 @@
             <div class="snap-item">
               <div style="min-width:0">
                 <div class="truncate" style="font-weight:600">${escName}</div>
-                <div class="text-muted" style="font-size:11px">${s.lastModified ? escapeHtml(s.lastModified) : fmtTime(s.createdAt)}${s.noteCount ? ' · ' + s.noteCount + ' 篇笔记' : ''}${s.sizeBytes > 0 ? ' · ' + fmtBytes(s.sizeBytes) : ''}</div>
+                <div class="text-muted" style="font-size:11px">${s.lastModified ? escapeHtml(s.lastModified) : fmtTime(s.createdAt)}${s.noteCount ? t('wd_snap_notes', { n: s.noteCount }) : ''}${s.sizeBytes > 0 ? ' · ' + fmtBytes(s.sizeBytes) : ''}</div>
               </div>
               <div style="display:flex;gap:4px;flex-shrink:0">
-                <button data-wd-restore="${escName}" class="btn-secondary btn-sm">恢复</button>
-                <button data-wd-delete="${escName}" class="btn-secondary btn-sm" style="color:var(--danger)" title="删除快照" aria-label="删除快照">✕</button>
+                <button data-wd-restore="${escName}" class="btn-secondary btn-sm">${escapeHtml(t('btn_restore'))}</button>
+                <button data-wd-delete="${escName}" class="btn-secondary btn-sm" style="color:var(--danger)" title="${escapeHtml(t('tip_del_snap'))}" aria-label="${escapeHtml(t('tip_del_snap'))}">✕</button>
               </div>
             </div>
           `;
@@ -2318,13 +2926,23 @@
 
       // --- Event Bindings ---
       function bindEvents() {
-        $('runtimeBadge').textContent = IS_TAURI ? '⚡ 原生 Tauri 2.0 引擎' : '🌐 离线预览模式';
+        syncRuntimeBadge();
+
+        // Language toggle (default zh, switchable to en)
+        $('btnLangToggle').addEventListener('click', () => {
+          state.lang = state.lang === 'zh' ? 'en' : 'zh';
+          try { localStorage.setItem(LANG_KEY, state.lang); } catch (_) {}
+          persistPortableSettings();
+          applyI18n();
+          showToast(t('toast_lang_switched'), 'success');
+        });
 
         // Theme toggle
         const syncThemeIcon = () => { $('btnThemeToggle').textContent = document.documentElement.classList.contains('dark') ? '☀️' : '🌙'; };
         $('btnThemeToggle').addEventListener('click', () => {
           const isDark = document.documentElement.classList.toggle('dark');
           try { localStorage.setItem(THEME_KEY, isDark ? 'dark' : 'light'); } catch (_) {}
+          persistPortableSettings();
           syncThemeIcon();
         });
         syncThemeIcon();
@@ -2378,7 +2996,7 @@
             const id = delBtn.dataset.delNb;
             if (state.notebooks.length <= 1) return;
             const nb = state.notebooks.find(n => n.id === id);
-            openConfirm('删除笔记本', `确定删除笔记本「${nb ? nb.title : ''}」吗？其中的笔记将自动迁移至默认笔记本，子笔记本将提升到上一级，不会丢失数据。`, () => {
+            openConfirm(t('confirm_del_nb_title'), t('confirm_del_nb_msg', { title: nb ? nb.title : '' }), () => {
               const fallback = state.notebooks.find(n => n.id !== id).id;
               const parentOfDeleted = nb && nb.parent_id && nb.parent_id !== id ? nb.parent_id : null;
               state.notes.forEach(n => { if (n.notebook_id === id) n.notebook_id = fallback; });
@@ -2391,7 +3009,7 @@
               }
               persistImmediate(() => tauriInvoke('delete_notebook', { id, fallbackNotebookId: fallback }));
               renderAll();
-              showToast('已删除笔记本，原笔记已迁移');
+              showToast(t('toast_nb_deleted'));
             });
             return;
           }
@@ -2432,7 +3050,7 @@
               renderSidebar();
               renderNoteList();
               if (n.id === state.selectedNoteId) {
-                $('btnToggleTodo').textContent = n.todo_completed ? '✅ 已完成' : '☑ 待办中';
+                $('btnToggleTodo').textContent = n.todo_completed ? t('todo_done') : t('todo_open');
               }
             }
             return;
@@ -2451,7 +3069,7 @@
 
         // Empty Trash
         $('btnEmptyTrash').addEventListener('click', () => {
-          openConfirm('清空回收站', '确定永久清空回收站中的所有笔记吗？此操作无法撤销。', () => {
+          openConfirm(t('confirm_empty_trash_title'), t('confirm_empty_trash_msg'), () => {
             for (const n of state.notes) { if (n.is_trashed) pendingNotes.delete(n.id); }
             state.notes = state.notes.filter(n => !n.is_trashed);
             if (!state.notes.some(n => n.id === state.selectedNoteId)) {
@@ -2460,7 +3078,7 @@
             }
             persistImmediate(() => tauriInvoke('empty_trash'));
             renderAll();
-            showToast('回收站已清空');
+            showToast(t('toast_trash_emptied'));
           });
         });
 
@@ -2663,7 +3281,7 @@
           noteMetricsCache.delete(note);
           const m = getNoteMetrics(note);
           updateCharStat(note, m);
-          $('statLines').textContent = `${m.lines} 行`;
+          $('statLines').textContent = t('stat_lines', { n: m.lines });
           updateActiveCardInPlace(note);
           saveNoteImmediate(note);
         });
@@ -2675,8 +3293,8 @@
           if (!codeEl) return;
           const text = codeEl.textContent || '';
           copyTextToClipboard(text, () => {
-            copyBtn.textContent = '已复制';
-            setTimeout(() => { copyBtn.textContent = '复制'; }, 1400);
+            copyBtn.textContent = t('code_copied');
+            setTimeout(() => { copyBtn.textContent = t('code_copy'); }, 1400);
           });
         });
 
@@ -2706,22 +3324,22 @@
           note.is_pinned = !note.is_pinned;
           note.updated_at = nowMs();
           saveNoteImmediate(note);
-          $('btnTogglePin').textContent = note.is_pinned ? '⭐ 已置顶' : '☆ 置顶';
+          $('btnTogglePin').textContent = note.is_pinned ? t('pin_done') : t('pin_set');
           renderSidebar();
           renderNoteList();
         });
         $('btnDuplicateNote').addEventListener('click', () => {
           const src = getSelectedNote();
           if (!src) return;
-          const t = nowMs();
+          const now = nowMs();
           const copy = {
             ...src,
             id: uid(),
-            title: (src.title || '无标题笔记') + ' (副本)',
+            title: (src.title || t('untitled_note')) + t('dup_suffix'),
             tags: [...(src.tags || [])],
             is_trashed: false,
-            created_at: t,
-            updated_at: t
+            created_at: now,
+            updated_at: now
           };
           state.notes.unshift(copy);
           if (state.filterType === 'trash') {
@@ -2731,14 +3349,14 @@
           state.selectedNoteId = copy.id;
           saveNoteImmediate(copy);
           renderAll();
-          showToast('已创建笔记副本', 'success');
+          showToast(t('toast_duplicated'), 'success');
         });
         $('btnExportMd').addEventListener('click', () => {
           const note = getSelectedNote();
           if (!note) return;
           const fname = `${sanitizeFilename(note.title)}.md`;
           triggerDownload(new Blob([formatNoteMarkdown(note)], { type: 'text/markdown;charset=utf-8' }), fname);
-          showToast(`已导出 ${fname}`, 'success');
+          showToast(t('toast_exported_md', { name: fname }), 'success');
         });
         $('btnPrintNote').addEventListener('click', () => {
           const note = getSelectedNote();
@@ -2788,8 +3406,8 @@
           state.selectedNoteId = nextVisible ? nextVisible.id : null;
           saveNoteImmediate(note);
           renderAll();
-          showToast('笔记已移至回收站', 'info', {
-            label: '撤销',
+          showToast(t('toast_trashed'), 'info', {
+            label: t('toast_undo'),
             onClick: () => {
               if (!state.notes.includes(note) || !note.is_trashed) return;
               note.is_trashed = false;
@@ -2797,7 +3415,7 @@
               state.selectedNoteId = note.id;
               saveNoteImmediate(note);
               renderAll();
-              showToast('已撤销移至回收站', 'success');
+              showToast(t('toast_undo_trashed'), 'success');
             }
           });
         });
@@ -2818,12 +3436,12 @@
           }
           saveNoteImmediate(note);
           renderAll();
-          showToast('笔记已从回收站恢复', 'success');
+          showToast(t('toast_restored'), 'success');
         });
         $('btnPurgeNote').addEventListener('click', () => {
           const note = getSelectedNote();
           if (!note) return;
-          openConfirm('彻底删除笔记', `确定永久删除「${note.title || '无标题笔记'}」吗？删除后无法恢复。`, () => {
+          openConfirm(t('confirm_purge_title'), t('confirm_purge_msg', { title: note.title || t('untitled_note') }), () => {
             const delId = note.id;
             pendingNotes.delete(delId);
             state.notes = state.notes.filter(n => n.id !== delId);
@@ -2831,7 +3449,7 @@
             state.selectedNoteId = nextVisible ? nextVisible.id : null;
             persistImmediate(() => tauriInvoke('delete_note_permanently', { id: delId }));
             renderAll();
-            showToast('笔记已彻底删除');
+            showToast(t('toast_purged'));
           });
         });
 
@@ -2908,8 +3526,8 @@
         $('newNbTitle').addEventListener('keydown', e => { if (!e.isComposing && e.keyCode !== 229 && e.key === 'Enter') { e.preventDefault(); $('btnConfirmNewNb').click(); } });
         $('btnConfirmNewNb').addEventListener('click', () => {
           const title = $('newNbTitle').value.trim();
-          if (!title) { showToast('请输入笔记本名称', 'error'); return; }
-          const t = nowMs();
+          if (!title) { showToast(t('toast_nb_need_title'), 'error'); return; }
+          const now = nowMs();
           const parentId = $('newNbParent').value || null;
           if (state.editingNotebookId) {
             const nb = state.notebooks.find(n => n.id === state.editingNotebookId);
@@ -2918,10 +3536,10 @@
               nb.title = title;
               nb.icon = state.selectedNbIcon || nb.icon || '📁';
               nb.parent_id = (parentId && !excluded.has(parentId)) ? parentId : null;
-              nb.updated_at = t;
+              nb.updated_at = now;
               notebooksVersion++;
               persistImmediate(() => tauriInvoke('save_notebook', { notebook: nb }));
-              showToast(`已更新笔记本「${title}」`, 'success');
+              showToast(t('toast_nb_updated', { title }), 'success');
             }
           } else {
             const nb = {
@@ -2929,15 +3547,15 @@
               title,
               parent_id: parentId,
               icon: state.selectedNbIcon || (parentId ? '📂' : '📁'),
-              created_at: t,
-              updated_at: t
+              created_at: now,
+              updated_at: now
             };
             state.notebooks.push(nb);
             notebooksVersion++;
             state.filterType = 'notebook';
             state.filterValue = nb.id;
             persistImmediate(() => tauriInvoke('save_notebook', { notebook: nb }));
-            showToast(`已创建笔记本「${title}」`, 'success');
+            showToast(t('toast_nb_created', { title }), 'success');
           }
           closeModal('modalNotebook');
           renderAll();
@@ -2945,7 +3563,7 @@
 
         // ZIP backup & restore
         $('btnOpenZipModal').addEventListener('click', openZipModal);
-        $('btnExportZip').addEventListener('click', () => withBusy($('btnExportZip'), '正在打包...', async () => {
+        $('btnExportZip').addEventListener('click', () => withBusy($('btnExportZip'), t('busy_packing'), async () => {
           try {
             let zipBytes;
             let rawBytes = estimateWorkspaceBytes();
@@ -2963,10 +3581,10 @@
             const ratio = rawBytes > 0 ? Math.max(0, Math.round((1 - zipBytes.length / rawBytes) * 100)) : 0;
             const log = $('zipLog');
             log.classList.remove('hidden');
-            log.textContent = `✅ 已导出 ${fname}（压缩后 ${fmtBytes(zipBytes.length)}，体积压缩约 ${ratio}%）`;
-            showToast('ZIP 压缩备份已导出', 'success');
+            log.textContent = t('zip_log_exported', { name: fname, size: fmtBytes(zipBytes.length), ratio });
+            showToast(t('toast_zip_exported'), 'success');
           } catch (err) {
-            showToast('ZIP 导出失败: ' + (err && err.message ? err.message : err), 'error');
+            showToast(t('err_zip_export', { err: err && err.message ? err.message : err }), 'error');
           }
         }));
 
@@ -3015,14 +3633,14 @@
           const importedNotes = [];
           for (const file of files) {
             if (file.size > 16 * 1024 * 1024) {
-              showToast(`已跳过超大文件 ${file.name}（超过 16 MB）`, 'error');
+              showToast(t('err_md_too_big', { name: file.name }), 'error');
               continue;
             }
             const raw = await file.text();
             const { meta, listTags, body } = parseFrontmatter(raw);
-            const fallbackTitle = file.name.replace(/\.(md|markdown|txt)$/i, '') || '导入笔记';
+            const fallbackTitle = file.name.replace(/\.(md|markdown|txt)$/i, '') || t('imported_note_fallback');
             const title = meta.title || fallbackTitle;
-            let tags = ['导入'];
+            let tags = [t('imported_tag')];
             if (listTags !== null) {
               tags = listTags;
             } else if (typeof meta.tags === 'string' && meta.tags.startsWith('[') && meta.tags.endsWith(']')) {
@@ -3040,7 +3658,7 @@
               }
               tags = parsed;
             }
-            const t = nowMs();
+            const now = nowMs();
             const note = {
               id: uid(),
               notebook_id: targetNb,
@@ -3051,8 +3669,8 @@
               is_pinned: meta.is_pinned === 'true',
               is_trashed: false,
               tags,
-              created_at: Number(meta.created_at) || t,
-              updated_at: Number(meta.updated_at) || t
+              created_at: Number(meta.created_at) || now,
+              updated_at: Number(meta.updated_at) || now
             };
             state.notes.unshift(note);
             importedNotes.push(note);
@@ -3064,13 +3682,13 @@
           updateZipStatsBox();
           const log = $('zipLog');
           log.classList.remove('hidden');
-          log.textContent = `✅ 已成功导入 ${importedNotes.length} 篇 Markdown 笔记`;
-          showToast(`已导入 ${importedNotes.length} 篇 Markdown 文件`, 'success');
+          log.textContent = t('zip_log_md_imported', { n: importedNotes.length });
+          showToast(t('toast_md_imported', { n: importedNotes.length }), 'success');
         };
 
         const importZipFile = async file => {
           if (!file) return;
-          if (file.size > 80 * 1024 * 1024) throw new Error('ZIP 文件体积超过 80 MB 安全限制');
+          if (file.size > 80 * 1024 * 1024) throw new Error(t('err_zip_file_big'));
           const bytes = new Uint8Array(await file.arrayBuffer());
           let snap;
           if (IS_TAURI) {
@@ -3084,19 +3702,19 @@
           updateZipStatsBox();
           const log = $('zipLog');
           log.classList.remove('hidden');
-          log.textContent = `✅ 已从 ${file.name} 恢复 ${snap.notebooks.length} 个笔记本与 ${snap.notes.length} 篇笔记`;
-          showToast('ZIP 备份恢复成功', 'success');
+          log.textContent = t('zip_log_restored', { name: file.name, nbs: snap.notebooks.length, notes: snap.notes.length });
+          showToast(t('toast_zip_restored'), 'success');
         };
 
         $('inputImportMd').addEventListener('change', async e => {
           try { await importMarkdownFiles(Array.from(e.target.files || [])); }
-          catch (err) { showToast('Markdown 导入失败: ' + (err && err.message ? err.message : err), 'error'); }
+          catch (err) { showToast(t('err_md_import', { err: err && err.message ? err.message : err }), 'error'); }
           finally { e.target.value = ''; }
         });
 
         $('inputImportZip').addEventListener('change', async e => {
           try { await importZipFile(e.target.files && e.target.files[0]); }
-          catch (err) { showToast('ZIP 恢复失败: ' + (err && err.message ? err.message : err), 'error'); }
+          catch (err) { showToast(t('err_zip_restore', { err: err && err.message ? err.message : err }), 'error'); }
           finally { e.target.value = ''; }
         });
 
@@ -3128,9 +3746,9 @@
           try {
             if (zipFile) await importZipFile(zipFile);
             if (mdFiles.length) await importMarkdownFiles(mdFiles);
-            if (!zipFile && !mdFiles.length) showToast('请拖入 .md / .markdown / .txt 或 .zip 文件', 'error');
+            if (!zipFile && !mdFiles.length) showToast(t('err_drop_type'), 'error');
           } catch (err) {
-            showToast('拖放导入失败: ' + (err && err.message ? err.message : err), 'error');
+            showToast(t('err_drop_failed', { err: err && err.message ? err.message : err }), 'error');
           }
         });
 
@@ -3171,17 +3789,17 @@
         const validateWebdavUrl = cfg => {
           const u = cfg.url || '';
           if ((!u.startsWith('https://') && !u.startsWith('http://')) || /[?#\x00-\x1f]/.test(u)) {
-            showToast('请输入有效的 WebDAV 地址（https:// 或 http://，不含 ?/#）', 'error');
+            showToast(t('err_wd_url'), 'error');
             return false;
           }
           const rest = u.replace(/^https?:\/\//, '');
           const host = rest.split('/')[0].trim();
           if (!host || /\s/.test(host)) {
-            showToast('WebDAV 地址缺少有效主机名', 'error');
+            showToast(t('err_wd_host'), 'error');
             return false;
           }
           if ((cfg.remote_dir || '').split('/').some(seg => seg.trim() === '..' || seg.includes('\\'))) {
-            showToast('远程备份目录包含非法路径段', 'error');
+            showToast(t('err_wd_dir'), 'error');
             return false;
           }
           return true;
@@ -3192,33 +3810,35 @@
           if (!validateWebdavUrl(cfg)) return;
           state.webdavConfig = cfg;
           try { localStorage.setItem(WEBDAV_KEY, JSON.stringify(cfg)); } catch (_) {}
-          showToast('WebDAV 配置已保存', 'success');
+          persistPortableSettings();
+          showToast(t('toast_wd_saved'), 'success');
         });
 
-        $('btnWebdavTest').addEventListener('click', () => withBusy($('btnWebdavTest'), '连接测试中...', async () => {
+        $('btnWebdavTest').addEventListener('click', () => withBusy($('btnWebdavTest'), t('busy_testing'), async () => {
           const cfg = readWebdavForm();
           if (!validateWebdavUrl(cfg)) return;
           if (IS_TAURI) {
             try { showToast(await tauriInvoke('test_webdav', { config: cfg }), 'success'); }
             catch (err) { showToast(String(err), 'error'); }
           } else {
-            showToast(`配置格式校验通过（${cfg.url}），原生端将通过 Rust 直连`, 'success');
+            showToast(t('toast_wd_preview_ok', { url: cfg.url }), 'success');
           }
         }));
 
-        $('btnWebdavBackup').addEventListener('click', () => withBusy($('btnWebdavBackup'), '正在压缩备份...', async () => {
+        $('btnWebdavBackup').addEventListener('click', () => withBusy($('btnWebdavBackup'), t('busy_backing_up'), async () => {
           const cfg = readWebdavForm();
           if (!validateWebdavUrl(cfg)) return;
           state.webdavConfig = cfg;
           try { localStorage.setItem(WEBDAV_KEY, JSON.stringify(cfg)); } catch (_) {}
+          persistPortableSettings();
           await flushPersistNow();
 
           if (IS_TAURI) {
             try {
               const res = await tauriInvoke('webdav_backup_now', { config: cfg });
-              showToast(`已上传 ${res.filename} (${fmtBytes(res.compressed_bytes)})`, 'success');
+              showToast(t('toast_wd_uploaded', { name: res.filename, size: fmtBytes(res.compressed_bytes) }), 'success');
               await syncRemoteWebdavList(cfg);
-            } catch (err) { showToast('WebDAV 备份失败: ' + err, 'error'); }
+            } catch (err) { showToast(t('err_wd_backup', { err }), 'error'); }
           } else {
             const { zipBytes, snapshot } = await buildWorkspaceZipUint8();
             const filename = `kelonote-webdav-${formatTimestampTag()}.zip`;
@@ -3226,21 +3846,21 @@
             state.webdavSnaps = state.webdavSnaps.slice(0, 8);
             try { localStorage.setItem(WEBDAV_SIM_KEY, JSON.stringify(state.webdavSnaps)); } catch (_) {}
             renderWebdavList();
-            showToast(`已生成 WebDAV 压缩快照 ${filename} (${fmtBytes(zipBytes.length)})`, 'success');
+            showToast(t('toast_wd_sim_created', { name: filename, size: fmtBytes(zipBytes.length) }), 'success');
           }
         }));
 
-        $('btnWebdavRefresh').addEventListener('click', () => withBusy($('btnWebdavRefresh'), '刷新中...', async () => {
+        $('btnWebdavRefresh').addEventListener('click', () => withBusy($('btnWebdavRefresh'), t('busy_refreshing'), async () => {
           if (IS_TAURI) {
             const cfg = readWebdavForm();
             if (!validateWebdavUrl(cfg)) return;
             try {
               const list = await syncRemoteWebdavList(cfg);
-              showToast(`已刷新 ${list.length} 份远程快照`, 'success');
+              showToast(t('toast_wd_refreshed', { n: list.length }), 'success');
             } catch (err) { showToast(String(err), 'error'); }
           } else {
             renderWebdavList();
-            showToast('已刷新本地模拟 WebDAV 快照列表');
+            showToast(t('toast_wd_sim_refreshed'));
           }
         }));
 
@@ -3250,19 +3870,19 @@
             const filename = delBtn.dataset.wdDelete;
             const entry = state.webdavSnaps.find(s => s.filename === filename);
             if (!entry) return;
-            openConfirm('删除备份快照', `确定删除备份快照「${entry.filename}」吗？`, () => {
+            openConfirm(t('confirm_del_snap_title'), t('confirm_del_snap_msg', { name: entry.filename }), () => {
               withBusy(delBtn, '...', async () => {
                 if (IS_TAURI && entry.remote) {
                   try {
                     await tauriInvoke('webdav_delete_backup', { config: readWebdavForm(), filename: entry.filename });
-                  } catch (err) { showToast('删除远程快照失败: ' + err, 'error'); return; }
+                  } catch (err) { showToast(t('err_wd_delete', { err }), 'error'); return; }
                 }
                 state.webdavSnaps = state.webdavSnaps.filter(s => s.filename !== filename);
                 if (!IS_TAURI) {
                   try { localStorage.setItem(WEBDAV_SIM_KEY, JSON.stringify(state.webdavSnaps)); } catch (_) {}
                 }
                 renderWebdavList();
-                showToast(`已删除快照 ${entry.filename}`);
+                showToast(t('toast_wd_deleted', { name: entry.filename }));
               });
             });
             return;
@@ -3272,19 +3892,19 @@
           const filename = btn.dataset.wdRestore;
           const entry = state.webdavSnaps.find(s => s.filename === filename);
           if (!entry) return;
-          openConfirm('恢复云端备份', `确定从快照「${entry.filename}」合并恢复工作区吗？相同 ID 的笔记将被快照版本覆盖。`, () => {
-            withBusy(btn, '恢复中...', async () => {
+          openConfirm(t('confirm_restore_snap_title'), t('confirm_restore_snap_msg', { name: entry.filename }), () => {
+            withBusy(btn, t('busy_restoring'), async () => {
               if (IS_TAURI && entry.remote) {
                 try {
                   const snap = await tauriInvoke('webdav_restore_backup', { config: readWebdavForm(), filename: entry.filename });
                   await applyRestoredSnapshot(snap, { skipTauriImport: true, replaceAll: true });
                   closeModal('modalWebdav');
-                  showToast(`已从远程快照 ${entry.filename} 恢复`, 'success');
-                } catch (err) { showToast('恢复失败: ' + err, 'error'); }
+                  showToast(t('toast_wd_restored_remote', { name: entry.filename }), 'success');
+                } catch (err) { showToast(t('err_wd_restore', { err }), 'error'); }
               } else if (entry.snapshot) {
                 await applyRestoredSnapshot(entry.snapshot);
                 closeModal('modalWebdav');
-                showToast(`已从快照 ${entry.filename} 恢复工作区`, 'success');
+                showToast(t('toast_wd_restored_local', { name: entry.filename }), 'success');
               }
             });
           });
@@ -3386,7 +4006,7 @@
           }
           if (hasOpenModal() || !(e.ctrlKey || e.metaKey) || e.altKey) return;
           const k = e.key.toLowerCase();
-          if (k === 's') { e.preventDefault(); flushPersistNow(); showToast('已保存当前笔记', 'success'); }
+          if (k === 's') { e.preventDefault(); flushPersistNow(); showToast(t('toast_saved'), 'success'); }
           else if (k === 'k') { e.preventDefault(); searchInput.focus(); searchInput.select(); }
           else if (k === 'f' && !e.shiftKey) { e.preventDefault(); openFindBar(); }
           else if (k === 'n') { e.preventDefault(); createNewNote(false); }

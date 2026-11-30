@@ -46,7 +46,7 @@ jobs:
 
     steps:
       - name: 检出代码
-        uses: actions/checkout@v4
+        uses: actions/checkout@v6
 
       - name: 同步版本号
         id: sync_version
@@ -102,6 +102,23 @@ jobs:
           APPIMAGE_EXTRACT_AND_RUN: '1'
         run: npx --yes @tauri-apps/cli@2 build --target ${{ matrix.target }}
 
+      - name: 打包 Windows 绿色免安装便携版
+        if: matrix.runner == 'windows-latest'
+        shell: pwsh
+        env:
+          VERSION: ${{ steps.sync_version.outputs.version }}
+        run: |
+          New-Item -ItemType Directory -Force -Path dist-packages | Out-Null
+          $stage = "portable-stage/KeloNote"
+          New-Item -ItemType Directory -Force -Path "$stage/data" | Out-Null
+          Set-Content -Path "$stage/data/README-PORTABLE.txt" -Value "KeloNote portable data directory (kelonote.sqlite3, settings.json, webview2/)." -Encoding UTF8
+          Copy-Item "src-tauri/target/${{ matrix.target }}/release/kelonote.exe" "$stage/KeloNote.exe"
+          Copy-Item "README.md" "$stage/README.md"
+          Copy-Item "LICENSE" "$stage/LICENSE"
+          $zipPath = "dist-packages/KeloNote-v$env:VERSION-windows-x64-portable.zip"
+          Compress-Archive -Path $stage -DestinationPath $zipPath -Force
+          Get-Item $zipPath
+
       - name: 收集构建产物
         shell: bash
         run: |
@@ -111,7 +128,7 @@ jobs:
           ls -lh dist-packages/
 
       - name: 上传构建产物
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v6
         with:
           name: kelonote-${{ matrix.target }}
           path: dist-packages/*
@@ -124,7 +141,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: 下载全部平台安装包
-        uses: actions/download-artifact@v4
+        uses: actions/download-artifact@v7
         with:
           path: release-assets
           merge-multiple: true
@@ -138,10 +155,11 @@ jobs:
           body: |
             ## KeloNote（柯洛笔记）简介
 
-            **KeloNote** 是一款基于 **Tauri 2.0 + Rust + SQLite (FTS5)** 构建的离线优先全平台 Markdown 笔记应用，专注原生高性能与低内存占用。
+            **KeloNote** 是一款基于 **Tauri 2.0 + Rust + SQLite (FTS5)** 构建的绿色便携、离线优先全平台 Markdown 笔记应用，专注原生高性能与低内存占用。
 
             ### 核心特性
-            - **全平台原生**：复用系统原生 WebView 与 Rust 核心，提供 Windows、macOS（Apple Silicon / Intel）及 Linux 安装包。
-            - **离线高效**：本地 SQLite WAL + FTS5 全文检索，支持多级笔记本、标签、待办清单与星标置顶。
+            - **绿色免安装**：所有笔记数据库、主题与 WebDAV 配置以及 Windows WebView2 缓存均存放在程序同级 `data/` 目录内，重装系统或拷贝至 U 盘即可无缝打开使用。
+            - **全平台原生**：复用系统原生 WebView 与 Rust 核心，提供 Windows 绿色便携 ZIP 与安装包、macOS（Apple Silicon / Intel）及 Linux 安装包。
+            - **离线高效**：本地 SQLite WAL + FTS5 全文检索，支持多级笔记本、标签、待办清单、文档大纲与笔记内查找。
             - **双重备份**：内置 Deflate ZIP 压缩归档导出/无损恢复，以及标准 WebDAV（坚果云、Nextcloud、NAS 等）云端备份同步。
             - **开源协议**：MIT License。
