@@ -41,6 +41,7 @@ impl PortableState {
         }
     }
 
+    #[cfg(any(desktop, test))]
     pub fn close_to_tray(&self) -> bool {
         self.close_to_tray.load(Ordering::Relaxed)
     }
@@ -146,6 +147,7 @@ pub fn resolve_portable_base_dir() -> Option<PathBuf> {
 }
 
 /// 探测指定目录是否可创建且可写入（使用进程 PID 隔离探测文件，避免多实例并发启动竞争）
+#[cfg(any(not(target_os = "android"), test))]
 pub fn is_dir_writable(dir: &Path) -> bool {
     if std::fs::create_dir_all(dir).is_err() {
         return false;
