@@ -262,6 +262,11 @@
       font-size: 11px; cursor: pointer;
     }
     .code-copy-btn:hover { color: var(--accent); border-color: var(--accent); }
+    .code-lang-badge {
+      position: absolute; top: 8px; right: 62px; padding: 2px 7px; border-radius: 5px;
+      font-size: 10.5px; color: var(--text-muted); background: var(--bg-app);
+      border: 1px solid var(--border); text-transform: lowercase; pointer-events: none;
+    }
     .md-preview pre {
       background: var(--code-bg); padding: 12px 14px; border-radius: 8px;
       overflow-x: auto; margin: 0; border: 1px solid var(--border);
@@ -362,6 +367,8 @@
     }
     .find-bar input { max-width: 220px; }
     .find-count { font-size: 11px; color: var(--text-muted); min-width: 48px; text-align: center; }
+    .find-opt-btn.active { background: var(--accent); color: #ffffff; border-color: var(--accent); }
+    .find-replace-group { display: inline-flex; align-items: center; gap: 6px; flex-wrap: wrap; }
     .toast-box { position: fixed; bottom: 16px; right: 16px; z-index: 60; display: flex; flex-direction: column; gap: 8px; pointer-events: none; }
     .toast-item {
       color: #ffffff; padding: 9px 14px; border-radius: 10px; font-size: 12.5px;
@@ -564,9 +571,15 @@
 
         <div id="findBar" class="find-bar hidden" role="search" aria-label="笔记内查找">
           <input id="findInput" type="text" data-i18n-placeholder="ph_find" placeholder="在当前笔记中查找..." class="input-field compact" />
+          <button id="btnFindCase" type="button" class="btn-secondary btn-sm find-opt-btn" data-i18n-title="tip_find_case" title="区分大小写" aria-pressed="false">Aa</button>
           <span id="findCount" class="find-count">0 / 0</span>
           <button id="btnFindPrev" type="button" class="btn-secondary btn-sm" data-i18n-title="tip_find_prev" title="上一个 (Shift+Enter)">↑</button>
           <button id="btnFindNext" type="button" class="btn-secondary btn-sm" data-i18n-title="tip_find_next" title="下一个 (Enter)">↓</button>
+          <span id="findReplaceGroup" class="find-replace-group">
+            <input id="replaceInput" type="text" data-i18n-placeholder="ph_replace" placeholder="替换为..." class="input-field compact" style="max-width:160px" />
+            <button id="btnReplaceOne" type="button" class="btn-secondary btn-sm" data-i18n="btn_replace">替换</button>
+            <button id="btnReplaceAll" type="button" class="btn-secondary btn-sm" data-i18n="btn_replace_all">全部替换</button>
+          </span>
           <button id="btnCloseFind" type="button" class="toolbar-btn" data-i18n-title="tip_find_close" title="关闭查找 (Esc)" aria-label="关闭查找">✕</button>
         </div>
 
@@ -730,6 +743,7 @@
         <div class="kbd-row"><span data-i18n="kbd_new">新建笔记</span><span class="kbd-key">Ctrl / Cmd + N</span></div>
         <div class="kbd-row"><span data-i18n="kbd_search">聚焦全文检索</span><span class="kbd-key">Ctrl / Cmd + K</span></div>
         <div class="kbd-row"><span data-i18n="kbd_find">当前笔记内查找</span><span class="kbd-key">Ctrl / Cmd + F</span></div>
+        <div class="kbd-row"><span data-i18n="kbd_replace">当前笔记内查找与替换</span><span class="kbd-key">Ctrl / Cmd + H</span></div>
         <div class="kbd-row"><span data-i18n="kbd_save">立即保存当前笔记</span><span class="kbd-key">Ctrl / Cmd + S</span></div>
         <div class="kbd-row"><span data-i18n="kbd_mode">切换编辑 / 分栏 / 预览</span><span class="kbd-key">Ctrl / Cmd + E</span></div>
         <div class="kbd-row"><span data-i18n="kbd_outline">切换文档大纲面板</span><span class="kbd-key">Ctrl / Cmd + Shift + O</span></div>
@@ -859,9 +873,14 @@
           md_link: '链接',
           md_hr: '分隔线',
           ph_find: '在当前笔记中查找...',
+          ph_replace: '替换为...',
+          btn_replace: '替换',
+          btn_replace_all: '全部替换',
+          tip_find_case: '区分大小写',
           tip_find_prev: '上一个 (Shift+Enter)',
           tip_find_next: '下一个 (Enter)',
           tip_find_close: '关闭查找 (Esc)',
+          toast_replaced_all: '已替换 {n} 处匹配',
           ph_note_body: '开始使用 Markdown 写作...',
           outline_head: '📑 文档大纲',
           outline_empty: '当前笔记暂无标题（使用 # 创建标题）',
@@ -915,6 +934,7 @@
           kbd_new: '新建笔记',
           kbd_search: '聚焦全文检索',
           kbd_find: '当前笔记内查找',
+          kbd_replace: '当前笔记内查找与替换',
           kbd_save: '立即保存当前笔记',
           kbd_mode: '切换编辑 / 分栏 / 预览',
           kbd_outline: '切换文档大纲面板',
@@ -1104,9 +1124,14 @@
           md_link: 'Link',
           md_hr: 'Divider',
           ph_find: 'Find in current note...',
+          ph_replace: 'Replace with...',
+          btn_replace: 'Replace',
+          btn_replace_all: 'Replace All',
+          tip_find_case: 'Match case',
           tip_find_prev: 'Previous (Shift+Enter)',
           tip_find_next: 'Next (Enter)',
           tip_find_close: 'Close find (Esc)',
+          toast_replaced_all: 'Replaced {n} occurrence(s)',
           ph_note_body: 'Start writing in Markdown...',
           outline_head: '📑 Outline',
           outline_empty: 'No headings yet (use # to create headings)',
@@ -1160,6 +1185,7 @@
           kbd_new: 'New note',
           kbd_search: 'Focus global search',
           kbd_find: 'Find in current note',
+          kbd_replace: 'Find & replace in note',
           kbd_save: 'Save note immediately',
           kbd_mode: 'Cycle Edit / Split / Preview',
           kbd_outline: 'Toggle outline panel',
@@ -1303,7 +1329,13 @@
         btn.style.opacity = '0.65';
         btn.textContent = busyLabel;
         try { return await fn(); }
-        finally { btn.disabled = false; btn.style.opacity = ''; btn.innerHTML = orig; }
+        finally {
+          btn.disabled = false;
+          btn.style.opacity = '';
+          btn.innerHTML = orig;
+          if (btn.dataset && btn.dataset.i18n) btn.textContent = t(btn.dataset.i18n);
+          else btn.querySelectorAll('[data-i18n]').forEach(el => { el.textContent = t(el.dataset.i18n); });
+        }
       }
 
       function escapeHtml(s) {
@@ -1420,7 +1452,7 @@
               id: 'note-welcome',
               notebook_id: nbGuide,
               title: '欢迎使用 KeloNote 柯洛笔记',
-              body: `# 欢迎使用 KeloNote（柯洛笔记）\n\nKeloNote 是一款受 **Joplin** 启发、专为**全平台原生高性能与低内存占用**打造的离线优先 Markdown 笔记应用。\n\n## 核心功能亮点\n\n- **零外部 CDN 依赖**：纯原生 CSS 与轻量 JS，完全离线秒开，极低内存占用。\n- **多级笔记本与标签**：支持嵌套子笔记本、重命名与图标自定义、多关键词检索、星标置顶与回收站管理。\n- **实时分栏 Markdown 引擎**：支持标题、表格、代码块一键复制、列表自动续行与交互式待办清单。\n- **ZIP 压缩备份与恢复**：左下角一键导出 Deflate 压缩 \`.zip\` 归档（含 \`manifest.json\` 与 \`notes/*.md\`），随时无损恢复。\n- **WebDAV 云同步备份**：原生 Rust 异步引擎支持坚果云、Nextcloud、群晖 NAS 与 Alist。\n\n## 常用快捷键\n\n- \`Ctrl / Cmd + N\`：新建笔记\n- \`Ctrl / Cmd + K\`：聚焦全文搜索（支持空格多关键词）\n- \`Ctrl / Cmd + F\`：当前笔记内快速查找\n- \`Ctrl / Cmd + S\`：立即持久化保存\n- \`Ctrl / Cmd + E\`：切换编辑 / 分栏 / 预览模式\n- \`Ctrl / Cmd + Shift + O\`：切换文档大纲目录\n- \`Ctrl / Cmd + B / I\`：编辑器内快速加粗 / 斜体\n- \`Ctrl / Cmd + /\`：查看完整快捷键指南\n- \`Esc\`：关闭当前弹窗或查找栏\n\n## 快速体验任务\n\n- [x] 打开三栏工作区并体验零卡顿 Markdown 渲染\n- [ ] 在预览区直接勾选这条待办清单\n- [ ] 点击左下角「ZIP 压缩备份」导出一份压缩包`,
+              body: `# 欢迎使用 KeloNote（柯洛笔记）\n\nKeloNote 是一款受 **Joplin** 启发、专为**全平台原生高性能与低内存占用**打造的离线优先 Markdown 笔记应用。\n\n## 核心功能亮点\n\n- **零外部 CDN 依赖**：纯原生 CSS 与轻量 JS，完全离线秒开，极低内存占用。\n- **多级笔记本与标签**：支持嵌套子笔记本、重命名与图标自定义、多关键词检索、星标置顶与回收站管理。\n- **实时分栏 Markdown 引擎**：支持标题、表格、代码块一键复制、列表自动续行与交互式待办清单。\n- **ZIP 压缩备份与恢复**：左下角一键导出 Deflate 压缩 \`.zip\` 归档（含 \`manifest.json\` 与 \`notes/*.md\`），随时无损恢复。\n- **WebDAV 云同步备份**：原生 Rust 异步引擎支持坚果云、Nextcloud、群晖 NAS 与 Alist。\n\n## 常用快捷键\n\n- \`Ctrl / Cmd + N\`：新建笔记\n- \`Ctrl / Cmd + K\`：聚焦全文搜索（支持空格多关键词）\n- \`Ctrl / Cmd + F\`：当前笔记内快速查找\n- \`Ctrl / Cmd + H\`：当前笔记内查找与替换\n- \`Ctrl / Cmd + S\`：立即持久化保存\n- \`Ctrl / Cmd + E\`：切换编辑 / 分栏 / 预览模式\n- \`Ctrl / Cmd + Shift + O\`：切换文档大纲目录\n- \`Ctrl / Cmd + B / I\`：编辑器内快速加粗 / 斜体\n- \`Ctrl / Cmd + /\`：查看完整快捷键指南\n- \`Esc\`：关闭当前弹窗或查找栏\n\n## 快速体验任务\n\n- [x] 打开三栏工作区并体验零卡顿 Markdown 渲染\n- [ ] 在预览区直接勾选这条待办清单\n- [ ] 点击左下角「ZIP 压缩备份」导出一份压缩包`,
               is_todo: false,
               todo_completed: false,
               is_pinned: true,
@@ -1500,6 +1532,20 @@
       let lastPreviewKey = { body: null, readOnly: null };
       let currentHeadings = [];
       let syncFindBarOnNoteChange = null;
+      let suppressScrollSyncUntil = 0;
+      let lastFocusedBeforeModal = null;
+      const LIST_PAGE_SIZE = 120;
+      let currentFilteredNotes = [];
+      let renderedListCount = 0;
+      const noteById = new Map();
+      const notebookById = new Map();
+
+      function rebuildIndexes() {
+        noteById.clear();
+        for (const n of state.notes) noteById.set(n.id, n);
+        notebookById.clear();
+        for (const nb of state.notebooks) notebookById.set(nb.id, nb);
+      }
 
       function cssEsc(v) {
         return (typeof CSS !== 'undefined' && CSS.escape) ? CSS.escape(String(v)) : String(v).replace(/["\\]/g, '\\$&');
@@ -1566,11 +1612,22 @@
       }
 
       let settingsChain = Promise.resolve();
-      function persistPortableSettings() {
-        if (!IS_TAURI) return;
+      let settingsTimer = null;
+      let settingsDirty = false;
+      function flushPortableSettingsNow() {
+        if (settingsTimer) { clearTimeout(settingsTimer); settingsTimer = null; }
+        if (!IS_TAURI || !settingsDirty) return;
+        settingsDirty = false;
         const payload = JSON.stringify(buildPortableSettingsPayload(), null, 2);
         const run = () => tauriInvoke('save_app_settings', { settingsJson: payload }).catch(() => {});
         settingsChain = settingsChain.then(run, run);
+      }
+      function persistPortableSettings(immediate = false) {
+        if (!IS_TAURI) return;
+        settingsDirty = true;
+        if (immediate) { flushPortableSettingsNow(); return; }
+        if (settingsTimer) clearTimeout(settingsTimer);
+        settingsTimer = setTimeout(flushPortableSettingsNow, 180);
       }
 
       function saveUiPrefs() {
@@ -1626,7 +1683,8 @@
               }
               updateStorageStat();
             }
-          } else {
+          } else if (workspaceDirty || pendingNotes.size || cachedWorkspaceBytes === 0) {
+            pendingNotes.clear();
             const serialized = JSON.stringify({ notebooks: state.notebooks, notes: state.notes });
             cachedWorkspaceBytes = typeof Blob !== 'undefined' ? new Blob([serialized]).size : serialized.length * 2;
             try { localStorage.setItem(STORAGE_KEY, serialized); } catch (_) {
@@ -1653,6 +1711,7 @@
           pendingNotes.clear();
           return;
         }
+        if (settingsDirty) flushPortableSettingsNow();
         if (pendingNotes.size) flushPersistNow();
       }
 
@@ -1687,7 +1746,7 @@
       function saveNoteImmediate(note) {
         if (!note) return persistChain;
         pendingNotes.delete(note.id);
-        return saveNoteImmediate(note);
+        return persistImmediate(() => tauriInvoke('save_note', { note }));
       }
 
       async function initWorkspace() {
@@ -1751,9 +1810,10 @@
               // 首次以绿色模式启动时，将已有偏好写入 data/settings.json，重装系统不丢失
               persistPortableSettings();
             }
+            try { localStorage.removeItem(WEBDAV_KEY); } catch (_) {}
           } catch (_) {}
-          $('btnThemeToggle').textContent = document.documentElement.classList.contains('dark') ? '☀️' : '🌙';
         }
+        $('btnThemeToggle').textContent = document.documentElement.classList.contains('dark') ? '☀️' : '🌙';
 
         let loaded = false;
         if (IS_TAURI) {
@@ -1778,6 +1838,11 @@
                 state.notebooks = parsed.notebooks;
                 state.notes = parsed.notes;
                 loaded = true;
+                if (IS_TAURI) {
+                  await tauriInvoke('import_snapshot', {
+                    snapshot: { version: APP_VERSION, exported_at: nowMs(), notebooks: state.notebooks, notes: state.notes }
+                  }).catch(() => {});
+                }
               }
             }
           } catch (_) {}
@@ -1794,6 +1859,7 @@
           }
         }
 
+        rebuildIndexes();
         notebooksVersion++;
         const first = state.notes.find(n => !n.is_trashed) || state.notes[0];
         state.selectedNoteId = first ? first.id : null;
@@ -1831,13 +1897,29 @@
         }
       }
 
-      async function inflateRaw(bytes) {
+      async function inflateRaw(bytes, maxBytes = MAX_MANIFEST_BYTES) {
         if (typeof DecompressionStream === 'undefined') throw new Error(t('err_no_inflate'));
         const ds = new DecompressionStream('deflate-raw');
         const writer = ds.writable.getWriter();
-        writer.write(bytes);
-        writer.close();
-        return new Uint8Array(await new Response(ds.readable).arrayBuffer());
+        writer.write(bytes).catch(() => {});
+        writer.close().catch(() => {});
+        const reader = ds.readable.getReader();
+        const chunks = [];
+        let total = 0;
+        while (true) {
+          const { done, value } = await reader.read();
+          if (done) break;
+          total += value.byteLength;
+          if (total > maxBytes) {
+            await reader.cancel().catch(() => {});
+            throw new Error(t('err_zip_inflate_big'));
+          }
+          chunks.push(value);
+        }
+        const out = new Uint8Array(total);
+        let offset = 0;
+        for (const c of chunks) { out.set(c, offset); offset += c.byteLength; }
+        return out;
       }
 
       function sanitizeFilename(name) {
@@ -1878,10 +1960,11 @@
         await flushPersistNow();
         const enc = new TextEncoder();
         const snapshot = { version: APP_VERSION, exported_at: nowMs(), notebooks: state.notebooks, notes: state.notes };
-        const files = [{ name: 'manifest.json', bytes: enc.encode(JSON.stringify(snapshot, null, 2)) }];
+        const files = [{ name: 'manifest.json', bytes: enc.encode(JSON.stringify(snapshot)) }];
         const seen = new Set(['manifest.json']);
         state.notes.forEach((note, idx) => {
-          const shortId = String(note.id || '').replace(/[^a-zA-Z0-9_-]/g, '').slice(0, 8) || ('n' + idx);
+          const cleanedId = String(note.id || '').replace(/[^a-zA-Z0-9_-]/g, '');
+          const shortId = cleanedId ? cleanedId.slice(-8) : ('n' + idx);
           const safeTitle = sanitizeFilename(note.title);
           let fname = `notes/${safeTitle}_${shortId}.md`;
           if (seen.has(fname)) fname = `notes/${safeTitle}_${shortId}_${idx}.md`;
@@ -1953,6 +2036,7 @@
         }
         if (eocdPos < 0) throw new Error(t('err_zip_invalid'));
         const entryCount = dv.getUint16(eocdPos + 10, true);
+        if (entryCount > 50000) throw new Error(t('err_zip_cd'));
         let cdOffset = dv.getUint32(eocdPos + 16, true);
 
         let candidate = null;
@@ -2040,13 +2124,42 @@
           if (!validNbIds.has(cid)) state.collapsedNotebooks.delete(cid);
         }
         const fallbackNbId = cleanNbs[0].id;
-        state.notes = state.notes
-          .filter(n => n && typeof n.id === 'string' && n.id.trim())
-          .map(n => ({
+        const now = nowMs();
+        const seenNoteIds = new Set();
+        const cleanNotes = [];
+        for (const n of state.notes) {
+          if (!n || typeof n.id !== 'string' || !n.id.trim() || seenNoteIds.has(n.id)) continue;
+          seenNoteIds.add(n.id);
+          const cleanTags = [];
+          const seenTags = new Set();
+          if (Array.isArray(n.tags)) {
+            for (const rawTag of n.tags) {
+              if (typeof rawTag !== 'string') continue;
+              const cleaned = rawTag.trim().replace(/^#+/, '').trim();
+              if (cleaned && !seenTags.has(cleaned)) {
+                seenTags.add(cleaned);
+                cleanTags.push(cleaned);
+              }
+            }
+          }
+          const createdAt = Number(n.created_at);
+          const updatedAt = Number(n.updated_at);
+          cleanNotes.push({
             ...n,
             notebook_id: validNbIds.has(n.notebook_id) ? n.notebook_id : fallbackNbId,
-            tags: Array.isArray(n.tags) ? n.tags : []
-          }));
+            title: typeof n.title === 'string' ? n.title : '',
+            body: typeof n.body === 'string' ? n.body : '',
+            is_todo: Boolean(n.is_todo),
+            todo_completed: Boolean(n.todo_completed),
+            is_pinned: Boolean(n.is_pinned),
+            is_trashed: Boolean(n.is_trashed),
+            tags: cleanTags,
+            created_at: Number.isFinite(createdAt) && createdAt > 0 ? createdAt : now,
+            updated_at: Number.isFinite(updatedAt) && updatedAt > 0 ? updatedAt : now
+          });
+        }
+        state.notes = cleanNotes;
+        rebuildIndexes();
       }
 
       async function applyRestoredSnapshot(snap, options = {}) {
@@ -2068,7 +2181,11 @@
 
         notebooksVersion++;
         lastPreviewKey = { body: null, readOnly: null };
-        if (!state.notes.some(n => n.id === state.selectedNoteId)) {
+        if (state.filterType === 'notebook' && !notebookById.has(state.filterValue)) {
+          state.filterType = 'all';
+          state.filterValue = null;
+        }
+        if (!noteById.has(state.selectedNoteId)) {
           const first = state.notes.find(n => !n.is_trashed) || state.notes[0];
           state.selectedNoteId = first ? first.id : null;
         }
@@ -2092,7 +2209,8 @@
         };
 
         let s = escapeHtml(String(text || '').replace(/\x00/g, ''))
-          .replace(/``([\s\S]+?)``|`([^`]+)`/g, (_, dbl, sgl) => stash(`<code>${dbl !== undefined ? dbl.trim() : sgl}</code>`));
+          .replace(/``([\s\S]+?)``|`([^`]+)`/g, (_, dbl, sgl) => stash(`<code>${dbl !== undefined ? dbl.trim() : sgl}</code>`))
+          .replace(/\\([\\`*_{}[\]()#+\-.!~=])/g, (_, ch) => stash(ch));
         s = s.replace(
           /!\[([^\]]*)\]\(((?:https?:\/\/|data:image\/(?:png|jpeg|jpg|webp|gif);base64,)(?:[^\s()]|\([^\s()]*\))+)\)/g,
           (_, alt, src) => stash(`<img src="${src}" alt="${alt}" loading="lazy" style="max-width:100%;height:auto;border-radius:8px;margin:6px 0" />`)
@@ -2104,8 +2222,12 @@
             return `<a href="${hrefTok}" target="_blank" rel="noopener noreferrer">${label}</a>`;
           }
         );
+        s = s.replace(
+          /&lt;((?:https?:\/\/|mailto:)[^\s&<>]+)&gt;/g,
+          (_, href) => stash(`<a href="${href}" target="_blank" rel="noopener noreferrer">${href}</a>`)
+        );
         s = s.replace(/\*\*\*([^*]+)\*\*\*/g, '<strong><em>$1</em></strong>');
-        s = s.replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>');
+        s = s.replace(/\*\*((?:(?!\*\*).)+?)\*\*/g, '<strong>$1</strong>');
         s = s.replace(/(^|[\s(])__([^_\s][^_]*?)__(?=[\s).,!?;:]|$)/g, '$1<strong>$2</strong>');
         s = s.replace(/==([^=]+)==/g, '<mark class="hl">$1</mark>');
         s = s.replace(/~~([^~]+)~~/g, '<del>$1</del>');
@@ -2147,7 +2269,7 @@
       function isTableStart(lines, idx) {
         return idx + 1 < lines.length
           && lines[idx].includes('|')
-          && /^\s*\|?[\s:-]+\|[\s|:-]*$/.test(lines[idx + 1]);
+          && /^\s*\|?(?:\s*:?-+:?\s*\|)+(?:\s*:?-+:?\s*)?$/.test(lines[idx + 1]);
       }
 
       function isHrLine(line) {
@@ -2166,7 +2288,7 @@
 
       function renderMarkdown(md, readOnly = false) {
         const lines = (md || '').replace(/\r\n?/g, '\n').split('\n');
-        let html = '';
+        const parts = [];
         let i = 0;
         let taskIdx = 0;
         let headingIdx = 0;
@@ -2177,6 +2299,7 @@
           const fence = matchFenceStart(line);
           if (fence) {
             const lang = escapeHtml(fence.lang);
+            const langBadge = lang ? `<span class="code-lang-badge">${lang}</span>` : '';
             const codeLines = [];
             i++;
             while (i < lines.length && !isFenceClose(lines[i], fence)) {
@@ -2184,7 +2307,7 @@
               i++;
             }
             if (i < lines.length) i++;
-            html += `<div class="code-block-wrap"><button type="button" class="code-copy-btn" data-copy-code="1">${t('code_copy')}</button><pre><code class="lang-${lang}">${escapeHtml(codeLines.join('\n'))}</code></pre></div>`;
+            parts.push(`<div class="code-block-wrap">${langBadge}<button type="button" class="code-copy-btn" data-copy-code="1">${t('code_copy')}</button><pre><code class="lang-${lang}">${escapeHtml(codeLines.join('\n'))}</code></pre></div>`);
             continue;
           }
 
@@ -2203,24 +2326,24 @@
               rows.push(splitTableRow(lines[i]));
               i++;
             }
-            html += '<table><thead><tr>' + headers.map((h, idx) => `<th${aligns[idx] || ''}>${renderInline(h)}</th>`).join('') + '</tr></thead><tbody>';
+            parts.push('<table><thead><tr>' + headers.map((h, idx) => `<th${aligns[idx] || ''}>${renderInline(h)}</th>`).join('') + '</tr></thead><tbody>');
             for (const r of rows) {
-              html += '<tr>' + headers.map((_, idx) => `<td${aligns[idx] || ''}>${renderInline(r[idx] || '')}</td>`).join('') + '</tr>';
+              parts.push('<tr>' + headers.map((_, idx) => `<td${aligns[idx] || ''}>${renderInline(r[idx] || '')}</td>`).join('') + '</tr>');
             }
-            html += '</tbody></table>';
+            parts.push('</tbody></table>');
             continue;
           }
 
           const hMatch = line.match(/^(#{1,6})\s+(.*)$/);
           if (hMatch) {
             const hIdx = headingIdx++;
-            html += `<h${hMatch[1].length} data-heading-idx="${hIdx}">${renderInline(hMatch[2])}</h${hMatch[1].length}>`;
+            parts.push(`<h${hMatch[1].length} data-heading-idx="${hIdx}">${renderInline(hMatch[2])}</h${hMatch[1].length}>`);
             i++;
             continue;
           }
 
           if (isHrLine(line)) {
-            html += '<hr />';
+            parts.push('<hr />');
             i++;
             continue;
           }
@@ -2231,12 +2354,12 @@
               qLines.push(lines[i].trim().replace(/^>\s?/, ''));
               i++;
             }
-            html += `<blockquote>${qLines.map(renderInline).join('<br />')}</blockquote>`;
+            parts.push(`<blockquote>${qLines.map(renderInline).join('<br />')}</blockquote>`);
             continue;
           }
 
           if (/^\s*[-*+]\s+/.test(line)) {
-            html += '<ul>';
+            parts.push('<ul>');
             while (i < lines.length && /^\s*[-*+]\s+/.test(lines[i])) {
               const leadSpaces = lines[i].match(/^\s*/)[0].replace(/\t/g, '  ').length;
               const level = Math.min(Math.floor(leadSpaces / 2), 4);
@@ -2245,29 +2368,29 @@
                 const checked = tMatch[2].toLowerCase() === 'x';
                 const idx = taskIdx++;
                 const styleAttr = level > 0 ? ` style="margin-left:${(level * 1.25 - 1.3).toFixed(2)}em"` : '';
-                html += `<li class="task-item"${styleAttr}><input type="checkbox" data-task-idx="${idx}" ${checked ? 'checked' : ''} ${readOnly ? 'disabled' : ''} /><span class="${checked ? 'task-done' : ''}">${renderInline(tMatch[3] || '')}</span></li>`;
+                parts.push(`<li class="task-item"${styleAttr}><input type="checkbox" data-task-idx="${idx}" ${checked ? 'checked' : ''} ${readOnly ? 'disabled' : ''} /><span class="${checked ? 'task-done' : ''}">${renderInline(tMatch[3] || '')}</span></li>`);
               } else {
                 const content = lines[i].replace(/^\s*[-*+]\s+/, '');
                 const styleAttr = level > 0 ? ` style="margin-left:${(level * 1.25).toFixed(2)}em"` : '';
-                html += `<li${styleAttr}>${renderInline(content)}</li>`;
+                parts.push(`<li${styleAttr}>${renderInline(content)}</li>`);
               }
               i++;
             }
-            html += '</ul>';
+            parts.push('</ul>');
             continue;
           }
 
           if (/^\s*\d+\.\s+/.test(line)) {
             const firstNum = Number(line.match(/^\s*(\d+)\./)[1]);
-            html += firstNum !== 1 ? `<ol start="${firstNum}">` : '<ol>';
+            parts.push(firstNum !== 1 ? `<ol start="${firstNum}">` : '<ol>');
             while (i < lines.length && /^\s*\d+\.\s+/.test(lines[i])) {
               const leadSpaces = lines[i].match(/^\s*/)[0].replace(/\t/g, '  ').length;
               const level = Math.min(Math.floor(leadSpaces / 2), 4);
               const styleAttr = level > 0 ? ` style="margin-left:${(level * 1.25).toFixed(2)}em"` : '';
-              html += `<li${styleAttr}>${renderInline(lines[i].replace(/^\s*\d+\.\s+/, ''))}</li>`;
+              parts.push(`<li${styleAttr}>${renderInline(lines[i].replace(/^\s*\d+\.\s+/, ''))}</li>`);
               i++;
             }
-            html += '</ol>';
+            parts.push('</ol>');
             continue;
           }
 
@@ -2288,9 +2411,9 @@
             pLines.push(lines[i]);
             i++;
           }
-          html += `<p>${pLines.map(renderInline).join('<br />')}</p>`;
+          parts.push(`<p>${pLines.map(renderInline).join('<br />')}</p>`);
         }
-        return html || `<p class="text-muted">${escapeHtml(t('preview_empty'))}</p>`;
+        return parts.length ? parts.join('') : `<p class="text-muted">${escapeHtml(t('preview_empty'))}</p>`;
       }
 
       // --- Filtering & Rendering ---
@@ -2328,7 +2451,7 @@
         return list;
       }
 
-      const getSelectedNote = () => state.notes.find(n => n.id === state.selectedNoteId) || null;
+      const getSelectedNote = () => (state.selectedNoteId ? (noteById.get(state.selectedNoteId) || null) : null);
 
       function getDescendantNotebookIds(rootId) {
         const result = new Set([rootId]);
@@ -2410,12 +2533,21 @@
 
         const { childrenMap } = buildNotebookTree(state.notebooks);
         const visitedNb = new Set();
+        const markSubtreeHidden = (pid) => {
+          for (const child of (childrenMap.get(pid) || [])) {
+            if (!visitedNb.has(child.id)) {
+              visitedNb.add(child.id);
+              markSubtreeHidden(child.id);
+            }
+          }
+        };
         const renderBranch = (pid, depth) => (childrenMap.get(pid) || []).map(nb => {
           if (visitedNb.has(nb.id)) return '';
           visitedNb.add(nb.id);
           const isActive = state.filterType === 'notebook' && state.filterValue === nb.id;
           const hasKids = (childrenMap.get(nb.id) || []).length > 0;
           const isCollapsed = hasKids && state.collapsedNotebooks.has(nb.id);
+          if (isCollapsed) markSubtreeHidden(nb.id);
           const pad = 10 + Math.min(depth, 5) * 14;
           const escId = escapeHtml(nb.id);
           return `
@@ -2455,19 +2587,55 @@
         if (noteOrBody && typeof noteOrBody === 'object') {
           const body = noteOrBody.body || '';
           const cached = noteSnippetCache.get(noteOrBody);
-          if (cached && cached.body === body) return cached.snippet;
-          const snippet = body.slice(0, 240).replace(/[#*`>\-\[\]]/g, '').replace(/\s+/g, ' ').trim().slice(0, 56) || t('empty_snippet');
-          noteSnippetCache.set(noteOrBody, { body, snippet });
-          return snippet;
+          if (cached && cached.body === body) return cached.raw || t('empty_snippet');
+          const raw = body.slice(0, 240).replace(/[#*`>\-\[\]]/g, '').replace(/\s+/g, ' ').trim().slice(0, 56);
+          noteSnippetCache.set(noteOrBody, { body, raw });
+          return raw || t('empty_snippet');
         }
         return (noteOrBody || '').slice(0, 240).replace(/[#*`>\-\[\]]/g, '').replace(/\s+/g, ' ').trim().slice(0, 56) || t('empty_snippet');
+      }
+
+      function renderNoteCardHtml(n, hlRegex) {
+        const escId = escapeHtml(n.id);
+        return `
+          <div class="note-card ${n.id === state.selectedNoteId ? 'active' : ''}" data-note-id="${escId}">
+            <div class="note-card-row">
+              ${n.is_todo ? `<input type="checkbox" data-list-todo="${escId}" ${n.todo_completed ? 'checked' : ''} ${n.is_trashed ? 'disabled' : ''} style="margin-top:3px;accent-color:var(--accent);cursor:${n.is_trashed ? 'not-allowed' : 'pointer'}" />` : ''}
+              <div class="note-card-body">
+                <div class="note-card-title truncate ${n.is_todo && n.todo_completed ? 'done' : ''}" data-card-title="${escId}">
+                  ${n.is_pinned ? '⭐ ' : ''}${highlightText(n.title || t('untitled_note'), hlRegex)}
+                </div>
+                <div class="note-card-snippet truncate" data-card-snippet="${escId}">${highlightText(noteSnippet(n), hlRegex)}</div>
+                <div class="note-card-meta">
+                  <span data-card-time="${escId}">${fmtTime(n.updated_at)}</span>
+                  <div class="note-card-tags">
+                    ${(n.tags || []).slice(0, 2).map(tag => `<span class="mini-tag">#${escapeHtml(tag)}</span>`).join('')}
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        `;
+      }
+
+      function appendMoreNoteCards() {
+        if (renderedListCount >= currentFilteredNotes.length) return;
+        const container = $('noteListContainer');
+        const hlRegex = compileHighlightRegex(state.searchQuery);
+        const nextEnd = Math.min(renderedListCount + LIST_PAGE_SIZE, currentFilteredNotes.length);
+        const chunk = [];
+        for (let i = renderedListCount; i < nextEnd; i++) {
+          chunk.push(renderNoteCardHtml(currentFilteredNotes[i], hlRegex));
+        }
+        container.insertAdjacentHTML('beforeend', chunk.join(''));
+        renderedListCount = nextEnd;
       }
 
       function renderNoteList() {
         const headingMap = { all: t('head_all'), todo: t('head_todo'), pinned: t('head_pinned'), trash: t('head_trash') };
         let heading = headingMap[state.filterType] || t('head_all');
         if (state.filterType === 'notebook') {
-          const nb = state.notebooks.find(x => x.id === state.filterValue);
+          const nb = notebookById.get(state.filterValue);
           heading = nb ? `${nb.icon || '📁'} ${nb.title}` : t('head_notebook');
         } else if (state.filterType === 'tag') {
           heading = `#${state.filterValue}`;
@@ -2475,36 +2643,23 @@
         $('listHeading').textContent = heading;
 
         const notes = getFilteredNotes();
+        currentFilteredNotes = notes;
         $('btnEmptyTrash').classList.toggle('hidden', state.filterType !== 'trash' || !notes.length);
 
         const container = $('noteListContainer');
         if (!notes.length) {
+          renderedListCount = 0;
           container.innerHTML = `<div class="text-muted" style="padding:24px;text-align:center;font-size:12px">${escapeHtml(t('list_empty'))}</div>`;
           return;
         }
         const hlRegex = compileHighlightRegex(state.searchQuery);
-        container.innerHTML = notes.map(n => {
-          const escId = escapeHtml(n.id);
-          return `
-            <div class="note-card ${n.id === state.selectedNoteId ? 'active' : ''}" data-note-id="${escId}">
-              <div class="note-card-row">
-                ${n.is_todo ? `<input type="checkbox" data-list-todo="${escId}" ${n.todo_completed ? 'checked' : ''} ${n.is_trashed ? 'disabled' : ''} style="margin-top:3px;accent-color:var(--accent);cursor:${n.is_trashed ? 'not-allowed' : 'pointer'}" />` : ''}
-                <div class="note-card-body">
-                  <div class="note-card-title truncate ${n.is_todo && n.todo_completed ? 'done' : ''}" data-card-title="${escId}">
-                    ${n.is_pinned ? '⭐ ' : ''}${highlightText(n.title || t('untitled_note'), hlRegex)}
-                  </div>
-                  <div class="note-card-snippet truncate" data-card-snippet="${escId}">${highlightText(noteSnippet(n), hlRegex)}</div>
-                  <div class="note-card-meta">
-                    <span data-card-time="${escId}">${fmtTime(n.updated_at)}</span>
-                    <div class="note-card-tags">
-                      ${(n.tags || []).slice(0, 2).map(t => `<span class="mini-tag">#${escapeHtml(t)}</span>`).join('')}
-                    </div>
-                  </div>
-                </div>
-              </div>
-            </div>
-          `;
-        }).join('');
+        const initialCount = Math.min(notes.length, LIST_PAGE_SIZE);
+        const selectedIdx = state.selectedNoteId ? notes.findIndex(n => n.id === state.selectedNoteId) : -1;
+        const targetCount = selectedIdx >= initialCount ? Math.min(notes.length, selectedIdx + 20) : initialCount;
+        const htmlParts = [];
+        for (let i = 0; i < targetCount; i++) htmlParts.push(renderNoteCardHtml(notes[i], hlRegex));
+        container.innerHTML = htmlParts.join('');
+        renderedListCount = targetCount;
       }
 
       function selectNoteInPlace(nextId) {
@@ -2513,7 +2668,14 @@
         const prevEl = container.querySelector('.note-card.active');
         if (prevEl) prevEl.classList.remove('active');
         state.selectedNoteId = nextId;
-        const nextEl = container.querySelector(`[data-note-id="${cssEsc(nextId)}"]`);
+        let nextEl = container.querySelector(`[data-note-id="${cssEsc(nextId)}"]`);
+        if (!nextEl && renderedListCount < currentFilteredNotes.length) {
+          const targetIdx = currentFilteredNotes.findIndex(n => n.id === nextId);
+          while (targetIdx >= renderedListCount && renderedListCount < currentFilteredNotes.length) {
+            appendMoreNoteCards();
+          }
+          nextEl = container.querySelector(`[data-note-id="${cssEsc(nextId)}"]`);
+        }
         if (nextEl) {
           nextEl.classList.add('active');
           nextEl.scrollIntoView({ block: 'nearest' });
@@ -2521,8 +2683,10 @@
       }
 
       function updateActiveCardInPlace(note) {
+        const listEl = $('noteListContainer');
+        if (!listEl) return;
         const safeId = cssEsc(note.id);
-        const titleEl = document.querySelector(`[data-card-title="${safeId}"]`);
+        const titleEl = listEl.querySelector(`[data-card-title="${safeId}"]`);
         if (titleEl) {
           const titleText = note.title || t('untitled_note');
           if (state.searchQuery.trim()) {
@@ -2531,7 +2695,7 @@
             titleEl.textContent = (note.is_pinned ? '⭐ ' : '') + titleText;
           }
         }
-        const sn = document.querySelector(`[data-card-snippet="${safeId}"]`);
+        const sn = listEl.querySelector(`[data-card-snippet="${safeId}"]`);
         if (sn) {
           const snip = noteSnippet(note);
           if (state.searchQuery.trim()) {
@@ -2540,7 +2704,7 @@
             sn.textContent = snip;
           }
         }
-        const tm = document.querySelector(`[data-card-time="${safeId}"]`);
+        const tm = listEl.querySelector(`[data-card-time="${safeId}"]`);
         if (tm) tm.textContent = fmtTime(note.updated_at);
       }
 
@@ -2641,7 +2805,13 @@
             if (fm) { activeFence = fm; continue; }
             const hm = line.match(/^(#{1,6})\s+(.*)$/);
             if (hm) {
-              headings.push({ idx: headings.length, level: hm[1].length, text: hm[2].trim(), offset: curLineStart });
+              const cleanHeading = hm[2]
+                .replace(/\s+#+\s*$/, '')
+                .replace(/!\[([^\]]*)\]\([^)]*\)/g, '$1')
+                .replace(/\[([^\]]+)\]\([^)]*\)/g, '$1')
+                .replace(/[`*_~=]/g, '')
+                .trim();
+              headings.push({ idx: headings.length, level: hm[1].length, text: cleanHeading || hm[2].trim(), offset: curLineStart });
               continue;
             }
             const tm = line.match(TASK_LINE_RE);
@@ -2747,6 +2917,7 @@
           updated_at: now
         };
         state.notes.unshift(note);
+        noteById.set(note.id, note);
         if (state.searchQuery) {
           state.searchQuery = '';
           $('searchInput').value = '';
@@ -2764,11 +2935,16 @@
       }
 
       function replaceTextareaRange(ta, start, end, text, newSelStart, newSelEnd) {
+        const expectedLen = ta.value.length - (end - start) + text.length;
         ta.focus();
         ta.setSelectionRange(start, end);
         let ok = false;
-        try { ok = document.execCommand('insertText', false, text); } catch (_) { ok = false; }
-        if (!ok) {
+        try {
+          ok = text === ''
+            ? document.execCommand('delete', false)
+            : document.execCommand('insertText', false, text);
+        } catch (_) { ok = false; }
+        if (!ok || ta.value.length !== expectedLen) {
           if (typeof ta.setRangeText === 'function') {
             ta.setRangeText(text, start, end, 'end');
           } else {
@@ -2827,14 +3003,27 @@
       }
 
       // --- Modals ---
-      function openModal(id) { $(id).classList.remove('hidden'); }
+      function openModal(id) {
+        if (!document.querySelector('.modal-backdrop:not(.hidden)')) {
+          lastFocusedBeforeModal = document.activeElement;
+        }
+        $(id).classList.remove('hidden');
+      }
+      function restoreModalFocus() {
+        if (!document.querySelector('.modal-backdrop:not(.hidden)') && lastFocusedBeforeModal && lastFocusedBeforeModal.isConnected) {
+          try { lastFocusedBeforeModal.focus(); } catch (_) {}
+          lastFocusedBeforeModal = null;
+        }
+      }
       function closeModal(id) {
         $(id).classList.add('hidden');
         if (id === 'modalConfirm') state.confirmCallback = null;
+        restoreModalFocus();
       }
       function closeAllModals() {
         document.querySelectorAll('.modal-backdrop').forEach(m => m.classList.add('hidden'));
         state.confirmCallback = null;
+        restoreModalFocus();
       }
 
       function openConfirm(title, message, onConfirm) {
@@ -2842,6 +3031,8 @@
         $('confirmMessage').textContent = message;
         state.confirmCallback = onConfirm;
         openModal('modalConfirm');
+        const cancelBtn = $('modalConfirm').querySelector('.modal-actions [data-close-modal]');
+        if (cancelBtn) cancelBtn.focus();
       }
 
       function renderNbIconPicker() {
@@ -2852,7 +3043,7 @@
 
       function openNotebookModal(editNbId = null) {
         state.editingNotebookId = editNbId;
-        const existing = editNbId ? state.notebooks.find(n => n.id === editNbId) : null;
+        const existing = editNbId ? (notebookById.get(editNbId) || null) : null;
         $('nbModalTitle').textContent = existing ? t('modal_nb_edit') : t('modal_nb_new');
         $('newNbTitle').value = existing ? existing.title : '';
         state.selectedNbIcon = existing ? (existing.icon || '📁') : '📁';
@@ -2995,7 +3186,7 @@
             e.stopPropagation();
             const id = delBtn.dataset.delNb;
             if (state.notebooks.length <= 1) return;
-            const nb = state.notebooks.find(n => n.id === id);
+            const nb = notebookById.get(id);
             openConfirm(t('confirm_del_nb_title'), t('confirm_del_nb_msg', { title: nb ? nb.title : '' }), () => {
               const fallback = state.notebooks.find(n => n.id !== id).id;
               const parentOfDeleted = nb && nb.parent_id && nb.parent_id !== id ? nb.parent_id : null;
@@ -3003,6 +3194,7 @@
               state.collapsedNotebooks.delete(id);
               state.notebooks = state.notebooks.filter(n => n.id !== id);
               state.notebooks.forEach(n => { if (n.parent_id === id) n.parent_id = parentOfDeleted; });
+              rebuildIndexes();
               notebooksVersion++;
               if (state.filterType === 'notebook' && state.filterValue === id) {
                 state.filterType = 'all'; state.filterValue = null;
@@ -3037,12 +3229,20 @@
           renderNoteList();
         });
 
+        // Progressive scroll loading for large note lists
+        const noteListEl = $('noteListContainer');
+        noteListEl.addEventListener('scroll', () => {
+          if (renderedListCount < currentFilteredNotes.length && noteListEl.scrollTop + noteListEl.clientHeight >= noteListEl.scrollHeight - 240) {
+            appendMoreNoteCards();
+          }
+        }, { passive: true });
+
         // Note list clicks & inline todo checkbox
-        $('noteListContainer').addEventListener('click', e => {
+        noteListEl.addEventListener('click', e => {
           const cb = e.target.closest('[data-list-todo]');
           if (cb) {
             e.stopPropagation();
-            const n = state.notes.find(x => x.id === cb.dataset.listTodo);
+            const n = noteById.get(cb.dataset.listTodo);
             if (n && !n.is_trashed) {
               n.todo_completed = cb.checked;
               n.updated_at = nowMs();
@@ -3072,7 +3272,8 @@
           openConfirm(t('confirm_empty_trash_title'), t('confirm_empty_trash_msg'), () => {
             for (const n of state.notes) { if (n.is_trashed) pendingNotes.delete(n.id); }
             state.notes = state.notes.filter(n => !n.is_trashed);
-            if (!state.notes.some(n => n.id === state.selectedNoteId)) {
+            rebuildIndexes();
+            if (!noteById.has(state.selectedNoteId)) {
               const nextVisible = getFilteredNotes()[0];
               state.selectedNoteId = nextVisible ? nextVisible.id : null;
             }
@@ -3140,6 +3341,13 @@
           schedulePersist(note);
           updateActiveCardInPlace(note);
         });
+        $('noteTitleInput').addEventListener('keydown', e => {
+          if (e.isComposing || e.keyCode === 229) return;
+          if (e.key === 'Enter' && state.viewMode !== 'preview') {
+            e.preventDefault();
+            $('noteBodyInput').focus();
+          }
+        });
 
         const bodyInput = $('noteBodyInput');
         bodyInput.addEventListener('input', e => {
@@ -3160,16 +3368,17 @@
             updateSelectionStat();
           }
         });
+        const previewPaneEl = $('previewPane');
         bodyInput.addEventListener('scroll', () => {
-          if (state.viewMode !== 'split' || scrollRaf) return;
+          if (state.viewMode !== 'split' || scrollRaf || performance.now() < suppressScrollSyncUntil) return;
           scrollRaf = requestAnimationFrame(() => {
             scrollRaf = null;
+            if (performance.now() < suppressScrollSyncUntil) return;
             const maxEd = bodyInput.scrollHeight - bodyInput.clientHeight;
-            const pv = $('previewPane');
-            const maxPv = pv.scrollHeight - pv.clientHeight;
-            if (maxEd > 0 && maxPv > 0) pv.scrollTop = (bodyInput.scrollTop / maxEd) * maxPv;
+            const maxPv = previewPaneEl.scrollHeight - previewPaneEl.clientHeight;
+            if (maxEd > 0 && maxPv > 0) previewPaneEl.scrollTop = (bodyInput.scrollTop / maxEd) * maxPv;
           });
-        });
+        }, { passive: true });
         bodyInput.addEventListener('keydown', e => {
           if (bodyInput.readOnly || e.isComposing || e.keyCode === 229) return;
           if ((e.ctrlKey || e.metaKey) && !e.altKey) {
@@ -3325,6 +3534,7 @@
           note.updated_at = nowMs();
           saveNoteImmediate(note);
           $('btnTogglePin').textContent = note.is_pinned ? t('pin_done') : t('pin_set');
+          $('btnTogglePin').setAttribute('aria-pressed', String(Boolean(note.is_pinned)));
           renderSidebar();
           renderNoteList();
         });
@@ -3342,6 +3552,7 @@
             updated_at: now
           };
           state.notes.unshift(copy);
+          noteById.set(copy.id, copy);
           if (state.filterType === 'trash') {
             state.filterType = 'all';
             state.filterValue = null;
@@ -3373,6 +3584,7 @@
           $('outlinePane').classList.toggle('hidden', !state.showOutline);
           $('btnToggleOutline').classList.toggle('btn-primary', state.showOutline);
           $('btnToggleOutline').classList.toggle('btn-secondary', !state.showOutline);
+          $('btnToggleOutline').setAttribute('aria-pressed', String(Boolean(state.showOutline)));
           const note = getSelectedNote();
           if (state.showOutline && note) renderOutline(getNoteMetrics(note).headings);
         };
@@ -3389,6 +3601,7 @@
             if (target) target.scrollIntoView({ behavior: 'smooth', block: 'start' });
           }
           if (state.viewMode !== 'preview') {
+            suppressScrollSyncUntil = performance.now() + 260;
             const ta = $('noteBodyInput');
             ta.focus();
             ta.setSelectionRange(h.offset, h.offset);
@@ -3445,6 +3658,7 @@
             const delId = note.id;
             pendingNotes.delete(delId);
             state.notes = state.notes.filter(n => n.id !== delId);
+            noteById.delete(delId);
             const nextVisible = getFilteredNotes()[0];
             state.selectedNoteId = nextVisible ? nextVisible.id : null;
             persistImmediate(() => tauriInvoke('delete_note_permanently', { id: delId }));
@@ -3530,7 +3744,7 @@
           const now = nowMs();
           const parentId = $('newNbParent').value || null;
           if (state.editingNotebookId) {
-            const nb = state.notebooks.find(n => n.id === state.editingNotebookId);
+            const nb = notebookById.get(state.editingNotebookId);
             if (nb) {
               const excluded = getDescendantNotebookIds(nb.id);
               nb.title = title;
@@ -3551,6 +3765,7 @@
               updated_at: now
             };
             state.notebooks.push(nb);
+            notebookById.set(nb.id, nb);
             notebooksVersion++;
             state.filterType = 'notebook';
             state.filterValue = nb.id;
@@ -3590,14 +3805,15 @@
 
         const parseFrontmatter = raw => {
           const norm = raw.replace(/^\uFEFF/, '').replace(/\r\n?/g, '\n');
-          const m = norm.match(/^---\n([\s\S]*?)\n---\n?([\s\S]*)$/);
+          const m = norm.match(/^---\n([\s\S]*?)\n---(?:\n|$)([\s\S]*)$/);
           if (!m) return { meta: {}, listTags: null, body: norm };
           const meta = {};
           let listTags = null;
           let inTagsList = false;
+          let parsedKeys = 0;
           for (const line of m[1].split('\n')) {
             if (inTagsList) {
-              const li = line.match(/^\s+-\s+(.*)$/);
+              const li = line.match(/^\s*-\s+(.*)$/);
               if (li) {
                 const rawItem = li[1].trim();
                 const val = (rawItem.startsWith('"') && rawItem.endsWith('"')) || (rawItem.startsWith("'") && rawItem.endsWith("'"))
@@ -3608,8 +3824,9 @@
               }
               inTagsList = false;
             }
-            const kv = line.match(/^([a-zA-Z0-9_]+):\s*(.*)$/);
+            const kv = line.match(/^([a-zA-Z0-9_-]+):\s*(.*)$/);
             if (kv) {
+              parsedKeys++;
               const key = kv[1];
               const rawVal = kv[2].trim();
               if (key === 'tags' && rawVal === '') {
@@ -3622,6 +3839,7 @@
               }
             }
           }
+          if (parsedKeys === 0) return { meta: {}, listTags: null, body: norm };
           return { meta, listTags, body: m[2].replace(/^\n+/, '') };
         };
 
@@ -3673,10 +3891,15 @@
               updated_at: Number(meta.updated_at) || now
             };
             state.notes.unshift(note);
+            noteById.set(note.id, note);
             importedNotes.push(note);
             state.selectedNoteId = note.id;
           }
           if (!importedNotes.length) return;
+          if (state.filterType === 'trash') {
+            state.filterType = 'all';
+            state.filterValue = null;
+          }
           await persistImmediate(() => tauriInvoke('save_notes_batch', { notes: importedNotes }));
           renderAll();
           updateZipStatsBox();
@@ -3731,10 +3954,16 @@
           if (!e.dataTransfer || !Array.from(e.dataTransfer.types || []).includes('Files')) return;
           e.preventDefault();
         });
+        const resetDragOverlay = () => {
+          dragDepth = 0;
+          dropOverlay.classList.add('hidden');
+        };
         window.addEventListener('dragleave', () => {
           if (dragDepth > 0) dragDepth--;
           if (dragDepth === 0) dropOverlay.classList.add('hidden');
         });
+        window.addEventListener('dragend', resetDragOverlay);
+        window.addEventListener('blur', resetDragOverlay);
         window.addEventListener('drop', async e => {
           dragDepth = 0;
           dropOverlay.classList.add('hidden');
@@ -3809,8 +4038,8 @@
           const cfg = readWebdavForm();
           if (!validateWebdavUrl(cfg)) return;
           state.webdavConfig = cfg;
-          try { localStorage.setItem(WEBDAV_KEY, JSON.stringify(cfg)); } catch (_) {}
-          persistPortableSettings();
+          if (!IS_TAURI) { try { localStorage.setItem(WEBDAV_KEY, JSON.stringify(cfg)); } catch (_) {} }
+          persistPortableSettings(true);
           showToast(t('toast_wd_saved'), 'success');
         });
 
@@ -3829,7 +4058,7 @@
           const cfg = readWebdavForm();
           if (!validateWebdavUrl(cfg)) return;
           state.webdavConfig = cfg;
-          try { localStorage.setItem(WEBDAV_KEY, JSON.stringify(cfg)); } catch (_) {}
+          if (!IS_TAURI) { try { localStorage.setItem(WEBDAV_KEY, JSON.stringify(cfg)); } catch (_) {} }
           persistPortableSettings();
           await flushPersistNow();
 
@@ -3873,8 +4102,10 @@
             openConfirm(t('confirm_del_snap_title'), t('confirm_del_snap_msg', { name: entry.filename }), () => {
               withBusy(delBtn, '...', async () => {
                 if (IS_TAURI && entry.remote) {
+                  const cfg = readWebdavForm();
+                  if (!validateWebdavUrl(cfg)) return;
                   try {
-                    await tauriInvoke('webdav_delete_backup', { config: readWebdavForm(), filename: entry.filename });
+                    await tauriInvoke('webdav_delete_backup', { config: cfg, filename: entry.filename });
                   } catch (err) { showToast(t('err_wd_delete', { err }), 'error'); return; }
                 }
                 state.webdavSnaps = state.webdavSnaps.filter(s => s.filename !== filename);
@@ -3895,8 +4126,10 @@
           openConfirm(t('confirm_restore_snap_title'), t('confirm_restore_snap_msg', { name: entry.filename }), () => {
             withBusy(btn, t('busy_restoring'), async () => {
               if (IS_TAURI && entry.remote) {
+                const cfg = readWebdavForm();
+                if (!validateWebdavUrl(cfg)) return;
                 try {
-                  const snap = await tauriInvoke('webdav_restore_backup', { config: readWebdavForm(), filename: entry.filename });
+                  const snap = await tauriInvoke('webdav_restore_backup', { config: cfg, filename: entry.filename });
                   await applyRestoredSnapshot(snap, { skipTauriImport: true, replaceAll: true });
                   closeModal('modalWebdav');
                   showToast(t('toast_wd_restored_remote', { name: entry.filename }), 'success');
@@ -3910,19 +4143,30 @@
           });
         });
 
-        // In-note Find Bar (Ctrl/Cmd+F)
+        // In-note Find & Replace Bar (Ctrl/Cmd+F, Ctrl/Cmd+H)
         const findBar = $('findBar');
         const findInput = $('findInput');
+        const replaceInput = $('replaceInput');
+        const btnFindCase = $('btnFindCase');
+        const findReplaceGroup = $('findReplaceGroup');
         const findCount = $('findCount');
         let findMatches = [];
         let findCursor = -1;
+        let findCaseSensitive = false;
+
+        const syncFindReplaceState = () => {
+          const note = getSelectedNote();
+          const readOnly = !note || Boolean(note.is_trashed);
+          findReplaceGroup.classList.toggle('hidden', readOnly);
+        };
 
         const computeFindMatches = () => {
           const q = findInput.value;
           findMatches = [];
           if (!q) { findCursor = -1; findCount.textContent = '0 / 0'; return; }
-          const text = ($('noteBodyInput').value || '').toLowerCase();
-          const needle = q.toLowerCase();
+          const rawText = $('noteBodyInput').value || '';
+          const text = findCaseSensitive ? rawText : rawText.toLowerCase();
+          const needle = findCaseSensitive ? q : q.toLowerCase();
           let pos = 0;
           while ((pos = text.indexOf(needle, pos)) !== -1) {
             findMatches.push({ start: pos, end: pos + needle.length });
@@ -3954,17 +4198,24 @@
           else findInput.focus();
         };
 
-        const openFindBar = () => {
-          if (!getSelectedNote()) return;
+        const openFindBar = (focusReplace = false) => {
+          const note = getSelectedNote();
+          if (!note) return;
           findBar.classList.remove('hidden');
+          syncFindReplaceState();
           const ta = $('noteBodyInput');
           if (ta && ta.selectionEnd > ta.selectionStart && ta.selectionEnd - ta.selectionStart <= 80) {
             findInput.value = ta.value.slice(ta.selectionStart, ta.selectionEnd);
           }
           findCursor = 0;
           computeFindMatches();
-          findInput.focus();
-          findInput.select();
+          if (focusReplace && !note.is_trashed && findInput.value) {
+            replaceInput.focus();
+            replaceInput.select();
+          } else {
+            findInput.focus();
+            findInput.select();
+          }
         };
 
         const closeFindBar = (focusEditor = false) => {
@@ -3977,7 +4228,64 @@
         syncFindBarOnNoteChange = (hasNote) => {
           if (findBar.classList.contains('hidden')) return;
           if (!hasNote) { closeFindBar(false); return; }
+          syncFindReplaceState();
           computeFindMatches();
+        };
+
+        btnFindCase.addEventListener('click', () => {
+          findCaseSensitive = !findCaseSensitive;
+          btnFindCase.classList.toggle('active', findCaseSensitive);
+          btnFindCase.setAttribute('aria-pressed', String(findCaseSensitive));
+          findCursor = 0;
+          computeFindMatches();
+          if (findMatches.length) jumpToFindMatch(0, false);
+        });
+
+        const ensureEditorVisibleForReplace = () => {
+          if (state.viewMode === 'preview') {
+            state.viewMode = 'split';
+            saveUiPrefs();
+            renderEditor();
+          }
+        };
+
+        const replaceCurrentMatch = () => {
+          const note = getSelectedNote();
+          if (!note || note.is_trashed) return;
+          if (!findMatches.length) computeFindMatches();
+          if (!findMatches.length) return;
+          ensureEditorVisibleForReplace();
+          const m = findMatches[findCursor >= 0 ? findCursor : 0];
+          const rep = replaceInput.value;
+          const ta = $('noteBodyInput');
+          replaceTextareaRange(ta, m.start, m.end, rep, m.start, m.start + rep.length);
+          computeFindMatches();
+          if (findMatches.length) jumpToFindMatch(0, false);
+          else replaceInput.focus();
+        };
+
+        const replaceAllMatches = () => {
+          const note = getSelectedNote();
+          if (!note || note.is_trashed) return;
+          computeFindMatches();
+          if (!findMatches.length) return;
+          ensureEditorVisibleForReplace();
+          const count = findMatches.length;
+          const rep = replaceInput.value;
+          const ta = $('noteBodyInput');
+          const src = ta.value;
+          const parts = [];
+          let last = 0;
+          for (const m of findMatches) {
+            parts.push(src.slice(last, m.start), rep);
+            last = m.end;
+          }
+          parts.push(src.slice(last));
+          const nextText = parts.join('');
+          replaceTextareaRange(ta, 0, src.length, nextText, 0, 0);
+          computeFindMatches();
+          showToast(t('toast_replaced_all', { n: count }), 'success');
+          findInput.focus();
         };
 
         findInput.addEventListener('input', () => { findCursor = 0; computeFindMatches(); if (findMatches.length) jumpToFindMatch(0, false); });
@@ -3986,6 +4294,13 @@
           if (e.key === 'Enter') { e.preventDefault(); jumpToFindMatch(e.shiftKey ? -1 : 1, false); }
           else if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); closeFindBar(true); }
         });
+        replaceInput.addEventListener('keydown', e => {
+          if (e.isComposing || e.keyCode === 229) return;
+          if (e.key === 'Enter') { e.preventDefault(); replaceCurrentMatch(); }
+          else if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); closeFindBar(true); }
+        });
+        $('btnReplaceOne').addEventListener('click', replaceCurrentMatch);
+        $('btnReplaceAll').addEventListener('click', replaceAllMatches);
         $('btnFindNext').addEventListener('click', () => jumpToFindMatch(1, false));
         $('btnFindPrev').addEventListener('click', () => jumpToFindMatch(-1, false));
         $('btnCloseFind').addEventListener('click', () => closeFindBar(true));
@@ -4000,6 +4315,8 @@
             return;
           }
           if (e.key === 'Enter' && !$('modalConfirm').classList.contains('hidden')) {
+            const active = document.activeElement;
+            if (active && active.hasAttribute && active.hasAttribute('data-close-modal')) return;
             e.preventDefault();
             $('btnConfirmOk').click();
             return;
@@ -4008,7 +4325,8 @@
           const k = e.key.toLowerCase();
           if (k === 's') { e.preventDefault(); flushPersistNow(); showToast(t('toast_saved'), 'success'); }
           else if (k === 'k') { e.preventDefault(); searchInput.focus(); searchInput.select(); }
-          else if (k === 'f' && !e.shiftKey) { e.preventDefault(); openFindBar(); }
+          else if (k === 'f' && !e.shiftKey) { e.preventDefault(); openFindBar(false); }
+          else if (k === 'h' && !e.shiftKey) { e.preventDefault(); openFindBar(true); }
           else if (k === 'n') { e.preventDefault(); createNewNote(false); }
           else if (k === 'e') {
             e.preventDefault();

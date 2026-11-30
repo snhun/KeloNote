@@ -44,7 +44,8 @@ impl PortableState {
         if !path.exists() {
             return Ok("{}".to_string());
         }
-        let meta = std::fs::metadata(&path).map_err(|e| format!("读取本地配置文件信息失败: {e}"))?;
+        let meta =
+            std::fs::metadata(&path).map_err(|e| format!("读取本地配置文件信息失败: {e}"))?;
         if meta.len() > MAX_SETTINGS_BYTES as u64 {
             return Err("本地配置文件体积异常，超过安全限制 (1 MB)".to_string());
         }
@@ -67,18 +68,31 @@ impl PortableState {
             .map_err(|e| format!("创建数据目录失败: {e}"))?;
 
         let path = self.settings_path();
-        let tmp_path = path.with_extension("json.tmp");
+        let tmp_path = path.with_extension(format!("json.{}.tmp", std::process::id()));
         std::fs::write(&tmp_path, json_str.as_bytes())
             .map_err(|e| format!("写入临时配置文件失败: {e}"))?;
+        restrict_owner_only_permissions(&tmp_path);
         if std::fs::rename(&tmp_path, &path).is_err() {
             // Windows 下目标文件存在时 rename 可能失败，降级为直接覆写并清理临时文件
-            std::fs::write(&path, json_str.as_bytes())
-                .map_err(|e| format!("保存配置文件失败: {e}"))?;
+            let write_res = std::fs::write(&path, json_str.as_bytes())
+                .map_err(|e| format!("保存配置文件失败: {e}"));
             let _ = std::fs::remove_file(&tmp_path);
+            write_res?;
+            restrict_owner_only_permissions(&path);
         }
         Ok(())
     }
 }
+
+
+#[cfg(unix)]
+fn restrict_owner_only_permissions(path: &Path) {
+    use std::os::unix::fs::PermissionsExt;
+    let _ = std::fs::set_permissions(path, std::fs::Permissions::from_mode(0o600));
+}
+
+#[cfg(not(unix))]
+fn restrict_owner_only_permissions(_path: &Path) {}
 
 /// 解析程序所在便携根目录（兼容 Windows exe、macOS .app 包外层目录、Linux AppImage 同级目录）
 pub fn resolve_portable_base_dir() -> Option<PathBuf> {
@@ -122,12 +136,12 @@ fn macos_app_bundle_parent(exe_dir: &Path) -> Option<PathBuf> {
     app_bundle.parent().map(Path::to_path_buf)
 }
 
-/// 探测指定目录是否可创建且可写入，避免安装在只读系统目录（如 Program Files / /usr）时启动失败
+/// 探测指定目录是否可创建且可写入（使用进程 PID 隔离探测文件，避免多实例并发启动竞争）
 pub fn is_dir_writable(dir: &Path) -> bool {
     if std::fs::create_dir_all(dir).is_err() {
         return false;
     }
-    let probe = dir.join(".kelonote_write_probe");
+    let probe = dir.join(format!(".kelonote_write_probe_{}", std::process::id()));
     if std::fs::write(&probe, b"ok").is_ok() {
         let _ = std::fs::remove_file(&probe);
         true
@@ -187,12 +201,13 @@ mod tests {
     }
 
     #[test]
-    fn test_settings_roundtrip() {
+    fn test_settings_roundtrip_and_writable_probe() {
         let dir = std::env::temp_dir().join(format!(
             "kelonote_portable_test_{}",
             std::process::id()
         ));
         let _ = std::fs::remove_dir_all(&dir);
+        assert!(is_dir_writable(&dir));
         let state = PortableState::new(dir.clone(), true);
         assert_eq!(state.load_settings().unwrap(), "{}");
         assert!(state.save_settings("not json").is_err());

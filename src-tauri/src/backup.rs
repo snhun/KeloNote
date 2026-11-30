@@ -4,12 +4,14 @@ use std::io::{Cursor, Read, Write};
 use zip::write::SimpleFileOptions;
 use zip::{CompressionMethod, ZipArchive, ZipWriter};
 
+const MAX_ZIP_BYTES: usize = 80 * 1024 * 1024; // 80 MiB 原始 ZIP 体积上限（与前端/WebDAV 一致）
 const MAX_MANIFEST_BYTES: u64 = 64 * 1024 * 1024; // 64 MiB 防解压炸弹上限
+const MAX_ARCHIVE_ENTRIES: usize = 50_000; // 防止恶意归档目录项遍历 DoS
 
-/// 构建标准 Deflate ZIP 备份归档（含 manifest.json 与带 YAML Frontmatter 的 notes/*.md）
+/// 构建标准 Deflate ZIP 备份归档（含紧凑 manifest.json 与带 YAML Frontmatter 的 notes/*.md）
 pub fn create_zip_bytes(snapshot: &WorkspaceSnapshot) -> Result<Vec<u8>, String> {
-    let manifest_json = serde_json::to_string_pretty(snapshot)
-        .map_err(|e| format!("序列化 manifest 失败: {e}"))?;
+    let manifest_json =
+        serde_json::to_string(snapshot).map_err(|e| format!("序列化 manifest 失败: {e}"))?;
     let est_cap = (manifest_json.len() / 2).clamp(4096, 8 * 1024 * 1024);
     let mut buffer = Cursor::new(Vec::with_capacity(est_cap));
     {
@@ -28,15 +30,15 @@ pub fn create_zip_bytes(snapshot: &WorkspaceSnapshot) -> Result<Vec<u8>, String>
             let safe_name = sanitize_filename(&note.title);
             let safe_short_id = sanitize_id_fragment(&note.id, idx);
             let mut entry_path = format!("notes/{}_{}.md", safe_name, safe_short_id);
-            if !used_paths.insert(entry_path.clone()) {
+            if used_paths.contains(&entry_path) {
                 entry_path = format!("notes/{}_{}_{}.md", safe_name, safe_short_id, idx);
-                used_paths.insert(entry_path.clone());
             }
             let md_doc = format_note_as_markdown(note);
-            zip.start_file(entry_path, options)
+            zip.start_file(&entry_path, options)
                 .map_err(|e| format!("写入笔记条目失败: {e}"))?;
             zip.write_all(md_doc.as_bytes())
                 .map_err(|e| format!("写入笔记内容失败: {e}"))?;
+            used_paths.insert(entry_path);
         }
 
         zip.finish().map_err(|e| format!("完成 ZIP 归档失败: {e}"))?;
@@ -44,10 +46,16 @@ pub fn create_zip_bytes(snapshot: &WorkspaceSnapshot) -> Result<Vec<u8>, String>
     Ok(buffer.into_inner())
 }
 
-/// 从 KeloNote ZIP 归档解析工作区快照（带解压体积保护与预分配缓冲）
+/// 从 KeloNote ZIP 归档解析工作区快照（带解压体积保护与条目数量限制）
 pub fn parse_zip_bytes(bytes: &[u8]) -> Result<WorkspaceSnapshot, String> {
+    if bytes.len() > MAX_ZIP_BYTES {
+        return Err("ZIP 备份文件体积超过安全限制 (80 MB)".to_string());
+    }
     let reader = Cursor::new(bytes);
     let mut archive = ZipArchive::new(reader).map_err(|e| format!("无效的 ZIP 归档: {e}"))?;
+    if archive.len() > MAX_ARCHIVE_ENTRIES {
+        return Err("ZIP 归档包含过多文件条目，超过安全限制".to_string());
+    }
 
     // 优先匹配根目录 manifest.json，兼容单层子目录下的 manifest.json
     let mut manifest_index: Option<usize> = None;
@@ -87,17 +95,17 @@ pub fn parse_zip_bytes(bytes: &[u8]) -> Result<WorkspaceSnapshot, String> {
         .map_err(|e| format!("manifest.json 格式无效: {e}"))
 }
 
+/// 取安全过滤后 ID 的末尾 8 位（保留随机熵，避免同时段创建的 uid 前缀碰撞）
 fn sanitize_id_fragment(id: &str, fallback_idx: usize) -> String {
     let cleaned: String = id
         .chars()
         .filter(|c| c.is_ascii_alphanumeric() || matches!(c, '-' | '_'))
-        .take(8)
         .collect();
     if cleaned.is_empty() {
-        format!("n{fallback_idx}")
-    } else {
-        cleaned
+        return format!("n{fallback_idx}");
     }
+    let start = cleaned.len().saturating_sub(8);
+    cleaned[start..].to_string()
 }
 
 fn escape_yaml_str(input: &str) -> String {
@@ -201,6 +209,11 @@ mod tests {
         assert_eq!(sanitize_filename("   ... "), "untitled");
         assert_eq!(sanitize_id_fragment("../../evil", 3), "evil");
         assert_eq!(sanitize_id_fragment("///", 5), "n5");
+        assert_eq!(sanitize_id_fragment("id-m4x9a123-abc123", 0), "3-abc123");
+        assert_ne!(
+            sanitize_id_fragment("id-m4x9a123-abc123", 0),
+            sanitize_id_fragment("id-m4x9a123-xyz789", 1)
+        );
         assert_eq!(escape_yaml_str("a\tb\n\"c\""), "a\\tb\\n\\\"c\\\"");
 
         let snap = WorkspaceSnapshot {

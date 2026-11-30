@@ -47,7 +47,7 @@ impl Database {
             PRAGMA busy_timeout = 5000;
             PRAGMA wal_autocheckpoint = 400;
             PRAGMA journal_size_limit = 4194304;
-            PRAGMA mmap_size = 67108864;
+            PRAGMA mmap_size = 16777216;
             ",
         )
         .map_err(|e| format!("初始化 SQLite PRAGMA 失败: {e}"))?;
@@ -139,28 +139,22 @@ impl Database {
         )
         .map_err(|e| format!("数据库迁移失败: {e}"))?;
 
-        // 按 notes.rowid 重建 FTS5 索引，确保 tags 列以空格分隔
+        // 流式按 notes.rowid 重建 FTS5 索引，避免大库一次性载入全部笔记造成内存峰值
         {
             let mut sel = tx
                 .prepare("SELECT rowid, title, body, tags_json FROM notes")
                 .map_err(|e| e.to_string())?;
-            let entries: Vec<(i64, String, String, String)> = sel
-                .query_map([], |row| {
-                    let rowid: i64 = row.get(0)?;
-                    let title: String = row.get(1)?;
-                    let body: String = row.get(2)?;
-                    let tags_raw: String = row.get(3)?;
-                    let tags: Vec<String> = serde_json::from_str(&tags_raw).unwrap_or_default();
-                    Ok((rowid, title, body, tags.join(" ")))
-                })
-                .map_err(|e| e.to_string())?
-                .collect::<Result<Vec<_>, _>>()
-                .map_err(|e| e.to_string())?;
-
             let mut fts_stmt = tx
                 .prepare("INSERT INTO notes_fts (rowid, title, body, tags) VALUES (?1, ?2, ?3, ?4)")
                 .map_err(|e| e.to_string())?;
-            for (rowid, title, body, tags_joined) in entries {
+            let mut rows = sel.query([]).map_err(|e| e.to_string())?;
+            while let Some(row) = rows.next().map_err(|e| e.to_string())? {
+                let rowid: i64 = row.get(0).map_err(|e| e.to_string())?;
+                let title: String = row.get(1).map_err(|e| e.to_string())?;
+                let body: String = row.get(2).map_err(|e| e.to_string())?;
+                let tags_raw: String = row.get(3).map_err(|e| e.to_string())?;
+                let tags: Vec<String> = serde_json::from_str(&tags_raw).unwrap_or_default();
+                let tags_joined = tags.join(" ");
                 fts_stmt
                     .execute(params![rowid, title, body, tags_joined])
                     .map_err(|e| e.to_string())?;
@@ -415,7 +409,24 @@ impl Database {
     fn upsert_note_conn(conn: &Connection, note: &Note) -> rusqlite::Result<()> {
         let clean_tags = Self::normalize_tags(&note.tags);
         let tags_json = serde_json::to_string(&clean_tags).unwrap_or_else(|_| "[]".into());
-        let tags_joined = clean_tags.join(" ");
+
+        // 若记录已存在且仅变更元数据（置顶/待办/回收站/笔记本），跳过 FTS5 重建以降低磁盘与 CPU 开销
+        let existing_text_unchanged: bool = {
+            let mut check = conn.prepare_cached(
+                "SELECT title, body, tags_json FROM notes WHERE id = ?1",
+            )?;
+            match check.query_row(params![note.id], |row| {
+                let t: String = row.get(0)?;
+                let b: String = row.get(1)?;
+                let tj: String = row.get(2)?;
+                Ok(t == note.title && b == note.body && tj == tags_json)
+            }) {
+                Ok(same) => same,
+                Err(rusqlite::Error::QueryReturnedNoRows) => false,
+                Err(e) => return Err(e),
+            }
+        };
+
         let rowid: i64 = {
             let mut stmt = conn.prepare_cached(
                 "INSERT INTO notes (
@@ -451,15 +462,19 @@ impl Database {
                 |row| row.get(0),
             )?
         };
-        {
-            let mut del_fts = conn.prepare_cached("DELETE FROM notes_fts WHERE rowid = ?1")?;
-            del_fts.execute(params![rowid])?;
-        }
-        {
-            let mut ins_fts = conn.prepare_cached(
-                "INSERT INTO notes_fts (rowid, title, body, tags) VALUES (?1, ?2, ?3, ?4)",
-            )?;
-            ins_fts.execute(params![rowid, note.title, note.body, tags_joined])?;
+
+        if !existing_text_unchanged {
+            let tags_joined = clean_tags.join(" ");
+            {
+                let mut del_fts = conn.prepare_cached("DELETE FROM notes_fts WHERE rowid = ?1")?;
+                del_fts.execute(params![rowid])?;
+            }
+            {
+                let mut ins_fts = conn.prepare_cached(
+                    "INSERT INTO notes_fts (rowid, title, body, tags) VALUES (?1, ?2, ?3, ?4)",
+                )?;
+                ins_fts.execute(params![rowid, note.title, note.body, tags_joined])?;
+            }
         }
         Ok(())
     }
@@ -493,7 +508,9 @@ impl Database {
             .map_err(|e| e.to_string())?;
         tx.commit().map_err(|e| e.to_string())?;
         if removed > 0 {
-            let _ = conn.execute_batch("PRAGMA incremental_vacuum(200); PRAGMA wal_checkpoint(TRUNCATE);");
+            let _ = conn.execute_batch(
+                "PRAGMA incremental_vacuum(200); PRAGMA wal_checkpoint(TRUNCATE);",
+            );
         }
         Ok(removed)
     }
@@ -554,7 +571,7 @@ impl Database {
             }
         }
 
-        // 兜底：选取最具区分度的最长词进行 SQL LIKE 预过滤，再精确多词 AND 过滤
+        // 兜底：选取最具区分度的最长词进行 SQL LIKE 预过滤，再按需懒转换小写精确多词 AND 过滤
         let anchor_token = tokens
             .iter()
             .max_by_key(|t| t.chars().count())
@@ -584,11 +601,15 @@ impl Database {
         let lower_tokens: Vec<String> = tokens.iter().map(|t| t.to_lowercase()).collect();
         notes.retain(|n| {
             let title_l = n.title.to_lowercase();
-            let body_l = n.body.to_lowercase();
             let tags_l = n.tags.join(" ").to_lowercase();
-            lower_tokens
-                .iter()
-                .all(|t| title_l.contains(t) || body_l.contains(t) || tags_l.contains(t))
+            let mut body_l: Option<String> = None;
+            lower_tokens.iter().all(|t| {
+                if title_l.contains(t) || tags_l.contains(t) {
+                    return true;
+                }
+                let bl = body_l.get_or_insert_with(|| n.body.to_lowercase());
+                bl.contains(t)
+            })
         });
         Ok(notes)
     }
@@ -606,7 +627,7 @@ impl Database {
         })
     }
 
-    /// 原子事务导入快照：自动校验外键、空 ID、孤儿笔记本及环状层级，防止非法数据破坏约束
+    /// 原子事务导入快照：自动校验外键、空 ID、孤儿笔记本及环状层级（支持合法父子反转）
     pub fn import_snapshot(&self, snap: &WorkspaceSnapshot) -> Result<(), String> {
         let mut conn = self.lock()?;
         let tx = conn.transaction().map_err(|e| e.to_string())?;
@@ -618,9 +639,11 @@ impl Database {
             .collect();
         let mut valid_nb_ids: HashSet<String> = parent_map.keys().cloned().collect();
 
+        // 先合并快照中所有有效笔记本的目标父子关系，再统一破环，避免合法父子反转被误判为环
         for nb in &snap.notebooks {
             if !nb.id.trim().is_empty() {
                 valid_nb_ids.insert(nb.id.clone());
+                parent_map.insert(nb.id.clone(), nb.parent_id.clone());
             }
         }
 
@@ -683,7 +706,9 @@ impl Database {
             Self::upsert_note_conn(&tx, &clean_note).map_err(|e| e.to_string())?;
         }
 
-        tx.commit().map_err(|e| e.to_string())
+        tx.commit().map_err(|e| e.to_string())?;
+        let _ = conn.execute_batch("PRAGMA optimize;");
+        Ok(())
     }
 
     fn map_note_row(row: &rusqlite::Row<'_>) -> rusqlite::Result<Note> {
@@ -760,6 +785,31 @@ mod tests {
     }
 
     #[test]
+    fn test_import_snapshot_parent_child_reversal() {
+        let db = Database::open_in_memory().unwrap();
+        db.upsert_notebook(&sample_nb("nb-a", "A", None)).unwrap();
+        db.upsert_notebook(&sample_nb("nb-b", "B", Some("nb-a")))
+            .unwrap();
+
+        // 快照合法反转父子关系：B 成为根，A 成为 B 的子级（且 A 排在 B 之前）
+        let snap = WorkspaceSnapshot {
+            version: "1.0.0".to_string(),
+            exported_at: 2000,
+            notebooks: vec![
+                sample_nb("nb-a", "A", Some("nb-b")),
+                sample_nb("nb-b", "B", None),
+            ],
+            notes: vec![],
+        };
+        db.import_snapshot(&snap).unwrap();
+        let exported = db.export_snapshot().unwrap();
+        let a = exported.notebooks.iter().find(|n| n.id == "nb-a").unwrap();
+        let b = exported.notebooks.iter().find(|n| n.id == "nb-b").unwrap();
+        assert_eq!(a.parent_id.as_deref(), Some("nb-b"));
+        assert_eq!(b.parent_id, None);
+    }
+
+    #[test]
     fn test_search_fts_cjk_update_and_delete() {
         let db = Database::open_in_memory().unwrap();
         db.upsert_notebook(&sample_nb("nb-1", "Default", None))
@@ -784,10 +834,17 @@ mod tests {
         assert_eq!(r1[0].id, "n1");
 
         // 更新笔记后，旧关键词应不再命中，新关键词应命中
-        let updated_n1 = sample_note("n1", "nb-1", "Rust Performance", "Zero overhead");
+        let mut updated_n1 = sample_note("n1", "nb-1", "Rust Performance", "Zero overhead");
         db.upsert_note(&updated_n1).unwrap();
         assert!(db.search_notes("tauri").unwrap().is_empty());
         assert_eq!(db.search_notes("overhead").unwrap().len(), 1);
+
+        // 仅更新元数据（置顶）跳过 FTS 重建后，检索仍保持准确
+        updated_n1.is_pinned = true;
+        db.upsert_note(&updated_n1).unwrap();
+        let pinned_res = db.search_notes("overhead").unwrap();
+        assert_eq!(pinned_res.len(), 1);
+        assert!(pinned_res[0].is_pinned);
 
         // 中文子串检索
         let r2 = db.search_notes("全文检索").unwrap();
