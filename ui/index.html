@@ -4,40 +4,53 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>KeloNote · 柯洛笔记 — 原生高性能跨平台 Markdown 笔记</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0%25' stop-color='%2314b8a6'/%3E%3Cstop offset='55%25' stop-color='%230f766e'/%3E%3Cstop offset='100%25' stop-color='%230a4a46'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect x='3' y='3' width='58' height='58' rx='15' fill='url(%23g)'/%3E%3Crect x='29' y='44' width='6' height='9' rx='2.5' fill='%23e8fdf8'/%3E%3Cpolygon points='32,29 14,47 50,47' fill='%2376f2de'/%3E%3Cpolygon points='32,20 17,38 47,38' fill='%23cefcf2'/%3E%3Cpolygon points='32,11 20,28 44,28' fill='%23ffffff'/%3E%3C/svg%3E" />
   <style>
     :root {
       color-scheme: light;
-      --bg-app: #f8fafc;
-      --bg-sidebar: #f1f5f9;
-      --bg-list: #ffffff;
+      --bg-app: #f6f8fa;
+      --bg-sidebar: #f2f5f8;
+      --bg-list: #fafbfc;
       --bg-editor: #ffffff;
-      --bg-hover: #e2e8f0;
-      --bg-active: #ccfbf1;
-      --border: #e2e8f0;
+      --bg-surface: #ffffff;
+      --bg-hover: rgba(15, 23, 42, 0.055);
+      --bg-active: rgba(15, 118, 110, 0.11);
+      --border: #e4e9f0;
+      --border-strong: #d3dce6;
       --text-main: #0f172a;
       --text-muted: #64748b;
-      --accent: #0f766e;
-      --accent-hover: #115e59;
-      --code-bg: #f1f5f9;
-      --badge-bg: #e2e8f0;
+      --accent: #0d7a72;
+      --accent-hover: #0a5f59;
+      --code-bg: #f3f6f9;
+      --badge-bg: rgba(15, 23, 42, 0.065);
       --danger: #dc2626;
       --danger-hover: #b91c1c;
+      --shadow-sm: 0 1px 2px rgba(15, 23, 42, 0.05);
+      --shadow-md: 0 10px 28px rgba(15, 23, 42, 0.12), 0 2px 6px rgba(15, 23, 42, 0.06);
+      --shadow-lg: 0 22px 54px rgba(15, 23, 42, 0.22);
+      --editor-font-size: 14.5px;
+      --editor-line-height: 1.75;
     }
     html.dark {
       color-scheme: dark;
-      --bg-app: #0f172a;
-      --bg-sidebar: #111827;
-      --bg-list: #1e293b;
-      --bg-editor: #0f172a;
-      --bg-hover: #334155;
-      --bg-active: #134e4a;
-      --border: #334155;
+      --bg-app: #0b1120;
+      --bg-sidebar: #0e1628;
+      --bg-list: #111b30;
+      --bg-editor: #0b1120;
+      --bg-surface: #16223a;
+      --bg-hover: rgba(148, 163, 184, 0.11);
+      --bg-active: rgba(45, 212, 191, 0.14);
+      --border: rgba(148, 163, 184, 0.16);
+      --border-strong: rgba(148, 163, 184, 0.26);
       --text-main: #f1f5f9;
       --text-muted: #94a3b8;
       --accent: #2dd4bf;
       --accent-hover: #14b8a6;
-      --code-bg: #1e293b;
-      --badge-bg: #334155;
+      --code-bg: #152036;
+      --badge-bg: rgba(148, 163, 184, 0.15);
+      --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.25);
+      --shadow-md: 0 12px 32px rgba(0, 0, 0, 0.45), 0 2px 8px rgba(0, 0, 0, 0.3);
+      --shadow-lg: 0 24px 60px rgba(0, 0, 0, 0.55);
     }
     * { box-sizing: border-box; }
     html, body {
@@ -63,12 +76,23 @@
     /* 3-Pane Shell */
     .workspace { display: flex; flex: 1; min-height: 0; overflow: hidden; position: relative; }
     .pane-sidebar {
-      width: 244px; flex-shrink: 0; background: var(--bg-sidebar);
+      width: 248px; flex-shrink: 0; background: var(--bg-sidebar);
       border-right: 1px solid var(--border); display: flex; flex-direction: column; min-height: 0;
     }
     .pane-list {
-      width: 284px; flex-shrink: 0; background: var(--bg-list);
+      width: 292px; flex-shrink: 0; background: var(--bg-list);
       border-right: 1px solid var(--border); display: flex; flex-direction: column; min-height: 0;
+    }
+    .ui-icon {
+      width: 15px; height: 15px; stroke: currentColor; fill: none;
+      stroke-width: 1.85; stroke-linecap: round; stroke-linejoin: round;
+      flex-shrink: 0; display: inline-block; vertical-align: -2px;
+    }
+    .ui-icon.sm { width: 13.5px; height: 13.5px; }
+    .ui-icon.lg { width: 17px; height: 17px; }
+    .nav-label { display: inline-flex; align-items: center; gap: 8px; min-width: 0; }
+    .icon-btn {
+      display: inline-flex; align-items: center; justify-content: center; gap: 5px;
     }
     .pane-editor {
       flex: 1; min-width: 0; min-height: 0; background: var(--bg-editor);
@@ -131,13 +155,17 @@
       position: absolute; right: 6px; top: 50%; transform: translateY(-50%);
       border: none; background: transparent; color: var(--text-muted); cursor: pointer; font-size: 12px; padding: 2px 4px;
     }
-    .note-list { flex: 1; overflow-y: auto; }
+    .note-list { flex: 1; overflow-y: auto; padding: 6px; display: flex; flex-direction: column; gap: 3px; }
     .note-card {
-      padding: 10px 12px; border-bottom: 1px solid var(--border);
-      cursor: pointer; transition: background 0.1s;
+      padding: 10px 12px; border-radius: 9px; border: 1px solid transparent;
+      cursor: pointer; transition: background 0.12s, border-color 0.12s, box-shadow 0.12s;
     }
     .note-card:hover { background: var(--bg-hover); }
-    .note-card.active { background: var(--bg-active); border-left: 3px solid var(--accent); padding-left: 9px; }
+    .note-card.active {
+      background: var(--bg-active); border-color: rgba(15, 118, 110, 0.22);
+      box-shadow: inset 3px 0 0 var(--accent);
+    }
+    html.dark .note-card.active { border-color: rgba(45, 212, 191, 0.28); }
     .note-card-row { display: flex; align-items: flex-start; gap: 8px; }
     .note-card-body { min-width: 0; flex: 1; }
     .note-card-title { font-weight: 600; font-size: 13px; }
@@ -234,11 +262,11 @@
       width: 100%; height: 100%; resize: none; border: none; outline: none;
       background: transparent; color: var(--text-main);
       font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace;
-      font-size: 14px; line-height: 1.7; padding: 18px 20px;
+      font-size: var(--editor-font-size); line-height: var(--editor-line-height); padding: 20px 24px;
     }
     .md-preview {
-      flex: 1; min-width: 0; height: 100%; padding: 18px 24px;
-      overflow-y: auto; line-height: 1.75; font-size: 14.5px; word-break: break-word;
+      flex: 1; min-width: 0; height: 100%; padding: 20px 28px;
+      overflow-y: auto; line-height: var(--editor-line-height); font-size: var(--editor-font-size); word-break: break-word;
     }
     .md-preview h1 { font-size: 1.65rem; font-weight: 700; margin: 0.2em 0 0.6em; padding-bottom: 0.3em; border-bottom: 1px solid var(--border); }
     .md-preview h2 { font-size: 1.32rem; font-weight: 700; margin: 1.1em 0 0.5em; }
@@ -342,14 +370,41 @@
 
     /* Modals & Toasts */
     .modal-backdrop {
-      position: fixed; inset: 0; background: rgba(15, 23, 42, 0.55);
+      position: fixed; inset: 0; background: rgba(15, 23, 42, 0.48);
+      backdrop-filter: blur(4px); -webkit-backdrop-filter: blur(4px);
       display: flex; align-items: center; justify-content: center; z-index: 50; padding: 16px;
     }
     .modal-card {
-      background: var(--bg-list); color: var(--text-main); border: 1px solid var(--border);
-      border-radius: 14px; width: 100%; max-width: 520px; max-height: 90vh; overflow-y: auto;
-      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.25); padding: 20px; display: flex; flex-direction: column; gap: 14px;
+      background: var(--bg-surface); color: var(--text-main); border: 1px solid var(--border);
+      border-radius: 15px; width: 100%; max-width: 520px; max-height: 90vh; overflow-y: auto;
+      box-shadow: var(--shadow-lg); padding: 22px; display: flex; flex-direction: column; gap: 15px;
     }
+    .settings-row {
+      display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;
+      padding: 10px 0; border-bottom: 1px solid var(--border);
+    }
+    .settings-row:last-child { border-bottom: none; }
+    .settings-row-info { min-width: 0; }
+    .settings-row-title { font-size: 13px; font-weight: 600; color: var(--text-main); }
+    .settings-row-desc { font-size: 11.5px; color: var(--text-muted); margin-top: 2px; }
+    .context-menu {
+      position: fixed; z-index: 95; min-width: 184px; padding: 5px;
+      background: var(--bg-surface); color: var(--text-main);
+      border: 1px solid var(--border-strong); border-radius: 11px;
+      box-shadow: var(--shadow-md); display: flex; flex-direction: column; gap: 2px;
+      user-select: none;
+    }
+    .ctx-item {
+      display: flex; align-items: center; gap: 9px; width: 100%;
+      padding: 7px 10px; border: none; border-radius: 7px; background: transparent;
+      color: var(--text-main); font-size: 12.5px; text-align: left; cursor: pointer;
+      transition: background 0.1s, color 0.1s;
+    }
+    .ctx-item:hover { background: var(--bg-hover); }
+    .ctx-item.danger { color: var(--danger); }
+    .ctx-item.danger:hover { background: rgba(220, 38, 38, 0.10); }
+    .ctx-item:disabled { opacity: 0.45; cursor: not-allowed; }
+    .ctx-sep { height: 1px; background: var(--border); margin: 4px 6px; }
     .modal-head { display: flex; align-items: center; justify-content: space-between; }
     .modal-head h3 { margin: 0; font-size: 15.5px; font-weight: 700; }
     .modal-box { padding: 10px 12px; border-radius: 8px; border: 1px solid var(--border); background: var(--bg-app); font-size: 12px; line-height: 1.6; }
@@ -422,13 +477,24 @@
   <!-- Mobile / Narrow Viewport Header -->
   <header class="mobile-header">
     <div class="mobile-header-group">
-      <button id="btnToggleSidebar" class="btn-secondary btn-sm" data-i18n="mob_notebooks" data-i18n-title="tip_toggle_sidebar" title="切换笔记本栏" aria-label="切换笔记本栏">☰ 笔记本</button>
-      <button id="btnToggleList" class="btn-secondary btn-sm" data-i18n="mob_list" data-i18n-title="tip_toggle_list" title="切换笔记列表" aria-label="切换笔记列表">📄 列表</button>
+      <button id="btnToggleSidebar" class="btn-secondary btn-sm icon-btn" data-i18n-title="tip_toggle_sidebar" title="切换笔记本栏" aria-label="切换笔记本栏"><svg class="ui-icon sm" viewBox="0 0 24 24"><line x1="4" y1="6" x2="20" y2="6"/><line x1="4" y1="12" x2="20" y2="12"/><line x1="4" y1="18" x2="20" y2="18"/></svg><span data-i18n="mob_notebooks">笔记本</span></button>
+      <button id="btnToggleList" class="btn-secondary btn-sm icon-btn" data-i18n-title="tip_toggle_list" title="切换笔记列表" aria-label="切换笔记列表"><svg class="ui-icon sm" viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg><span data-i18n="mob_list">列表</span></button>
     </div>
-    <div class="mobile-brand"><span>🌲</span><span>KeloNote</span></div>
+    <div class="mobile-brand">
+      <svg width="20" height="20" viewBox="0 0 64 64" aria-hidden="true">
+        <defs><linearGradient id="knGradMob" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#14b8a6"/><stop offset="55%" stop-color="#0f766e"/><stop offset="100%" stop-color="#0a4a46"/></linearGradient></defs>
+        <rect x="3" y="3" width="58" height="58" rx="15" fill="url(#knGradMob)"/>
+        <rect x="29" y="44" width="6" height="9" rx="2.5" fill="#e8fdf8"/>
+        <polygon points="32,29 14,47 50,47" fill="#76f2de"/>
+        <polygon points="32,20 17,38 47,38" fill="#cefcf2"/>
+        <polygon points="32,11 20,28 44,28" fill="#ffffff"/>
+      </svg>
+      <span>KeloNote</span>
+    </div>
     <div class="mobile-header-group">
       <button id="btnMobileZip" class="btn-secondary btn-sm">ZIP</button>
       <button id="btnMobileWebdav" class="btn-secondary btn-sm">WebDAV</button>
+      <button id="btnMobileSettings" class="btn-secondary btn-sm icon-btn" data-i18n-title="tip_settings" title="设置 (Ctrl/Cmd+,)" aria-label="设置"><svg class="ui-icon sm" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.85 1 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></button>
     </div>
   </header>
 
@@ -438,23 +504,30 @@
     <aside id="paneSidebar" class="pane-sidebar mobile-hidden">
       <div class="brand-bar">
         <div class="brand-info">
-          <svg width="26" height="26" viewBox="0 0 64 64" aria-hidden="true">
-            <rect x="2" y="2" width="60" height="60" rx="14" fill="#114A44"/>
-            <rect x="6" y="6" width="52" height="52" rx="11" fill="#0F766E"/>
-            <polygon points="32,31 15,47 49,47" fill="#99F6E4"/>
-            <polygon points="32,22 17,40 47,40" fill="#E2FCF6"/>
-            <polygon points="32,13 20,29 44,29" fill="#FFFFFF"/>
-            <rect x="29" y="45" width="6" height="8" rx="2" fill="#FFFFFF"/>
+          <svg width="28" height="28" viewBox="0 0 64 64" aria-hidden="true" style="flex-shrink:0;filter:drop-shadow(0 2px 4px rgba(15,118,110,0.22))">
+            <defs>
+              <linearGradient id="knBrandGrad" x1="0" y1="0" x2="1" y2="1">
+                <stop offset="0%" stop-color="#14b8a6"/>
+                <stop offset="55%" stop-color="#0f766e"/>
+                <stop offset="100%" stop-color="#0a4a46"/>
+              </linearGradient>
+            </defs>
+            <rect x="3" y="3" width="58" height="58" rx="15" fill="url(#knBrandGrad)"/>
+            <rect x="29" y="44" width="6" height="9" rx="2.5" fill="#e8fdf8"/>
+            <polygon points="32,29 14,47 50,47" fill="#76f2de"/>
+            <polygon points="32,20 17,38 47,38" fill="#cefcf2"/>
+            <polygon points="32,11 20,28 44,28" fill="#ffffff"/>
           </svg>
           <div style="min-width:0">
-            <div class="brand-title truncate">KeloNote 柯洛</div>
+            <div class="brand-title truncate">KeloNote</div>
             <div id="runtimeBadge" class="brand-sub truncate">离线预览模式</div>
           </div>
         </div>
         <div style="display:flex;align-items:center;gap:2px;flex-shrink:0">
-          <button id="btnLangToggle" class="toolbar-btn" data-i18n-title="tip_lang_toggle" title="切换语言 / Switch Language" aria-label="切换语言">EN</button>
-          <button id="btnShortcuts" class="toolbar-btn" data-i18n-title="tip_shortcuts" title="快捷键帮助 (Ctrl/Cmd+/)" aria-label="快捷键帮助">⌨️</button>
-          <button id="btnThemeToggle" class="toolbar-btn" data-i18n-title="tip_theme" title="切换深色/浅色主题" aria-label="切换深色/浅色主题">🌙</button>
+          <button id="btnLangToggle" class="toolbar-btn" data-i18n-title="tip_lang_toggle" title="切换语言 / Switch Language" aria-label="切换语言" style="font-weight:600;font-size:11.5px">EN</button>
+          <button id="btnThemeToggle" class="toolbar-btn icon-btn" data-i18n-title="tip_theme" title="切换深色/浅色主题" aria-label="切换深色/浅色主题"></button>
+          <button id="btnSettings" class="toolbar-btn icon-btn" data-i18n-title="tip_settings" title="设置 (Ctrl/Cmd+,)" aria-label="设置"><svg class="ui-icon" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.85 1 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></button>
+          <button id="btnShortcuts" class="toolbar-btn icon-btn" data-i18n-title="tip_shortcuts" title="快捷键帮助 (Ctrl/Cmd+/)" aria-label="快捷键帮助"><svg class="ui-icon" viewBox="0 0 24 24"><rect x="2" y="5" width="20" height="14" rx="2"/><line x1="6" y1="9" x2="6.01" y2="9"/><line x1="10" y1="9" x2="10.01" y2="9"/><line x1="14" y1="9" x2="14.01" y2="9"/><line x1="18" y1="9" x2="18.01" y2="9"/><line x1="8" y1="15" x2="16" y2="15"/></svg></button>
         </div>
       </div>
 
@@ -479,8 +552,8 @@
       </div>
 
       <div class="sidebar-footer">
-        <button id="btnOpenZipModal" class="btn-secondary btn-full"><span>📦</span><span data-i18n="btn_zip_backup">ZIP 压缩备份 / 恢复</span></button>
-        <button id="btnOpenWebdavModal" class="btn-primary btn-full"><span>☁️</span><span data-i18n="btn_webdav_sync">WebDAV 云备份同步</span></button>
+        <button id="btnOpenZipModal" class="btn-secondary btn-full"><svg class="ui-icon sm" viewBox="0 0 24 24"><path d="M21 8v13H3V8"/><path d="M1 3h22v5H1z"/><path d="M10 12h4"/></svg><span data-i18n="btn_zip_backup">ZIP 压缩备份 / 恢复</span></button>
+        <button id="btnOpenWebdavModal" class="btn-primary btn-full"><svg class="ui-icon sm" viewBox="0 0 24 24"><path d="M17.5 19H9a7 7 0 1 1 6.71-9h1.79a4.5 4.5 0 1 1 0 9Z"/></svg><span data-i18n="btn_webdav_sync">WebDAV 云备份同步</span></button>
       </div>
     </aside>
 
@@ -513,7 +586,13 @@
     <!-- Pane 3: Editor & Live Preview -->
     <main class="pane-editor">
       <div id="emptyEditorState" class="hidden empty-state">
-        <div style="font-size:36px;margin-bottom:10px">🌲</div>
+        <svg width="46" height="46" viewBox="0 0 64 64" aria-hidden="true" style="margin-bottom:12px;filter:drop-shadow(0 6px 14px rgba(15,118,110,0.22))">
+          <rect x="3" y="3" width="58" height="58" rx="15" fill="url(#knBrandGrad)"/>
+          <rect x="29" y="44" width="6" height="9" rx="2.5" fill="#e8fdf8"/>
+          <polygon points="32,29 14,47 50,47" fill="#76f2de"/>
+          <polygon points="32,20 17,38 47,38" fill="#cefcf2"/>
+          <polygon points="32,11 20,28 44,28" fill="#ffffff"/>
+        </svg>
         <h3 style="margin:0 0 6px;font-size:16px" data-i18n="empty_title">尚未选中笔记</h3>
         <p class="text-muted" style="margin:0 0 16px;font-size:12.5px" data-i18n="empty_desc">在左侧选择一篇笔记，或按快捷键快速创建。</p>
         <button id="btnEmptyNewNote" class="btn-primary btn-sm" data-i18n="empty_btn">＋ 创建新笔记</button>
@@ -531,11 +610,11 @@
               <button data-mode="split" class="view-mode-btn" data-i18n="mode_split">分栏</button>
               <button data-mode="preview" class="view-mode-btn" data-i18n="mode_preview">预览</button>
             </div>
-            <button id="btnToggleOutline" class="btn-secondary btn-sm" data-i18n="btn_outline" data-i18n-title="tip_outline" title="切换大纲目录 (Ctrl/Cmd+Shift+O)">📑 大纲</button>
-            <button id="btnDuplicateNote" class="btn-secondary btn-sm" data-i18n="btn_duplicate" data-i18n-title="tip_duplicate" title="复制当前笔记">📄 复制</button>
-            <button id="btnExportMd" class="btn-secondary btn-sm" data-i18n-title="tip_export_md" title="导出当前笔记为 Markdown">⬇ .md</button>
-            <button id="btnPrintNote" class="btn-secondary btn-sm" data-i18n-title="tip_print" title="打印或导出为 PDF" aria-label="打印或导出为 PDF">🖨️</button>
-            <button id="btnTrashNote" class="btn-secondary btn-sm" data-i18n-title="tip_trash" title="移至回收站" aria-label="移至回收站">🗑️</button>
+            <button id="btnToggleOutline" class="btn-secondary btn-sm icon-btn" data-i18n-title="tip_outline" title="切换大纲目录 (Ctrl/Cmd+Shift+O)"><svg class="ui-icon sm" viewBox="0 0 24 24"><line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/><line x1="3" y1="6" x2="3.01" y2="6"/><line x1="3" y1="12" x2="3.01" y2="12"/><line x1="3" y1="18" x2="3.01" y2="18"/></svg><span data-i18n="btn_outline">大纲</span></button>
+            <button id="btnDuplicateNote" class="btn-secondary btn-sm icon-btn" data-i18n-title="tip_duplicate" title="复制当前笔记"><svg class="ui-icon sm" viewBox="0 0 24 24"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg><span data-i18n="btn_duplicate">复制</span></button>
+            <button id="btnExportMd" class="btn-secondary btn-sm icon-btn" data-i18n-title="tip_export_md" title="导出当前笔记为 Markdown"><svg class="ui-icon sm" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg><span>.md</span></button>
+            <button id="btnPrintNote" class="btn-secondary btn-sm icon-btn" data-i18n-title="tip_print" title="打印或导出为 PDF" aria-label="打印或导出为 PDF"><svg class="ui-icon sm" viewBox="0 0 24 24"><polyline points="6 9 6 2 18 2 18 9"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/></svg></button>
+            <button id="btnTrashNote" class="btn-secondary btn-sm icon-btn" data-i18n-title="tip_trash" title="移至回收站" aria-label="移至回收站"><svg class="ui-icon sm" viewBox="0 0 24 24"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/><path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"/></svg></button>
             <button id="btnRestoreNote" class="hidden btn-primary btn-sm" data-i18n="btn_restore">恢复</button>
             <button id="btnPurgeNote" class="hidden btn-danger btn-sm" data-i18n="btn_purge">彻底删除</button>
           </div>
@@ -590,7 +669,7 @@
           <div id="previewPane" class="md-preview"></div>
           <aside id="outlinePane" class="outline-pane hidden" aria-label="文档大纲">
             <div class="outline-head">
-              <span data-i18n="outline_head">📑 文档大纲</span>
+              <span class="nav-label"><svg class="ui-icon sm" viewBox="0 0 24 24"><line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/><line x1="3" y1="6" x2="3.01" y2="6"/><line x1="3" y1="12" x2="3.01" y2="12"/><line x1="3" y1="18" x2="3.01" y2="18"/></svg><span data-i18n="outline_head">文档大纲</span></span>
               <button id="btnCloseOutline" class="toolbar-btn" aria-label="关闭大纲">✕</button>
             </div>
             <div id="outlineList" class="outline-list"></div>
@@ -658,7 +737,7 @@
   <div id="modalZip" class="modal-backdrop hidden" role="dialog" aria-modal="true">
     <div class="modal-card">
       <div class="modal-head">
-        <h3 data-i18n="modal_zip_title">📦 ZIP 压缩备份与恢复</h3>
+        <h3 class="nav-label"><svg class="ui-icon lg" viewBox="0 0 24 24"><path d="M21 8v13H3V8"/><path d="M1 3h22v5H1z"/><path d="M10 12h4"/></svg><span data-i18n="modal_zip_title">ZIP 压缩备份与恢复</span></h3>
         <button data-close-modal="modalZip" class="toolbar-btn" aria-label="关闭">✕</button>
       </div>
       <p class="text-muted" style="margin:0;font-size:12.5px;line-height:1.6" data-i18n="modal_zip_desc">
@@ -666,14 +745,14 @@
       </p>
       <div id="zipStatsBox" class="modal-box"></div>
       <div class="modal-grid-2">
-        <button id="btnExportZip" class="btn-primary" style="padding:10px"><span>⬇️</span><span data-i18n="btn_export_zip">立即导出 ZIP 备份</span></button>
+        <button id="btnExportZip" class="btn-primary" style="padding:10px"><svg class="ui-icon sm" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg><span data-i18n="btn_export_zip">立即导出 ZIP 备份</span></button>
         <label class="btn-secondary" style="padding:10px;cursor:pointer">
-          <span>⬆️</span><span data-i18n="btn_import_zip">从 ZIP 归档恢复</span>
+          <svg class="ui-icon sm" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg><span data-i18n="btn_import_zip">从 ZIP 归档恢复</span>
           <input id="inputImportZip" type="file" accept=".zip" class="hidden" />
         </label>
       </div>
       <label class="btn-secondary btn-full" style="cursor:pointer">
-        <span>📄</span><span data-i18n="btn_import_md">导入单个 / 多个 Markdown (.md) 文件</span>
+        <svg class="ui-icon sm" viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg><span data-i18n="btn_import_md">导入单个 / 多个 Markdown (.md) 文件</span>
         <input id="inputImportMd" type="file" accept=".md,.markdown,.txt" multiple class="hidden" />
       </label>
       <div id="zipLog" class="modal-box hidden"></div>
@@ -684,7 +763,7 @@
   <div id="modalWebdav" class="modal-backdrop hidden" role="dialog" aria-modal="true">
     <div class="modal-card">
       <div class="modal-head">
-        <h3 data-i18n="modal_wd_title">☁️ WebDAV 云端备份与同步</h3>
+        <h3 class="nav-label"><svg class="ui-icon lg" viewBox="0 0 24 24"><path d="M17.5 19H9a7 7 0 1 1 6.71-9h1.79a4.5 4.5 0 1 1 0 9Z"/></svg><span data-i18n="modal_wd_title">WebDAV 云端备份与同步</span></h3>
         <button data-close-modal="modalWebdav" class="toolbar-btn" aria-label="关闭">✕</button>
       </div>
       <div id="webdavModeNotice" class="modal-box text-muted"></div>
@@ -708,7 +787,7 @@
             <label class="field-label" for="wdPass" data-i18n="lbl_wd_pass">应用专用密码</label>
             <div class="input-with-btn">
               <input id="wdPass" type="password" placeholder="••••••••" class="input-field" />
-              <button id="btnToggleWdPass" type="button" class="input-eye-btn" data-i18n-title="tip_toggle_pass" title="显示/隐藏密码" aria-label="显示/隐藏密码">👁️</button>
+              <button id="btnToggleWdPass" type="button" class="input-eye-btn icon-btn" data-i18n-title="tip_toggle_pass" title="显示/隐藏密码" aria-label="显示/隐藏密码"><svg class="ui-icon sm" viewBox="0 0 24 24"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg></button>
             </div>
           </div>
         </div>
@@ -720,7 +799,7 @@
       <div class="modal-actions" style="justify-content:flex-start">
         <button id="btnWebdavSave" class="btn-secondary" data-i18n="btn_wd_save">保存配置</button>
         <button id="btnWebdavTest" class="btn-secondary" data-i18n="btn_wd_test">测试连接</button>
-        <button id="btnWebdavBackup" class="btn-primary" style="margin-left:auto" data-i18n="btn_wd_backup">☁️ 立即压缩并备份</button>
+        <button id="btnWebdavBackup" class="btn-primary" style="margin-left:auto"><svg class="ui-icon sm" viewBox="0 0 24 24"><path d="M17.5 19H9a7 7 0 1 1 6.71-9h1.79a4.5 4.5 0 1 1 0 9Z"/></svg><span data-i18n="btn_wd_backup">立即压缩并备份</span></button>
       </div>
       <div style="border-top:1px solid var(--border);padding-top:12px;display:flex;flex-direction:column;gap:8px">
         <div style="display:flex;align-items:center;justify-content:space-between">
@@ -736,7 +815,7 @@
   <div id="modalShortcuts" class="modal-backdrop hidden" role="dialog" aria-modal="true">
     <div class="modal-card" style="max-width:440px">
       <div class="modal-head">
-        <h3 data-i18n="modal_kbd_title">⌨️ 快捷键指南</h3>
+        <h3 class="nav-label"><svg class="ui-icon lg" viewBox="0 0 24 24"><rect x="2" y="5" width="20" height="14" rx="2"/><line x1="6" y1="9" x2="6.01" y2="9"/><line x1="10" y1="9" x2="10.01" y2="9"/><line x1="14" y1="9" x2="14.01" y2="9"/><line x1="18" y1="9" x2="18.01" y2="9"/><line x1="8" y1="15" x2="16" y2="15"/></svg><span data-i18n="modal_kbd_title">快捷键指南</span></h3>
         <button data-close-modal="modalShortcuts" class="toolbar-btn" aria-label="关闭">✕</button>
       </div>
       <div>
@@ -749,6 +828,7 @@
         <div class="kbd-row"><span data-i18n="kbd_outline">切换文档大纲面板</span><span class="kbd-key">Ctrl / Cmd + Shift + O</span></div>
         <div class="kbd-row"><span data-i18n="kbd_bi">加粗 / 斜体（编辑器内）</span><span class="kbd-key">Ctrl / Cmd + B / I</span></div>
         <div class="kbd-row"><span data-i18n="kbd_tab">多行缩进 / 反缩进</span><span class="kbd-key">Tab / Shift + Tab</span></div>
+        <div class="kbd-row"><span data-i18n="kbd_settings">打开应用设置</span><span class="kbd-key">Ctrl / Cmd + ,</span></div>
         <div class="kbd-row"><span data-i18n="kbd_help">打开快捷键帮助</span><span class="kbd-key">Ctrl / Cmd + /</span></div>
         <div class="kbd-row"><span data-i18n="kbd_esc">关闭当前弹窗</span><span class="kbd-key">Esc</span></div>
       </div>
@@ -761,11 +841,77 @@
   <!-- Drag & Drop Import Overlay -->
   <div id="dropOverlay" class="drop-overlay hidden" aria-hidden="true">
     <div class="drop-overlay-card">
-      <div style="font-size:32px;margin-bottom:8px">📥</div>
+      <div style="margin-bottom:10px;color:var(--accent)"><svg style="width:36px;height:36px" class="ui-icon" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg></div>
       <div style="font-weight:700;font-size:15px" data-i18n="drop_title">释放即可导入文件</div>
       <div class="text-muted" style="font-size:12px;margin-top:4px" data-i18n="drop_desc">支持 .md / .markdown / .txt 笔记与 .zip 备份归档</div>
     </div>
   </div>
+
+  <!-- Modal: App Settings -->
+  <div id="modalSettings" class="modal-backdrop hidden" role="dialog" aria-modal="true">
+    <div class="modal-card" style="max-width:480px">
+      <div class="modal-head">
+        <h3 style="display:flex;align-items:center;gap:8px"><svg class="ui-icon lg" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.85 1 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg><span data-i18n="modal_settings_title">应用设置</span></h3>
+        <button data-close-modal="modalSettings" class="toolbar-btn" aria-label="关闭">✕</button>
+      </div>
+      <div>
+        <div class="settings-row">
+          <div class="settings-row-info">
+            <div class="settings-row-title" data-i18n="set_theme">外观主题</div>
+            <div class="settings-row-desc" data-i18n="set_theme_desc">切换浅色或深色界面</div>
+          </div>
+          <div class="segmented" id="setThemeGroup">
+            <button type="button" data-set-theme="light" class="view-mode-btn" data-i18n="theme_light">浅色</button>
+            <button type="button" data-set-theme="dark" class="view-mode-btn" data-i18n="theme_dark">深色</button>
+          </div>
+        </div>
+        <div class="settings-row">
+          <div class="settings-row-info">
+            <div class="settings-row-title" data-i18n="set_lang">界面语言</div>
+            <div class="settings-row-desc" data-i18n="set_lang_desc">即时切换中英文界面</div>
+          </div>
+          <div class="segmented" id="setLangGroup">
+            <button type="button" data-set-lang="zh" class="view-mode-btn">中文</button>
+            <button type="button" data-set-lang="en" class="view-mode-btn">English</button>
+          </div>
+        </div>
+        <div class="settings-row">
+          <div class="settings-row-info">
+            <div class="settings-row-title" data-i18n="set_fontsize">编辑器字号</div>
+            <div class="settings-row-desc" data-i18n="set_fontsize_desc">同时应用于编辑区与预览排版</div>
+          </div>
+          <div class="segmented" id="setFontSizeGroup">
+            <button type="button" data-set-fontsize="13" class="view-mode-btn">13</button>
+            <button type="button" data-set-fontsize="14.5" class="view-mode-btn">14.5</button>
+            <button type="button" data-set-fontsize="16" class="view-mode-btn">16</button>
+            <button type="button" data-set-fontsize="18" class="view-mode-btn">18</button>
+          </div>
+        </div>
+        <div class="settings-row">
+          <div class="settings-row-info">
+            <div class="settings-row-title" data-i18n="set_lineheight">排版行距</div>
+            <div class="settings-row-desc" data-i18n="set_lineheight_desc">调整长文阅读与写作舒适度</div>
+          </div>
+          <div class="segmented" id="setLineHeightGroup">
+            <button type="button" data-set-lineheight="1.55" class="view-mode-btn" data-i18n="lh_compact">紧凑</button>
+            <button type="button" data-set-lineheight="1.75" class="view-mode-btn" data-i18n="lh_normal">标准</button>
+            <button type="button" data-set-lineheight="1.95" class="view-mode-btn" data-i18n="lh_relaxed">宽松</button>
+          </div>
+        </div>
+      </div>
+      <div id="settingsAboutBox" class="modal-box text-muted"></div>
+      <div class="modal-actions" style="justify-content:space-between">
+        <div style="display:flex;gap:6px;flex-wrap:wrap">
+          <button id="btnSettingsZip" type="button" class="btn-secondary btn-sm" data-i18n="btn_zip_backup">ZIP 压缩备份 / 恢复</button>
+          <button id="btnSettingsWebdav" type="button" class="btn-secondary btn-sm" data-i18n="btn_webdav_sync">WebDAV 云备份同步</button>
+        </div>
+        <button data-close-modal="modalSettings" type="button" class="btn-primary btn-sm" data-i18n="btn_got_it">知道了</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Custom Right-Click Context Menu -->
+  <div id="contextMenu" class="context-menu hidden" role="menu"></div>
 
   <div id="toastBox" class="toast-box"></div>
 
@@ -785,16 +931,17 @@
       const I18N = {
         zh: {
           app_title: 'KeloNote · 柯洛笔记 — 原生高性能跨平台 Markdown 笔记',
-          mob_notebooks: '☰ 笔记本',
-          mob_list: '📄 列表',
+          mob_notebooks: '笔记本',
+          mob_list: '列表',
           tip_toggle_sidebar: '切换笔记本栏',
           tip_toggle_list: '切换笔记列表',
           tip_lang_toggle: '切换为英文 (Switch to English)',
           tip_shortcuts: '快捷键帮助 (Ctrl/Cmd+/)',
+          tip_settings: '应用设置 (Ctrl/Cmd+,)',
           tip_theme: '切换深色/浅色主题',
-          badge_portable: '🌿 绿色便携模式',
-          badge_native: '⚡ 原生系统目录',
-          badge_preview: '🌐 离线预览模式',
+          badge_portable: '绿色便携模式',
+          badge_native: '原生系统目录',
+          badge_preview: '离线预览模式',
           badge_data_dir_prefix: '数据目录: ',
           sec_notebooks: '笔记本',
           btn_new_nb: '＋ 新建',
@@ -802,10 +949,10 @@
           no_tags: '暂无标签',
           btn_zip_backup: 'ZIP 压缩备份 / 恢复',
           btn_webdav_sync: 'WebDAV 云备份同步',
-          nav_all: '📚 全部笔记',
-          nav_todo: '☑️ 待办事项',
-          nav_pinned: '⭐ 星标置顶',
-          nav_trash: '🗑️ 回收站',
+          nav_all: '全部笔记',
+          nav_todo: '待办事项',
+          nav_pinned: '星标置顶',
+          nav_trash: '回收站',
           head_all: '全部笔记',
           head_todo: '待办事项',
           head_pinned: '星标置顶',
@@ -841,9 +988,9 @@
           mode_edit: '编辑',
           mode_split: '分栏',
           mode_preview: '预览',
-          btn_outline: '📑 大纲',
+          btn_outline: '大纲',
           tip_outline: '切换大纲目录 (Ctrl/Cmd+Shift+O)',
-          btn_duplicate: '📄 复制',
+          btn_duplicate: '复制',
           tip_duplicate: '复制当前笔记',
           tip_export_md: '导出当前笔记为 Markdown',
           tip_print: '打印或导出为 PDF',
@@ -882,7 +1029,7 @@
           tip_find_close: '关闭查找 (Esc)',
           toast_replaced_all: '已替换 {n} 处匹配',
           ph_note_body: '开始使用 Markdown 写作...',
-          outline_head: '📑 文档大纲',
+          outline_head: '文档大纲',
           outline_empty: '当前笔记暂无标题（使用 # 创建标题）',
           preview_empty: '（暂无内容，开始输入 Markdown 吧）',
           code_copy: '复制',
@@ -903,7 +1050,7 @@
           btn_cancel: '取消',
           btn_confirm: '确认',
           btn_save_nb: '保存笔记本',
-          modal_zip_title: '📦 ZIP 压缩备份与恢复',
+          modal_zip_title: 'ZIP 压缩备份与恢复',
           modal_zip_desc: '将全部笔记本、标签与 Markdown 笔记（含 YAML Frontmatter 与 manifest.json）打包为标准 Deflate 压缩 .zip 归档，支持跨平台无损迁移。',
           btn_export_zip: '立即导出 ZIP 备份',
           btn_import_zip: '从 ZIP 归档恢复',
@@ -913,7 +1060,7 @@
           zip_stat_size: '💾 原始数据体积：<strong>{size}</strong>（导出启用 Deflate 压缩）',
           zip_stat_dir_portable: '📂 绿色数据目录：',
           zip_stat_dir_system: '📂 系统数据目录：',
-          modal_wd_title: '☁️ WebDAV 云端备份与同步',
+          modal_wd_title: 'WebDAV 云端备份与同步',
           wd_notice_native: '✅ <strong>原生 Tauri Rust 引擎已就绪</strong>：通过异步连接池执行标准 WebDAV (<code>PROPFIND/MKCOL/PUT/GET</code>)。',
           wd_notice_preview: 'ℹ️ <strong>浏览器离线预览模式</strong>：预览环境无法直连你的私有 WebDAV 服务器，此处可体验配置与本地快照恢复；编译原生客户端后直连真实 WebDAV。',
           wd_presets: '快捷预设:',
@@ -925,12 +1072,12 @@
           lbl_wd_dir: '远程备份目录',
           btn_wd_save: '保存配置',
           btn_wd_test: '测试连接',
-          btn_wd_backup: '☁️ 立即压缩并备份',
+          btn_wd_backup: '立即压缩并备份',
           wd_snap_title: '远程备份快照列表',
           btn_wd_refresh: '↻ 刷新',
           wd_snap_empty: '暂无远程快照，点击「立即压缩并备份」或「刷新」加载列表。',
           wd_snap_notes: ' · {n} 篇笔记',
-          modal_kbd_title: '⌨️ 快捷键指南',
+          modal_kbd_title: '快捷键指南',
           kbd_new: '新建笔记',
           kbd_search: '聚焦全文检索',
           kbd_find: '当前笔记内查找',
@@ -940,7 +1087,33 @@
           kbd_outline: '切换文档大纲面板',
           kbd_bi: '加粗 / 斜体（编辑器内）',
           kbd_tab: '多行缩进 / 反缩进',
+          kbd_settings: '打开应用设置',
           kbd_help: '打开快捷键帮助',
+          modal_settings_title: '应用设置',
+          set_theme: '外观主题',
+          set_theme_desc: '切换浅色或深色界面',
+          theme_light: '浅色',
+          theme_dark: '深色',
+          set_lang: '界面语言',
+          set_lang_desc: '即时切换中英文界面',
+          set_fontsize: '编辑器字号',
+          set_fontsize_desc: '同时应用于编辑区与预览排版',
+          set_lineheight: '排版行距',
+          set_lineheight_desc: '调整长文阅读与写作舒适度',
+          lh_compact: '紧凑',
+          lh_normal: '标准',
+          lh_relaxed: '宽松',
+          ctx_new_note_here: '在此新建笔记',
+          ctx_new_sub_nb: '新建子笔记本',
+          ctx_pin: '星标置顶',
+          ctx_unpin: '取消置顶',
+          ctx_export_md: '导出为 Markdown (.md)',
+          ctx_move_trash: '移至回收站',
+          ctx_copy: '复制',
+          ctx_cut: '剪切',
+          ctx_paste: '粘贴',
+          ctx_select_all: '全选',
+          ctx_find_replace: '查找与替换',
           kbd_esc: '关闭当前弹窗',
           btn_got_it: '知道了',
           drop_title: '释放即可导入文件',
@@ -1036,16 +1209,17 @@
         },
         en: {
           app_title: 'KeloNote — Fast Native Cross-Platform Markdown Notes',
-          mob_notebooks: '☰ Notebooks',
-          mob_list: '📄 Notes',
+          mob_notebooks: 'Notebooks',
+          mob_list: 'Notes',
           tip_toggle_sidebar: 'Toggle notebooks sidebar',
           tip_toggle_list: 'Toggle notes list',
           tip_lang_toggle: '切换为中文 (Switch to Chinese)',
           tip_shortcuts: 'Keyboard Shortcuts (Ctrl/Cmd+/)',
+          tip_settings: 'Settings (Ctrl/Cmd+,)',
           tip_theme: 'Toggle Light / Dark theme',
-          badge_portable: '🌿 Portable Mode',
-          badge_native: '⚡ Native App Data',
-          badge_preview: '🌐 Offline Preview',
+          badge_portable: 'Portable Mode',
+          badge_native: 'Native App Data',
+          badge_preview: 'Offline Preview',
           badge_data_dir_prefix: 'Data directory: ',
           sec_notebooks: 'Notebooks',
           btn_new_nb: '+ New',
@@ -1053,10 +1227,10 @@
           no_tags: 'No tags yet',
           btn_zip_backup: 'ZIP Backup / Restore',
           btn_webdav_sync: 'WebDAV Cloud Sync',
-          nav_all: '📚 All Notes',
-          nav_todo: '☑️ To-Dos',
-          nav_pinned: '⭐ Pinned',
-          nav_trash: '🗑️ Trash',
+          nav_all: 'All Notes',
+          nav_todo: 'To-Dos',
+          nav_pinned: 'Pinned',
+          nav_trash: 'Trash',
           head_all: 'All Notes',
           head_todo: 'To-Dos',
           head_pinned: 'Pinned',
@@ -1092,9 +1266,9 @@
           mode_edit: 'Edit',
           mode_split: 'Split',
           mode_preview: 'Preview',
-          btn_outline: '📑 Outline',
+          btn_outline: 'Outline',
           tip_outline: 'Toggle document outline (Ctrl/Cmd+Shift+O)',
-          btn_duplicate: '📄 Copy',
+          btn_duplicate: 'Copy',
           tip_duplicate: 'Duplicate note',
           tip_export_md: 'Export note as Markdown',
           tip_print: 'Print or Export PDF',
@@ -1133,7 +1307,7 @@
           tip_find_close: 'Close find (Esc)',
           toast_replaced_all: 'Replaced {n} occurrence(s)',
           ph_note_body: 'Start writing in Markdown...',
-          outline_head: '📑 Outline',
+          outline_head: 'Outline',
           outline_empty: 'No headings yet (use # to create headings)',
           preview_empty: '(No content yet — start typing Markdown)',
           code_copy: 'Copy',
@@ -1154,7 +1328,7 @@
           btn_cancel: 'Cancel',
           btn_confirm: 'Confirm',
           btn_save_nb: 'Save Notebook',
-          modal_zip_title: '📦 ZIP Backup & Restore',
+          modal_zip_title: 'ZIP Backup & Restore',
           modal_zip_desc: 'Packages all notebooks, tags, and Markdown notes (with YAML Frontmatter & manifest.json) into a standard Deflate .zip archive for lossless migration.',
           btn_export_zip: 'Export ZIP Backup',
           btn_import_zip: 'Restore from ZIP',
@@ -1164,7 +1338,7 @@
           zip_stat_size: '💾 Workspace size: <strong>{size}</strong> (Deflate compressed on export)',
           zip_stat_dir_portable: '📂 Portable data dir: ',
           zip_stat_dir_system: '📂 System data dir: ',
-          modal_wd_title: '☁️ WebDAV Cloud Backup & Sync',
+          modal_wd_title: 'WebDAV Cloud Backup & Sync',
           wd_notice_native: '✅ <strong>Native Tauri Rust Engine Ready</strong>: Standard WebDAV (<code>PROPFIND/MKCOL/PUT/GET</code>) via async pool.',
           wd_notice_preview: 'ℹ️ <strong>Browser Preview Mode</strong>: Direct WebDAV connections require the native client; you can test settings & local snapshots here.',
           wd_presets: 'Presets:',
@@ -1176,12 +1350,12 @@
           lbl_wd_dir: 'Remote Backup Folder',
           btn_wd_save: 'Save Config',
           btn_wd_test: 'Test Connection',
-          btn_wd_backup: '☁️ Compress & Backup Now',
+          btn_wd_backup: 'Compress & Backup Now',
           wd_snap_title: 'Remote Backup Snapshots',
           btn_wd_refresh: '↻ Refresh',
           wd_snap_empty: 'No remote snapshots yet. Click "Compress & Backup Now" or "Refresh".',
           wd_snap_notes: ' · {n} notes',
-          modal_kbd_title: '⌨️ Keyboard Shortcuts',
+          modal_kbd_title: 'Keyboard Shortcuts',
           kbd_new: 'New note',
           kbd_search: 'Focus global search',
           kbd_find: 'Find in current note',
@@ -1191,7 +1365,33 @@
           kbd_outline: 'Toggle outline panel',
           kbd_bi: 'Bold / Italic (in editor)',
           kbd_tab: 'Indent / Outdent lines',
+          kbd_settings: 'Open settings',
           kbd_help: 'Show shortcuts help',
+          modal_settings_title: 'Settings',
+          set_theme: 'Appearance',
+          set_theme_desc: 'Switch between Light and Dark themes',
+          theme_light: 'Light',
+          theme_dark: 'Dark',
+          set_lang: 'Language',
+          set_lang_desc: 'Switch interface language instantly',
+          set_fontsize: 'Editor Font Size',
+          set_fontsize_desc: 'Applies to both editor and preview',
+          set_lineheight: 'Line Height',
+          set_lineheight_desc: 'Adjust reading and writing comfort',
+          lh_compact: 'Compact',
+          lh_normal: 'Normal',
+          lh_relaxed: 'Relaxed',
+          ctx_new_note_here: 'New Note Here',
+          ctx_new_sub_nb: 'New Sub-Notebook',
+          ctx_pin: 'Pin Note',
+          ctx_unpin: 'Unpin Note',
+          ctx_export_md: 'Export as Markdown (.md)',
+          ctx_move_trash: 'Move to Trash',
+          ctx_copy: 'Copy',
+          ctx_cut: 'Cut',
+          ctx_paste: 'Paste',
+          ctx_select_all: 'Select All',
+          ctx_find_replace: 'Find & Replace',
           kbd_esc: 'Close active modal or find bar',
           btn_got_it: 'Got it',
           drop_title: 'Drop files to import',
@@ -1288,6 +1488,35 @@
       };
       const MAX_MANIFEST_BYTES = 64 * 1024 * 1024;
       const NB_ICONS = ['📁', '📂', '📘', '🗂️', '⚙️', '💡', '📝', '🔖', '🚀', '🧪'];
+      const SVG_ICONS = {
+        layers: '<polygon points="12 2 2 7 12 12 22 7 12 2"/><polyline points="2 17 12 22 22 17"/><polyline points="2 12 12 17 22 12"/>',
+        checkSquare: '<polyline points="9 11 12 14 22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/>',
+        star: '<polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/>',
+        trash: '<polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/><path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"/>',
+        folder: '<path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/>',
+        moon: '<path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/>',
+        sun: '<circle cx="12" cy="12" r="5"/><line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/><line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/>',
+        plus: '<line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/>',
+        folderPlus: '<path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/><line x1="12" y1="11" x2="12" y2="17"/><line x1="9" y1="14" x2="15" y2="14"/>',
+        edit: '<path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/>',
+        copy: '<rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/>',
+        scissors: '<circle cx="6" cy="6" r="3"/><circle cx="6" cy="18" r="3"/><line x1="20" y1="4" x2="8.12" y2="15.88"/><line x1="14.47" y1="14.48" x2="20" y2="20"/><line x1="8.12" y1="8.12" x2="12" y2="12"/>',
+        download: '<path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/>',
+        rotateCcw: '<polyline points="1 4 1 10 7 10"/><path d="M3.51 15a9 9 0 1 0 2.13-9.36L1 10"/>',
+        search: '<circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/>',
+        code: '<polyline points="16 18 22 12 16 6"/><polyline points="8 6 2 12 8 18"/>',
+        bold: '<path d="M6 4h8a4 4 0 0 1 4 4 4 4 0 0 1-4 4H6z"/><path d="M6 12h9a4 4 0 0 1 4 4 4 4 0 0 1-4 4H6z"/>',
+        italic: '<line x1="19" y1="4" x2="10" y2="4"/><line x1="14" y1="20" x2="5" y2="20"/><line x1="15" y1="4" x2="9" y2="20"/>',
+        checkAll: '<rect x="3" y="3" width="18" height="18" rx="2"/><path d="M9 12l2 2 4-4"/>',
+        clipboard: '<path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/><rect x="8" y="2" width="8" height="4" rx="1"/>',
+        eye: '<path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/>',
+        eyeOff: '<path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94"/><path d="M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19"/><line x1="1" y1="1" x2="23" y2="23"/>',
+        chevronDown: '<polyline points="6 9 12 15 18 9"/>'
+      };
+      function svgIcon(name, cls = '') {
+        const body = SVG_ICONS[name] || '';
+        return `<svg class="ui-icon${cls ? ' ' + cls : ''}" viewBox="0 0 24 24" aria-hidden="true">${body}</svg>`;
+      }
       const IS_TAURI = Boolean(window.__TAURI_INTERNALS__ || window.__TAURI__);
 
       function tauriInvoke(cmd, args) {
@@ -1502,6 +1731,8 @@
         lang: 'zh',
         viewMode: 'split',
         showOutline: false,
+        editorFontSize: 14.5,
+        editorLineHeight: 1.75,
         collapsedNotebooks: new Set(),
         editingNotebookId: null,
         selectedNbIcon: '📁',
@@ -1605,6 +1836,8 @@
             viewMode: state.viewMode,
             sortBy: state.sortBy,
             showOutline: state.showOutline,
+            editorFontSize: state.editorFontSize,
+            editorLineHeight: state.editorLineHeight,
             collapsedNotebooks: Array.from(state.collapsedNotebooks)
           },
           webdavConfig: state.webdavConfig
@@ -1630,12 +1863,20 @@
         settingsTimer = setTimeout(flushPortableSettingsNow, 180);
       }
 
+      function applyTypographyPrefs() {
+        document.documentElement.style.setProperty('--editor-font-size', state.editorFontSize + 'px');
+        document.documentElement.style.setProperty('--editor-line-height', String(state.editorLineHeight));
+      }
+
       function saveUiPrefs() {
+        applyTypographyPrefs();
         try {
           localStorage.setItem(PREFS_KEY, JSON.stringify({
             viewMode: state.viewMode,
             sortBy: state.sortBy,
             showOutline: state.showOutline,
+            editorFontSize: state.editorFontSize,
+            editorLineHeight: state.editorLineHeight,
             collapsedNotebooks: Array.from(state.collapsedNotebooks)
           }));
         } catch (_) {}
@@ -1775,6 +2016,8 @@
             $('sortSelect').value = prefs.sortBy;
           }
           if (typeof prefs.showOutline === 'boolean') state.showOutline = prefs.showOutline;
+          if ([13, 14.5, 16, 18].includes(Number(prefs.editorFontSize))) state.editorFontSize = Number(prefs.editorFontSize);
+          if ([1.55, 1.75, 1.95].includes(Number(prefs.editorLineHeight))) state.editorLineHeight = Number(prefs.editorLineHeight);
           if (Array.isArray(prefs.collapsedNotebooks)) state.collapsedNotebooks = new Set(prefs.collapsedNotebooks);
         } catch (_) {}
 
@@ -1801,6 +2044,8 @@
                   $('sortSelect').value = parsed.prefs.sortBy;
                 }
                 if (typeof parsed.prefs.showOutline === 'boolean') state.showOutline = parsed.prefs.showOutline;
+                if ([13, 14.5, 16, 18].includes(Number(parsed.prefs.editorFontSize))) state.editorFontSize = Number(parsed.prefs.editorFontSize);
+                if ([1.55, 1.75, 1.95].includes(Number(parsed.prefs.editorLineHeight))) state.editorLineHeight = Number(parsed.prefs.editorLineHeight);
                 if (Array.isArray(parsed.prefs.collapsedNotebooks)) state.collapsedNotebooks = new Set(parsed.prefs.collapsedNotebooks);
               }
               if (parsed.webdavConfig && typeof parsed.webdavConfig === 'object') {
@@ -1813,7 +2058,8 @@
             try { localStorage.removeItem(WEBDAV_KEY); } catch (_) {}
           } catch (_) {}
         }
-        $('btnThemeToggle').textContent = document.documentElement.classList.contains('dark') ? '☀️' : '🌙';
+        applyTypographyPrefs();
+        $('btnThemeToggle').innerHTML = document.documentElement.classList.contains('dark') ? svgIcon('sun') : svgIcon('moon');
 
         let loaded = false;
         if (IS_TAURI) {
@@ -2519,14 +2765,14 @@
         }
 
         const quickItems = [
-          { type: 'all', label: t('nav_all'), count: activeCount },
-          { type: 'todo', label: t('nav_todo'), count: todoOpen },
-          { type: 'pinned', label: t('nav_pinned'), count: pinnedCount },
-          { type: 'trash', label: t('nav_trash'), count: trashCount }
+          { type: 'all', icon: 'layers', label: t('nav_all'), count: activeCount },
+          { type: 'todo', icon: 'checkSquare', label: t('nav_todo'), count: todoOpen },
+          { type: 'pinned', icon: 'star', label: t('nav_pinned'), count: pinnedCount },
+          { type: 'trash', icon: 'trash', label: t('nav_trash'), count: trashCount }
         ];
         $('quickNavList').innerHTML = quickItems.map(it => `
           <div class="nav-item ${state.filterType === it.type ? 'active' : ''}" data-filter-type="${it.type}">
-            <span>${it.label}</span>
+            <span class="nav-label">${svgIcon(it.icon, 'sm')}<span>${escapeHtml(it.label)}</span></span>
             <span class="badge-count">${it.count}</span>
           </div>
         `).join('');
@@ -2554,7 +2800,7 @@
             <div class="nav-item ${isActive ? 'active' : ''}" style="padding-left:${pad}px" data-nb-id="${escId}">
               <div class="nb-label-wrap">
                 ${hasKids ? `<button type="button" class="nb-caret" data-toggle-nb="${escId}" title="${escapeHtml(isCollapsed ? t('tip_expand_nb') : t('tip_collapse_nb'))}" aria-label="${escapeHtml(isCollapsed ? t('tip_expand_nb') : t('tip_collapse_nb'))}">${isCollapsed ? '▸' : '▾'}</button>` : ''}
-                <span class="truncate">${escapeHtml(nb.icon || '📁')} ${escapeHtml(nb.title)}</span>
+                <span class="nav-label truncate">${(!nb.icon || nb.icon === '📁') ? svgIcon('folder', 'sm') : `<span>${escapeHtml(nb.icon)}</span>`}<span class="truncate">${escapeHtml(nb.title)}</span></span>
               </div>
               <div class="nb-actions">
                 <button data-rename-nb="${escId}" class="nb-icon-btn" title="${escapeHtml(t('tip_edit_nb'))}" aria-label="${escapeHtml(t('tip_edit_nb'))}">✎</button>
@@ -3087,6 +3333,7 @@
         $('wdPass').value = state.webdavConfig.password || '';
         $('wdDir').value = state.webdavConfig.remote_dir || '/KeloNoteBackups';
         $('wdPass').type = 'password';
+        $('btnToggleWdPass').innerHTML = svgIcon('eye', 'sm');
         $('webdavModeNotice').innerHTML = IS_TAURI ? t('wd_notice_native') : t('wd_notice_preview');
         renderWebdavList();
         openModal('modalWebdav');
@@ -3128,14 +3375,75 @@
           showToast(t('toast_lang_switched'), 'success');
         });
 
-        // Theme toggle
-        const syncThemeIcon = () => { $('btnThemeToggle').textContent = document.documentElement.classList.contains('dark') ? '☀️' : '🌙'; };
-        $('btnThemeToggle').addEventListener('click', () => {
-          const isDark = document.documentElement.classList.toggle('dark');
+        // Theme toggle & Settings modal sync
+        const syncThemeIcon = () => {
+          const isDark = document.documentElement.classList.contains('dark');
+          $('btnThemeToggle').innerHTML = isDark ? svgIcon('sun') : svgIcon('moon');
+        };
+        const syncSettingsModalState = () => {
+          const isDark = document.documentElement.classList.contains('dark');
+          document.querySelectorAll('[data-set-theme]').forEach(b => b.classList.toggle('active', b.dataset.setTheme === (isDark ? 'dark' : 'light')));
+          document.querySelectorAll('[data-set-lang]').forEach(b => b.classList.toggle('active', b.dataset.setLang === state.lang));
+          document.querySelectorAll('[data-set-fontsize]').forEach(b => b.classList.toggle('active', Number(b.dataset.setFontsize) === Number(state.editorFontSize)));
+          document.querySelectorAll('[data-set-lineheight]').forEach(b => b.classList.toggle('active', Number(b.dataset.setLineheight) === Number(state.editorLineHeight)));
+          const about = $('settingsAboutBox');
+          if (about) {
+            const modeLabel = IS_TAURI && state.portableInfo && state.portableInfo.data_dir
+              ? (state.portableInfo.is_portable ? t('badge_portable') : t('badge_native'))
+              : (IS_TAURI ? t('badge_native') : t('badge_preview'));
+            const dirInfo = state.portableInfo && state.portableInfo.data_dir
+              ? `<div class="truncate" title="${escapeHtml(state.portableInfo.data_dir)}">${escapeHtml(t('badge_data_dir_prefix'))}<code>${escapeHtml(state.portableInfo.data_dir)}</code></div>`
+              : '';
+            about.innerHTML = `<div><strong>KeloNote v${escapeHtml(APP_VERSION)}</strong> · ${escapeHtml(modeLabel)} · ${escapeHtml(t('stat_storage', { size: fmtBytes(cachedWorkspaceBytes) }))}</div>${dirInfo}`;
+          }
+        };
+        const setThemeMode = (mode) => {
+          const isDark = mode === 'dark';
+          document.documentElement.classList.toggle('dark', isDark);
           try { localStorage.setItem(THEME_KEY, isDark ? 'dark' : 'light'); } catch (_) {}
           persistPortableSettings();
           syncThemeIcon();
+          syncSettingsModalState();
+        };
+        const openSettingsModal = () => {
+          syncSettingsModalState();
+          openModal('modalSettings');
+        };
+        $('btnThemeToggle').addEventListener('click', () => {
+          setThemeMode(document.documentElement.classList.contains('dark') ? 'light' : 'dark');
         });
+        $('btnSettings').addEventListener('click', openSettingsModal);
+        $('btnMobileSettings').addEventListener('click', openSettingsModal);
+        $('setThemeGroup').addEventListener('click', e => {
+          const b = e.target.closest('[data-set-theme]');
+          if (b) setThemeMode(b.dataset.setTheme);
+        });
+        $('setLangGroup').addEventListener('click', e => {
+          const b = e.target.closest('[data-set-lang]');
+          if (!b || b.dataset.setLang === state.lang) return;
+          state.lang = b.dataset.setLang;
+          try { localStorage.setItem(LANG_KEY, state.lang); } catch (_) {}
+          persistPortableSettings();
+          applyI18n();
+          syncSettingsModalState();
+          showToast(t('toast_lang_switched'), 'success');
+        });
+        $('setFontSizeGroup').addEventListener('click', e => {
+          const b = e.target.closest('[data-set-fontsize]');
+          if (!b) return;
+          state.editorFontSize = Number(b.dataset.setFontsize);
+          saveUiPrefs();
+          syncSettingsModalState();
+        });
+        $('setLineHeightGroup').addEventListener('click', e => {
+          const b = e.target.closest('[data-set-lineheight]');
+          if (!b) return;
+          state.editorLineHeight = Number(b.dataset.setLineheight);
+          saveUiPrefs();
+          syncSettingsModalState();
+        });
+        $('btnSettingsZip').addEventListener('click', () => { closeModal('modalSettings'); openZipModal(); });
+        $('btnSettingsWebdav').addEventListener('click', () => { closeModal('modalSettings'); renderWebdavModal(); });
         syncThemeIcon();
 
         // Mobile drawers
@@ -3985,7 +4293,9 @@
         $('btnOpenWebdavModal').addEventListener('click', renderWebdavModal);
         $('btnToggleWdPass').addEventListener('click', () => {
           const input = $('wdPass');
-          input.type = input.type === 'password' ? 'text' : 'password';
+          const showing = input.type === 'password';
+          input.type = showing ? 'text' : 'password';
+          $('btnToggleWdPass').innerHTML = svgIcon(showing ? 'eyeOff' : 'eye', 'sm');
         });
         document.querySelectorAll('[data-preset]').forEach(btn => {
           btn.addEventListener('click', () => {
@@ -4305,11 +4615,203 @@
         $('btnFindPrev').addEventListener('click', () => jumpToFindMatch(-1, false));
         $('btnCloseFind').addEventListener('click', () => closeFindBar(true));
 
+        // Custom Right-Click Context Menu (Note Cards, Notebooks, Editor)
+        const ctxMenu = $('contextMenu');
+        let ctxActions = [];
+        const closeContextMenu = () => {
+          if (!ctxMenu.classList.contains('hidden')) {
+            ctxMenu.classList.add('hidden');
+            ctxMenu.innerHTML = '';
+            ctxActions = [];
+          }
+        };
+        const showContextMenu = (x, y, items) => {
+          ctxActions = [];
+          const parts = [];
+          for (const item of items) {
+            if (item.sep) {
+              parts.push('<div class="ctx-sep" role="separator"></div>');
+              continue;
+            }
+            const idx = ctxActions.length;
+            ctxActions.push(item.onClick);
+            const cls = item.danger ? 'ctx-item danger' : 'ctx-item';
+            parts.push(`<button type="button" class="${cls}" role="menuitem" data-ctx-idx="${idx}" ${item.disabled ? 'disabled' : ''}>${item.icon ? svgIcon(item.icon, 'sm') : ''}<span>${escapeHtml(item.label)}</span></button>`);
+          }
+          ctxMenu.innerHTML = parts.join('');
+          ctxMenu.classList.remove('hidden');
+          const rect = ctxMenu.getBoundingClientRect();
+          const left = Math.max(8, Math.min(x, window.innerWidth - rect.width - 8));
+          const top = Math.max(8, Math.min(y, window.innerHeight - rect.height - 8));
+          ctxMenu.style.left = left + 'px';
+          ctxMenu.style.top = top + 'px';
+          const firstItem = ctxMenu.querySelector('.ctx-item:not(:disabled)');
+          if (firstItem) firstItem.focus();
+        };
+        ctxMenu.addEventListener('click', e => {
+          const btn = e.target.closest('[data-ctx-idx]');
+          if (!btn || btn.disabled) return;
+          const fn = ctxActions[Number(btn.dataset.ctxIdx)];
+          closeContextMenu();
+          if (typeof fn === 'function') fn();
+        });
+        ctxMenu.addEventListener('keydown', e => {
+          if (e.key !== 'ArrowDown' && e.key !== 'ArrowUp') return;
+          const items = Array.from(ctxMenu.querySelectorAll('.ctx-item:not(:disabled)'));
+          if (!items.length) return;
+          e.preventDefault();
+          const idx = items.indexOf(document.activeElement);
+          const next = e.key === 'ArrowDown'
+            ? (idx + 1) % items.length
+            : (idx <= 0 ? items.length - 1 : idx - 1);
+          items[next].focus();
+        });
+        ctxMenu.addEventListener('contextmenu', e => e.preventDefault());
+        document.addEventListener('click', e => { if (!ctxMenu.contains(e.target)) closeContextMenu(); });
+        window.addEventListener('resize', closeContextMenu);
+        window.addEventListener('blur', closeContextMenu);
+        noteListEl.addEventListener('scroll', closeContextMenu, { passive: true });
+        const sidebarScrollEl = document.querySelector('.sidebar-scroll');
+        if (sidebarScrollEl) sidebarScrollEl.addEventListener('scroll', closeContextMenu, { passive: true });
+
+        // Helper: open notebook modal pre-filled with a parent notebook
+        const openSubNotebookModal = (parentId) => {
+          openNotebookModal(null);
+          $('newNbParent').value = parentId || '';
+        };
+
+        // Right-click on Note Cards
+        noteListEl.addEventListener('contextmenu', e => {
+          const card = e.target.closest('[data-note-id]');
+          if (!card) return;
+          e.preventDefault();
+          const noteId = card.dataset.noteId;
+          const note = noteById.get(noteId);
+          if (!note) return;
+          if (state.selectedNoteId !== noteId) {
+            flushPersistNow();
+            selectNoteInPlace(noteId);
+            renderEditor();
+          }
+          if (note.is_trashed) {
+            showContextMenu(e.clientX, e.clientY, [
+              { icon: 'rotateCcw', label: t('btn_restore'), onClick: () => $('btnRestoreNote').click() },
+              { sep: true },
+              { icon: 'trash', label: t('btn_purge'), danger: true, onClick: () => $('btnPurgeNote').click() }
+            ]);
+          } else {
+            showContextMenu(e.clientX, e.clientY, [
+              { icon: 'star', label: note.is_pinned ? t('ctx_unpin') : t('ctx_pin'), onClick: () => $('btnTogglePin').click() },
+              { icon: 'checkSquare', label: t('tip_toggle_todo'), onClick: () => $('btnToggleTodo').click() },
+              { icon: 'copy', label: t('tip_duplicate'), onClick: () => $('btnDuplicateNote').click() },
+              { icon: 'download', label: t('ctx_export_md'), onClick: () => $('btnExportMd').click() },
+              { sep: true },
+              { icon: 'trash', label: t('ctx_move_trash'), danger: true, onClick: () => $('btnTrashNote').click() }
+            ]);
+          }
+        });
+
+        // Right-click on Notebooks
+        $('notebookList').addEventListener('contextmenu', e => {
+          const item = e.target.closest('[data-nb-id]');
+          if (!item) return;
+          e.preventDefault();
+          const nbId = item.dataset.nbId;
+          const nb = notebookById.get(nbId);
+          if (!nb) return;
+          const items = [
+            {
+              icon: 'plus',
+              label: t('ctx_new_note_here'),
+              onClick: () => {
+                state.filterType = 'notebook';
+                state.filterValue = nbId;
+                createNewNote(false);
+              }
+            },
+            { icon: 'folderPlus', label: t('ctx_new_sub_nb'), onClick: () => openSubNotebookModal(nbId) },
+            { icon: 'edit', label: t('tip_edit_nb'), onClick: () => openNotebookModal(nbId) }
+          ];
+          const toggleCaret = item.querySelector('[data-toggle-nb]');
+          if (toggleCaret) {
+            const isCollapsed = state.collapsedNotebooks.has(nbId);
+            items.push({
+              icon: 'chevronDown',
+              label: isCollapsed ? t('tip_expand_nb') : t('tip_collapse_nb'),
+              onClick: () => toggleCaret.click()
+            });
+          }
+          if (state.notebooks.length > 1) {
+            items.push({ sep: true });
+            items.push({
+              icon: 'trash',
+              label: t('tip_del_nb'),
+              danger: true,
+              onClick: () => {
+                const delBtn = item.querySelector('[data-del-nb]');
+                if (delBtn) delBtn.click();
+              }
+            });
+          }
+          showContextMenu(e.clientX, e.clientY, items);
+        });
+
+        // Right-click inside Markdown Editor
+        bodyInput.addEventListener('contextmenu', e => {
+          const note = getSelectedNote();
+          if (!note) return;
+          e.preventDefault();
+          const hasSel = bodyInput.selectionEnd > bodyInput.selectionStart;
+          const selText = hasSel ? bodyInput.value.slice(bodyInput.selectionStart, bodyInput.selectionEnd) : '';
+          const readOnly = Boolean(note.is_trashed);
+          const items = [
+            { icon: 'copy', label: t('ctx_copy'), disabled: !hasSel, onClick: () => copyTextToClipboard(selText) },
+            {
+              icon: 'scissors',
+              label: t('ctx_cut'),
+              disabled: !hasSel || readOnly,
+              onClick: () => {
+                copyTextToClipboard(selText);
+                replaceTextareaRange(bodyInput, bodyInput.selectionStart, bodyInput.selectionEnd, '');
+              }
+            },
+            {
+              icon: 'clipboard',
+              label: t('ctx_paste'),
+              disabled: readOnly,
+              onClick: async () => {
+                if (navigator.clipboard && navigator.clipboard.readText) {
+                  try {
+                    const clip = await navigator.clipboard.readText();
+                    if (clip) replaceTextareaRange(bodyInput, bodyInput.selectionStart, bodyInput.selectionEnd, clip);
+                  } catch (_) {}
+                }
+              }
+            },
+            { icon: 'checkAll', label: t('ctx_select_all'), onClick: () => { bodyInput.focus(); bodyInput.select(); } }
+          ];
+          if (!readOnly) {
+            items.push(
+              { sep: true },
+              { icon: 'bold', label: t('md_bold'), onClick: () => insertMarkdownSnippet('bold') },
+              { icon: 'italic', label: t('md_italic'), onClick: () => insertMarkdownSnippet('italic') },
+              { icon: 'code', label: t('md_codeblock'), onClick: () => insertMarkdownSnippet('codeblock') },
+              { icon: 'checkSquare', label: t('md_task_tip'), onClick: () => insertMarkdownSnippet('task') }
+            );
+          }
+          items.push(
+            { sep: true },
+            { icon: 'search', label: t('ctx_find_replace'), onClick: () => openFindBar(true) }
+          );
+          showContextMenu(e.clientX, e.clientY, items);
+        });
+
         // Global keyboard shortcuts & flush before unload
         const hasOpenModal = () => Boolean(document.querySelector('.modal-backdrop:not(.hidden)'));
         document.addEventListener('keydown', e => {
           if (e.isComposing || e.keyCode === 229) return;
           if (e.key === 'Escape') {
+            if (!ctxMenu.classList.contains('hidden')) { closeContextMenu(); return; }
             if (hasOpenModal()) { closeAllModals(); return; }
             if (!findBar.classList.contains('hidden')) { closeFindBar(true); return; }
             return;
@@ -4338,6 +4840,10 @@
           else if (e.shiftKey && k === 'o') {
             e.preventDefault();
             toggleOutline();
+          }
+          else if (k === ',') {
+            e.preventDefault();
+            openSettingsModal();
           }
           else if (k === '/') {
             e.preventDefault();
