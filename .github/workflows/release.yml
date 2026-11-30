@@ -1,0 +1,147 @@
+name: 构建与发布 Release
+
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: '软件版本号（唯一版本定义点，如 1.0.0）'
+        required: true
+        default: '1.0.0'
+        type: string
+      publish_release:
+        description: '是否发布到 GitHub Release'
+        required: true
+        default: true
+        type: boolean
+
+permissions:
+  contents: write
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  build:
+    name: 构建 ${{ matrix.label }}
+    runs-on: ${{ matrix.runner }}
+    outputs:
+      version: ${{ steps.sync_version.outputs.version }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - label: Windows (x64)
+            runner: windows-latest
+            target: x86_64-pc-windows-msvc
+          - label: macOS (Apple Silicon)
+            runner: macos-latest
+            target: aarch64-apple-darwin
+          - label: macOS (Intel)
+            runner: macos-latest
+            target: x86_64-apple-darwin
+          - label: Linux (x64)
+            runner: ubuntu-22.04
+            target: x86_64-unknown-linux-gnu
+
+    steps:
+      - name: 检出代码
+        uses: actions/checkout@v4
+
+      - name: 同步版本号
+        id: sync_version
+        shell: bash
+        env:
+          RAW_VERSION: ${{ inputs.version }}
+        run: |
+          VERSION="${RAW_VERSION#v}"
+          if [[ ! "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.-]+)?$ ]]; then
+            echo "无效版本号: $RAW_VERSION（请使用如 1.0.0 格式）" >&2
+            exit 1
+          fi
+          export VERSION
+          node - << 'EOF'
+          const fs = require('fs');
+          const v = process.env.VERSION;
+          const confPath = 'src-tauri/tauri.conf.json';
+          const conf = JSON.parse(fs.readFileSync(confPath, 'utf8'));
+          conf.version = v;
+          fs.writeFileSync(confPath, JSON.stringify(conf, null, 2) + '\n');
+          const cargoPath = 'src-tauri/Cargo.toml';
+          const cargo = fs.readFileSync(cargoPath, 'utf8').replace(/^version\s*=\s*"[^"]+"/m, `version = "${v}"`);
+          fs.writeFileSync(cargoPath, cargo);
+          const uiPath = 'ui/index.html';
+          const ui = fs.readFileSync(uiPath, 'utf8').replace(/const APP_VERSION = '[^']+';/, `const APP_VERSION = '${v}';`);
+          fs.writeFileSync(uiPath, ui);
+          EOF
+          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
+
+      - name: 安装 Linux 系统依赖
+        if: matrix.runner == 'ubuntu-22.04'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libwebkit2gtk-4.1-dev libayatana-appindicator3-dev librsvg2-dev patchelf libssl-dev libxdo-dev file
+
+      - name: 配置 Rust 环境
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: ${{ matrix.target }}
+
+      - name: 缓存 Rust 依赖
+        uses: swatinem/rust-cache@v2
+        with:
+          workspaces: './src-tauri -> target'
+
+      - name: 运行 Rust 单元测试
+        if: matrix.runner == 'ubuntu-22.04'
+        working-directory: src-tauri
+        run: cargo test --lib
+
+      - name: 编译各平台安装包
+        env:
+          APPIMAGE_EXTRACT_AND_RUN: '1'
+        run: npx --yes @tauri-apps/cli@2 build --target ${{ matrix.target }}
+
+      - name: 收集构建产物
+        shell: bash
+        run: |
+          mkdir -p dist-packages
+          BUNDLE_DIR="src-tauri/target/${{ matrix.target }}/release/bundle"
+          find "$BUNDLE_DIR" -maxdepth 2 -type f \( -name "*.exe" -o -name "*.msi" -o -name "*.dmg" -o -name "*.deb" -o -name "*.AppImage" \) -exec cp -v {} dist-packages/ \;
+          ls -lh dist-packages/
+
+      - name: 上传构建产物
+        uses: actions/upload-artifact@v4
+        with:
+          name: kelonote-${{ matrix.target }}
+          path: dist-packages/*
+          if-no-files-found: error
+
+  release:
+    name: 发布 GitHub Release
+    needs: build
+    if: ${{ inputs.publish_release }}
+    runs-on: ubuntu-latest
+    steps:
+      - name: 下载全部平台安装包
+        uses: actions/download-artifact@v4
+        with:
+          path: release-assets
+          merge-multiple: true
+
+      - name: 创建并发布 Release
+        uses: softprops/action-gh-release@v3
+        with:
+          tag_name: v${{ needs.build.outputs.version }}
+          name: KeloNote v${{ needs.build.outputs.version }}
+          files: release-assets/*
+          body: |
+            ## KeloNote（柯洛笔记）简介
+
+            **KeloNote** 是一款基于 **Tauri 2.0 + Rust + SQLite (FTS5)** 构建的离线优先全平台 Markdown 笔记应用，专注原生高性能与低内存占用。
+
+            ### 核心特性
+            - **全平台原生**：复用系统原生 WebView 与 Rust 核心，提供 Windows、macOS（Apple Silicon / Intel）及 Linux 安装包。
+            - **离线高效**：本地 SQLite WAL + FTS5 全文检索，支持多级笔记本、标签、待办清单与星标置顶。
+            - **双重备份**：内置 Deflate ZIP 压缩归档导出/无损恢复，以及标准 WebDAV（坚果云、Nextcloud、NAS 等）云端备份同步。
+            - **开源协议**：MIT License。

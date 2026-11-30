@@ -1,0 +1,3421 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>KeloNote · 柯洛笔记 — 原生高性能跨平台 Markdown 笔记</title>
+  <style>
+    :root {
+      color-scheme: light;
+      --bg-app: #f8fafc;
+      --bg-sidebar: #f1f5f9;
+      --bg-list: #ffffff;
+      --bg-editor: #ffffff;
+      --bg-hover: #e2e8f0;
+      --bg-active: #ccfbf1;
+      --border: #e2e8f0;
+      --text-main: #0f172a;
+      --text-muted: #64748b;
+      --accent: #0f766e;
+      --accent-hover: #115e59;
+      --code-bg: #f1f5f9;
+      --badge-bg: #e2e8f0;
+      --danger: #dc2626;
+      --danger-hover: #b91c1c;
+    }
+    html.dark {
+      color-scheme: dark;
+      --bg-app: #0f172a;
+      --bg-sidebar: #111827;
+      --bg-list: #1e293b;
+      --bg-editor: #0f172a;
+      --bg-hover: #334155;
+      --bg-active: #134e4a;
+      --border: #334155;
+      --text-main: #f1f5f9;
+      --text-muted: #94a3b8;
+      --accent: #2dd4bf;
+      --accent-hover: #14b8a6;
+      --code-bg: #1e293b;
+      --badge-bg: #334155;
+    }
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0; padding: 0; height: 100vh; overflow: hidden;
+      font-family: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+      background: var(--bg-app); color: var(--text-main);
+      -webkit-font-smoothing: antialiased;
+    }
+    body { display: flex; flex-direction: column; }
+    .hidden { display: none !important; }
+    .truncate { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .text-muted { color: var(--text-muted); }
+
+    /* Mobile Header */
+    .mobile-header {
+      display: none; align-items: center; justify-content: space-between;
+      padding: 8px 12px; border-bottom: 1px solid var(--border);
+      background: var(--bg-sidebar); flex-shrink: 0; gap: 8px;
+    }
+    .mobile-header-group { display: flex; align-items: center; gap: 6px; }
+    .mobile-brand { display: flex; align-items: center; gap: 6px; font-weight: 700; font-size: 14px; }
+
+    /* 3-Pane Shell */
+    .workspace { display: flex; flex: 1; min-height: 0; overflow: hidden; position: relative; }
+    .pane-sidebar {
+      width: 244px; flex-shrink: 0; background: var(--bg-sidebar);
+      border-right: 1px solid var(--border); display: flex; flex-direction: column; min-height: 0;
+    }
+    .pane-list {
+      width: 284px; flex-shrink: 0; background: var(--bg-list);
+      border-right: 1px solid var(--border); display: flex; flex-direction: column; min-height: 0;
+    }
+    .pane-editor {
+      flex: 1; min-width: 0; min-height: 0; background: var(--bg-editor);
+      display: flex; flex-direction: column;
+    }
+
+    /* Sidebar sections */
+    .brand-bar {
+      padding: 12px 14px; border-bottom: 1px solid var(--border);
+      display: flex; align-items: center; justify-content: space-between; gap: 8px;
+    }
+    .brand-info { display: flex; align-items: center; gap: 9px; min-width: 0; }
+    .brand-title { font-weight: 700; font-size: 14px; line-height: 1.25; }
+    .brand-sub { font-size: 11px; color: var(--text-muted); }
+    .sidebar-scroll { flex: 1; overflow-y: auto; padding: 10px; display: flex; flex-direction: column; gap: 16px; }
+    .section-head {
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 0 8px; margin-bottom: 4px;
+    }
+    .section-label { font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.05em; color: var(--text-muted); }
+    .nav-stack { display: flex; flex-direction: column; gap: 2px; }
+    .nav-item {
+      display: flex; align-items: center; justify-content: space-between; gap: 6px;
+      padding: 6px 10px; border-radius: 8px; cursor: pointer; font-size: 13px;
+      color: var(--text-main); transition: background 0.12s;
+    }
+    .nav-item:hover { background: var(--bg-hover); }
+    .nav-item.active { background: var(--bg-active); color: var(--accent); font-weight: 600; }
+    .nb-label-wrap { display: flex; align-items: center; gap: 4px; min-width: 0; flex: 1; }
+    .nb-caret {
+      border: none; background: transparent; color: var(--text-muted); cursor: pointer;
+      font-size: 10px; padding: 0 2px; line-height: 1; flex-shrink: 0; width: 14px;
+    }
+    .nb-caret:hover { color: var(--text-main); }
+    .nb-actions { display: flex; align-items: center; gap: 2px; flex-shrink: 0; }
+    .nb-icon-btn {
+      opacity: 0; border: none; background: transparent; cursor: pointer;
+      color: var(--text-muted); font-size: 11px; padding: 2px 4px; border-radius: 4px;
+    }
+    .nav-item:hover .nb-icon-btn, .nav-item:focus-within .nb-icon-btn { opacity: 1; }
+    .nb-icon-btn:hover { color: var(--accent); background: var(--bg-list); }
+    .nb-icon-btn.del:hover { color: var(--danger); }
+    .tag-cloud { display: flex; flex-wrap: wrap; gap: 6px; padding: 0 4px; }
+    .tag-pill {
+      padding: 2px 8px; border-radius: 999px; font-size: 11px; cursor: pointer;
+      border: 1px solid var(--border); background: var(--bg-list); color: var(--text-main);
+      transition: opacity 0.12s;
+    }
+    .tag-pill:hover { opacity: 0.85; }
+    .tag-pill.active { background: var(--accent); color: #ffffff; border-color: var(--accent); }
+    .sidebar-footer { padding: 10px; border-top: 1px solid var(--border); display: flex; flex-direction: column; gap: 6px; }
+
+    /* Note List */
+    .list-header { padding: 10px; border-bottom: 1px solid var(--border); display: flex; flex-direction: column; gap: 8px; }
+    .list-header-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+    .list-heading { margin: 0; font-size: 14px; font-weight: 600; }
+    .list-controls { display: flex; align-items: center; gap: 6px; }
+    .search-wrap { position: relative; flex: 1; }
+    .search-clear {
+      position: absolute; right: 6px; top: 50%; transform: translateY(-50%);
+      border: none; background: transparent; color: var(--text-muted); cursor: pointer; font-size: 12px; padding: 2px 4px;
+    }
+    .note-list { flex: 1; overflow-y: auto; }
+    .note-card {
+      padding: 10px 12px; border-bottom: 1px solid var(--border);
+      cursor: pointer; transition: background 0.1s;
+    }
+    .note-card:hover { background: var(--bg-hover); }
+    .note-card.active { background: var(--bg-active); border-left: 3px solid var(--accent); padding-left: 9px; }
+    .note-card-row { display: flex; align-items: flex-start; gap: 8px; }
+    .note-card-body { min-width: 0; flex: 1; }
+    .note-card-title { font-weight: 600; font-size: 13px; }
+    .note-card-title.done { text-decoration: line-through; color: var(--text-muted); }
+    .note-card-snippet { font-size: 11.5px; color: var(--text-muted); margin-top: 3px; }
+    .note-card-meta { display: flex; align-items: center; justify-content: space-between; gap: 6px; margin-top: 6px; font-size: 10.5px; color: var(--text-muted); }
+    .note-card-tags { display: flex; gap: 4px; overflow: hidden; }
+    .mini-tag { padding: 1px 5px; border-radius: 4px; background: var(--badge-bg); }
+    mark.hl { background: #fef08a; color: #0f172a; border-radius: 3px; padding: 0 2px; }
+
+    /* Editor Workspace */
+    .empty-state {
+      flex: 1; display: flex; flex-direction: column; align-items: center;
+      justify-content: center; padding: 32px; text-align: center;
+    }
+    .editor-workspace { flex: 1; display: flex; flex-direction: column; min-height: 0; }
+    .editor-header {
+      padding: 10px 16px; border-bottom: 1px solid var(--border);
+      display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px;
+    }
+    .title-input {
+      flex: 1; min-width: 180px; background: transparent; border: none; outline: none;
+      font-weight: 700; font-size: 16px; color: var(--text-main);
+    }
+    .header-actions { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+    .segmented {
+      display: inline-flex; border: 1px solid var(--border); border-radius: 8px; overflow: hidden;
+    }
+    .view-mode-btn {
+      padding: 4px 10px; font-size: 12px; border: none; background: transparent;
+      color: var(--text-muted); cursor: pointer;
+    }
+    .view-mode-btn.active { background: var(--accent); color: #ffffff; font-weight: 600; }
+    .trash-banner {
+      padding: 7px 16px; border-bottom: 1px solid var(--border);
+      background: rgba(220, 38, 38, 0.08); color: var(--danger);
+      font-size: 12px; display: flex; align-items: center; justify-content: space-between; gap: 8px;
+    }
+    .tags-bar {
+      padding: 6px 16px; border-bottom: 1px solid var(--border);
+      display: flex; align-items: center; gap: 6px; flex-wrap: wrap; font-size: 12px;
+    }
+    .note-tag-chip {
+      display: inline-flex; align-items: center; gap: 4px; padding: 2px 8px;
+      border-radius: 999px; font-size: 11px; background: var(--badge-bg);
+    }
+    .note-tag-chip button {
+      border: none; background: transparent; color: inherit; cursor: pointer; font-weight: 700; padding: 0 2px;
+    }
+    .note-tag-chip button:hover { color: var(--danger); }
+    .tag-add-input {
+      border: none; background: transparent; outline: none; font-size: 12px;
+      width: 136px; color: var(--text-main);
+    }
+    .md-toolbar {
+      padding: 4px 12px; border-bottom: 1px solid var(--border);
+      display: flex; align-items: center; gap: 2px; flex-wrap: wrap;
+    }
+    .split-area { flex: 1; display: flex; min-height: 0; overflow: hidden; position: relative; }
+    .outline-pane {
+      width: 220px; flex-shrink: 0; border-left: 1px solid var(--border);
+      background: var(--bg-sidebar); display: flex; flex-direction: column; min-height: 0;
+    }
+    .outline-head {
+      padding: 8px 12px; border-bottom: 1px solid var(--border);
+      display: flex; align-items: center; justify-content: space-between;
+      font-size: 12px; font-weight: 600; color: var(--text-muted);
+    }
+    .outline-list { flex: 1; overflow-y: auto; padding: 8px; display: flex; flex-direction: column; gap: 2px; }
+    .outline-item {
+      border: none; background: transparent; text-align: left; width: 100%;
+      padding: 4px 8px; border-radius: 6px; font-size: 12px; color: var(--text-main);
+      cursor: pointer; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+    }
+    .outline-item:hover { background: var(--bg-hover); color: var(--accent); }
+    .drop-overlay {
+      position: fixed; inset: 0; z-index: 80; background: rgba(15, 118, 110, 0.16);
+      backdrop-filter: blur(2px); display: flex; align-items: center; justify-content: center;
+      pointer-events: none;
+    }
+    .drop-overlay-card {
+      background: var(--bg-list); color: var(--text-main); border: 2px dashed var(--accent);
+      border-radius: 16px; padding: 28px 40px; text-align: center;
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.22);
+    }
+    .kbd-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 6px 0; border-bottom: 1px solid var(--border); font-size: 12.5px; }
+    .kbd-row:last-child { border-bottom: none; }
+    .kbd-key {
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 11px;
+      padding: 2px 7px; border-radius: 5px; background: var(--code-bg); border: 1px solid var(--border);
+    }
+    .editor-pane { flex: 1; min-width: 0; height: 100%; border-right: 1px solid var(--border); }
+    .editor-textarea {
+      width: 100%; height: 100%; resize: none; border: none; outline: none;
+      background: transparent; color: var(--text-main);
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace;
+      font-size: 14px; line-height: 1.7; padding: 18px 20px;
+    }
+    .md-preview {
+      flex: 1; min-width: 0; height: 100%; padding: 18px 24px;
+      overflow-y: auto; line-height: 1.75; font-size: 14.5px; word-break: break-word;
+    }
+    .md-preview h1 { font-size: 1.65rem; font-weight: 700; margin: 0.2em 0 0.6em; padding-bottom: 0.3em; border-bottom: 1px solid var(--border); }
+    .md-preview h2 { font-size: 1.32rem; font-weight: 700; margin: 1.1em 0 0.5em; }
+    .md-preview h3 { font-size: 1.1rem; font-weight: 600; margin: 0.9em 0 0.4em; }
+    .md-preview h4, .md-preview h5, .md-preview h6 { font-size: 0.98rem; font-weight: 600; margin: 0.75em 0 0.35em; color: var(--text-muted); }
+    .md-preview p { margin: 0.55em 0; }
+    .md-preview ul, .md-preview ol { margin: 0.5em 0; padding-left: 1.5em; }
+    .md-preview li { margin: 0.25em 0; }
+    .md-preview blockquote {
+      border-left: 3px solid var(--accent); margin: 0.8em 0; padding: 6px 14px;
+      background: var(--code-bg); border-radius: 0 6px 6px 0; color: var(--text-muted);
+    }
+    .md-preview code {
+      background: var(--code-bg); padding: 2px 5px; border-radius: 4px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 0.88em;
+    }
+    .code-block-wrap { position: relative; margin: 0.8em 0; }
+    .code-copy-btn {
+      position: absolute; top: 8px; right: 8px; padding: 2px 8px; border-radius: 5px;
+      border: 1px solid var(--border); background: var(--bg-list); color: var(--text-muted);
+      font-size: 11px; cursor: pointer;
+    }
+    .code-copy-btn:hover { color: var(--accent); border-color: var(--accent); }
+    .md-preview pre {
+      background: var(--code-bg); padding: 12px 14px; border-radius: 8px;
+      overflow-x: auto; margin: 0; border: 1px solid var(--border);
+    }
+    .md-preview pre code { background: transparent; padding: 0; font-size: 13px; }
+    .md-preview table { border-collapse: collapse; width: 100%; margin: 0.8em 0; font-size: 13.5px; }
+    .md-preview th, .md-preview td { border: 1px solid var(--border); padding: 7px 10px; text-align: left; }
+    .md-preview th { background: var(--code-bg); font-weight: 600; }
+    .md-preview a { color: var(--accent); text-decoration: underline; }
+    .md-preview hr { border: none; border-top: 1px solid var(--border); margin: 1.2em 0; }
+    .md-preview .task-item { list-style: none; margin-left: -1.3em; display: flex; align-items: flex-start; gap: 8px; }
+    .md-preview .task-item input { margin-top: 5px; accent-color: var(--accent); cursor: pointer; }
+    .md-preview .task-done { text-decoration: line-through; color: var(--text-muted); }
+
+    /* Status Bar */
+    .status-bar {
+      padding: 6px 16px; border-top: 1px solid var(--border);
+      display: flex; align-items: center; justify-content: space-between;
+      font-size: 11px; color: var(--text-muted); flex-shrink: 0; gap: 8px; flex-wrap: wrap;
+    }
+    .status-group { display: flex; align-items: center; gap: 12px; }
+
+    /* Buttons & Inputs */
+    .toolbar-btn {
+      padding: 4px 8px; border-radius: 6px; font-size: 12px; font-weight: 500;
+      color: var(--text-muted); transition: all 0.12s; cursor: pointer; border: none; background: transparent;
+    }
+    .toolbar-btn:hover { background: var(--bg-hover); color: var(--text-main); }
+    .input-field {
+      width: 100%; padding: 7px 10px; border-radius: 8px; border: 1px solid var(--border);
+      background: var(--bg-app); color: var(--text-main); font-size: 13px; outline: none;
+    }
+    .input-field.compact { padding: 5px 8px; font-size: 12px; }
+    .input-field.auto { width: auto; }
+    .input-field:focus { border-color: var(--accent); }
+    .input-with-btn { position: relative; display: flex; align-items: center; }
+    .input-with-btn .input-field { padding-right: 34px; }
+    .input-eye-btn {
+      position: absolute; right: 6px; border: none; background: transparent;
+      color: var(--text-muted); cursor: pointer; font-size: 13px; padding: 2px 4px;
+    }
+    .icon-picker { display: flex; flex-wrap: wrap; gap: 6px; }
+    .icon-opt {
+      width: 32px; height: 32px; border-radius: 8px; border: 1px solid var(--border);
+      background: var(--bg-app); cursor: pointer; font-size: 15px; display: inline-flex;
+      align-items: center; justify-content: center;
+    }
+    .icon-opt.active { border-color: var(--accent); background: var(--bg-active); }
+    .btn-primary {
+      background: var(--accent); color: #ffffff; border: none; padding: 7px 13px;
+      border-radius: 8px; font-size: 12.5px; font-weight: 600; cursor: pointer;
+      display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+    }
+    .btn-primary:hover { background: var(--accent-hover); }
+    .btn-secondary {
+      background: var(--bg-hover); color: var(--text-main); border: 1px solid var(--border);
+      padding: 7px 12px; border-radius: 8px; font-size: 12.5px; font-weight: 500; cursor: pointer;
+      display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+    }
+    .btn-secondary:hover { opacity: 0.88; }
+    .btn-danger {
+      background: var(--danger); color: #ffffff; border: none; padding: 7px 12px;
+      border-radius: 8px; font-size: 12.5px; font-weight: 600; cursor: pointer;
+      display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+    }
+    .btn-danger:hover { background: var(--danger-hover); }
+    .btn-sm { padding: 4px 9px; font-size: 12px; }
+    .btn-full { width: 100%; padding: 8px 12px; font-size: 12px; }
+    .badge-count {
+      font-size: 11px; padding: 1px 6px; border-radius: 999px;
+      background: var(--badge-bg); color: var(--text-muted);
+    }
+
+    /* Modals & Toasts */
+    .modal-backdrop {
+      position: fixed; inset: 0; background: rgba(15, 23, 42, 0.55);
+      display: flex; align-items: center; justify-content: center; z-index: 50; padding: 16px;
+    }
+    .modal-card {
+      background: var(--bg-list); color: var(--text-main); border: 1px solid var(--border);
+      border-radius: 14px; width: 100%; max-width: 520px; max-height: 90vh; overflow-y: auto;
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.25); padding: 20px; display: flex; flex-direction: column; gap: 14px;
+    }
+    .modal-head { display: flex; align-items: center; justify-content: space-between; }
+    .modal-head h3 { margin: 0; font-size: 15.5px; font-weight: 700; }
+    .modal-box { padding: 10px 12px; border-radius: 8px; border: 1px solid var(--border); background: var(--bg-app); font-size: 12px; line-height: 1.6; }
+    .modal-grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    .modal-actions { display: flex; align-items: center; justify-content: flex-end; gap: 8px; flex-wrap: wrap; }
+    .field-label { display: block; font-size: 12px; color: var(--text-muted); margin-bottom: 4px; }
+    .snap-list { display: flex; flex-direction: column; gap: 6px; max-height: 170px; overflow-y: auto; font-size: 12px; }
+    .snap-item {
+      display: flex; align-items: center; justify-content: space-between; gap: 8px;
+      padding: 8px 10px; border-radius: 8px; border: 1px solid var(--border); background: var(--bg-app);
+    }
+    .find-bar {
+      padding: 6px 14px; border-bottom: 1px solid var(--border); background: var(--bg-sidebar);
+      display: flex; align-items: center; gap: 6px; font-size: 12px; flex-wrap: wrap;
+    }
+    .find-bar input { max-width: 220px; }
+    .find-count { font-size: 11px; color: var(--text-muted); min-width: 48px; text-align: center; }
+    .toast-box { position: fixed; bottom: 16px; right: 16px; z-index: 60; display: flex; flex-direction: column; gap: 8px; pointer-events: none; }
+    .toast-item {
+      color: #ffffff; padding: 9px 14px; border-radius: 10px; font-size: 12.5px;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.22); max-width: 360px; transition: opacity 0.25s;
+      display: flex; align-items: center; gap: 10px; pointer-events: auto;
+    }
+    .toast-action {
+      border: 1px solid rgba(255, 255, 255, 0.45); background: rgba(255, 255, 255, 0.16);
+      color: #ffffff; border-radius: 6px; padding: 2px 8px; font-size: 11.5px; font-weight: 600;
+      cursor: pointer; flex-shrink: 0;
+    }
+    .toast-action:hover { background: rgba(255, 255, 255, 0.28); }
+
+    /* Responsive Drawers */
+    @media (max-width: 900px) {
+      .outline-pane {
+        position: absolute; top: 0; bottom: 0; right: 0; z-index: 20;
+        box-shadow: -8px 0 24px rgba(0, 0, 0, 0.2);
+      }
+    }
+    @media (max-width: 1024px) {
+      .mobile-header { display: flex; }
+      .pane-sidebar, .pane-list {
+        position: absolute; top: 0; bottom: 0; left: 0; z-index: 30;
+        box-shadow: 0 12px 32px rgba(0, 0, 0, 0.25);
+      }
+      .pane-list { z-index: 25; }
+      .pane-sidebar.mobile-hidden, .pane-list.mobile-hidden { display: none; }
+    }
+    @media (max-width: 640px) {
+      .modal-grid-2 { grid-template-columns: 1fr; }
+    }
+    button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible {
+      outline: 2px solid var(--accent); outline-offset: 1px;
+    }
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-thumb { background: var(--border); border-radius: 999px; }
+    @media print {
+      html, body, .workspace, .pane-editor, .editor-workspace, .split-area, .md-preview {
+        height: auto !important; overflow: visible !important; display: block !important;
+      }
+      .mobile-header, .pane-sidebar, .pane-list, .editor-header, .tags-bar, .md-toolbar,
+      .editor-pane, .outline-pane, .find-bar, .status-bar, .modal-backdrop, .toast-box, .code-copy-btn, .drop-overlay {
+        display: none !important;
+      }
+      .md-preview, .md-preview.hidden { display: block !important; padding: 0 !important; color: #000000 !important; }
+    }
+  </style>
+</head>
+<body>
+  <!-- Mobile / Narrow Viewport Header -->
+  <header class="mobile-header">
+    <div class="mobile-header-group">
+      <button id="btnToggleSidebar" class="btn-secondary btn-sm" title="切换笔记本栏" aria-label="切换笔记本栏">☰ 笔记本</button>
+      <button id="btnToggleList" class="btn-secondary btn-sm" title="切换笔记列表" aria-label="切换笔记列表">📄 列表</button>
+    </div>
+    <div class="mobile-brand"><span>🌲</span><span>KeloNote</span></div>
+    <div class="mobile-header-group">
+      <button id="btnMobileZip" class="btn-secondary btn-sm">ZIP</button>
+      <button id="btnMobileWebdav" class="btn-secondary btn-sm">WebDAV</button>
+    </div>
+  </header>
+
+  <!-- Main 3-Pane Workspace -->
+  <div class="workspace">
+    <!-- Pane 1: Sidebar -->
+    <aside id="paneSidebar" class="pane-sidebar mobile-hidden">
+      <div class="brand-bar">
+        <div class="brand-info">
+          <svg width="26" height="26" viewBox="0 0 64 64" aria-hidden="true">
+            <rect x="2" y="2" width="60" height="60" rx="14" fill="#114A44"/>
+            <rect x="6" y="6" width="52" height="52" rx="11" fill="#0F766E"/>
+            <polygon points="32,31 15,47 49,47" fill="#99F6E4"/>
+            <polygon points="32,22 17,40 47,40" fill="#E2FCF6"/>
+            <polygon points="32,13 20,29 44,29" fill="#FFFFFF"/>
+            <rect x="29" y="45" width="6" height="8" rx="2" fill="#FFFFFF"/>
+          </svg>
+          <div style="min-width:0">
+            <div class="brand-title truncate">KeloNote 柯洛</div>
+            <div id="runtimeBadge" class="brand-sub truncate">离线预览模式</div>
+          </div>
+        </div>
+        <div style="display:flex;align-items:center;gap:2px;flex-shrink:0">
+          <button id="btnShortcuts" class="toolbar-btn" title="快捷键帮助 (Ctrl/Cmd+/)" aria-label="快捷键帮助">⌨️</button>
+          <button id="btnThemeToggle" class="toolbar-btn" title="切换深色/浅色主题" aria-label="切换深色/浅色主题">🌙</button>
+        </div>
+      </div>
+
+      <div class="sidebar-scroll">
+        <div class="nav-stack" id="quickNavList"></div>
+
+        <div>
+          <div class="section-head">
+            <span class="section-label">笔记本</span>
+            <button id="btnNewNotebook" class="toolbar-btn" title="新建笔记本">＋ 新建</button>
+          </div>
+          <div class="nav-stack" id="notebookList"></div>
+        </div>
+
+        <div>
+          <div class="section-head">
+            <span class="section-label">标签</span>
+            <span id="tagTotalCount" class="brand-sub">0</span>
+          </div>
+          <div class="tag-cloud" id="tagCloud"></div>
+        </div>
+      </div>
+
+      <div class="sidebar-footer">
+        <button id="btnOpenZipModal" class="btn-secondary btn-full"><span>📦</span><span>ZIP 压缩备份 / 恢复</span></button>
+        <button id="btnOpenWebdavModal" class="btn-primary btn-full"><span>☁️</span><span>WebDAV 云备份同步</span></button>
+      </div>
+    </aside>
+
+    <!-- Pane 2: Note List -->
+    <section id="paneList" class="pane-list mobile-hidden">
+      <div class="list-header">
+        <div class="list-header-top">
+          <h2 id="listHeading" class="list-heading truncate">全部笔记</h2>
+          <div class="mobile-header-group">
+            <button id="btnEmptyTrash" class="hidden btn-danger btn-sm" title="清空回收站">清空</button>
+            <button id="btnNewNote" class="btn-primary btn-sm" title="新建笔记 (Ctrl/Cmd+N)">＋ 笔记</button>
+            <button id="btnNewTodo" class="btn-secondary btn-sm" title="新建待办">☑ 待办</button>
+          </div>
+        </div>
+        <div class="list-controls">
+          <div class="search-wrap">
+            <input id="searchInput" type="text" placeholder="全文检索，空格分多词 (Ctrl/Cmd+K)..." class="input-field compact" style="padding-right:24px" />
+            <button id="btnClearSearch" class="hidden search-clear" title="清空搜索" aria-label="清空搜索">✕</button>
+          </div>
+          <select id="sortSelect" class="input-field compact auto" title="排序方式" aria-label="排序方式">
+            <option value="updated">最近更新</option>
+            <option value="created">创建时间</option>
+            <option value="title">标题排序</option>
+          </select>
+        </div>
+      </div>
+      <div id="noteListContainer" class="note-list"></div>
+    </section>
+
+    <!-- Pane 3: Editor & Live Preview -->
+    <main class="pane-editor">
+      <div id="emptyEditorState" class="hidden empty-state">
+        <div style="font-size:36px;margin-bottom:10px">🌲</div>
+        <h3 style="margin:0 0 6px;font-size:16px">尚未选中笔记</h3>
+        <p class="text-muted" style="margin:0 0 16px;font-size:12.5px">在左侧选择一篇笔记，或按快捷键快速创建。</p>
+        <button id="btnEmptyNewNote" class="btn-primary btn-sm">＋ 创建新笔记</button>
+      </div>
+
+      <div id="editorWorkspace" class="editor-workspace">
+        <div class="editor-header">
+          <input id="noteTitleInput" type="text" placeholder="输入笔记标题..." class="title-input" />
+          <div class="header-actions">
+            <select id="noteNotebookSelect" class="input-field compact auto" title="所属笔记本" aria-label="所属笔记本"></select>
+            <button id="btnToggleTodo" class="btn-secondary btn-sm" title="切换待办状态">☐ 设为待办</button>
+            <button id="btnTogglePin" class="btn-secondary btn-sm" title="星标置顶">☆ 置顶</button>
+            <div class="segmented" title="切换视图模式 (Ctrl/Cmd+E)">
+              <button data-mode="edit" class="view-mode-btn">编辑</button>
+              <button data-mode="split" class="view-mode-btn">分栏</button>
+              <button data-mode="preview" class="view-mode-btn">预览</button>
+            </div>
+            <button id="btnToggleOutline" class="btn-secondary btn-sm" title="切换大纲目录 (Ctrl/Cmd+Shift+O)">📑 大纲</button>
+            <button id="btnDuplicateNote" class="btn-secondary btn-sm" title="复制当前笔记">📄 复制</button>
+            <button id="btnExportMd" class="btn-secondary btn-sm" title="导出当前笔记为 Markdown">⬇ .md</button>
+            <button id="btnPrintNote" class="btn-secondary btn-sm" title="打印或导出为 PDF" aria-label="打印或导出为 PDF">🖨️</button>
+            <button id="btnTrashNote" class="btn-secondary btn-sm" title="移至回收站" aria-label="移至回收站">🗑️</button>
+            <button id="btnRestoreNote" class="hidden btn-primary btn-sm">恢复</button>
+            <button id="btnPurgeNote" class="hidden btn-danger btn-sm">彻底删除</button>
+          </div>
+        </div>
+
+        <div id="trashBanner" class="hidden trash-banner">
+          <span>🗑️ 此笔记位于回收站中，当前为只读状态。如需编辑请先点击右上角「恢复」。</span>
+        </div>
+
+        <div class="tags-bar">
+          <span class="text-muted">标签:</span>
+          <div id="noteTagsContainer" style="display:flex;align-items:center;gap:6px;flex-wrap:wrap"></div>
+          <input id="tagInput" type="text" placeholder="+ 添加标签后回车" class="tag-add-input" />
+        </div>
+
+        <div id="mdToolbar" class="md-toolbar">
+          <button data-md="bold" class="toolbar-btn" title="加粗 (Ctrl/Cmd+B)"><b>B</b></button>
+          <button data-md="italic" class="toolbar-btn" title="斜体 (Ctrl/Cmd+I)"><i>I</i></button>
+          <button data-md="strike" class="toolbar-btn" title="删除线"><s>S</s></button>
+          <button data-md="highlight" class="toolbar-btn" title="高亮">==高亮==</button>
+          <button data-md="h2" class="toolbar-btn" title="二级标题">H2</button>
+          <button data-md="h3" class="toolbar-btn" title="三级标题">H3</button>
+          <button data-md="code" class="toolbar-btn" title="行内代码">&lt;/&gt;</button>
+          <button data-md="codeblock" class="toolbar-btn" title="代码块">代码块</button>
+          <button data-md="quote" class="toolbar-btn" title="引用">引用</button>
+          <button data-md="ul" class="toolbar-btn" title="无序列表">• 列表</button>
+          <button data-md="ol" class="toolbar-btn" title="有序列表">1. 列表</button>
+          <button data-md="task" class="toolbar-btn" title="待办清单">☑ 清单</button>
+          <button data-md="table" class="toolbar-btn" title="表格">表格</button>
+          <button data-md="link" class="toolbar-btn" title="链接">链接</button>
+          <button data-md="hr" class="toolbar-btn" title="分隔线">―</button>
+        </div>
+
+        <div id="findBar" class="find-bar hidden" role="search" aria-label="笔记内查找">
+          <input id="findInput" type="text" placeholder="在当前笔记中查找..." class="input-field compact" />
+          <span id="findCount" class="find-count">0 / 0</span>
+          <button id="btnFindPrev" type="button" class="btn-secondary btn-sm" title="上一个 (Shift+Enter)">↑</button>
+          <button id="btnFindNext" type="button" class="btn-secondary btn-sm" title="下一个 (Enter)">↓</button>
+          <button id="btnCloseFind" type="button" class="toolbar-btn" title="关闭查找 (Esc)" aria-label="关闭查找">✕</button>
+        </div>
+
+        <div class="split-area">
+          <div id="editorPane" class="editor-pane">
+            <textarea id="noteBodyInput" class="editor-textarea" placeholder="开始使用 Markdown 写作..."></textarea>
+          </div>
+          <div id="previewPane" class="md-preview"></div>
+          <aside id="outlinePane" class="outline-pane hidden" aria-label="文档大纲">
+            <div class="outline-head">
+              <span>📑 文档大纲</span>
+              <button id="btnCloseOutline" class="toolbar-btn" aria-label="关闭大纲">✕</button>
+            </div>
+            <div id="outlineList" class="outline-list"></div>
+          </aside>
+        </div>
+
+        <footer class="status-bar">
+          <div class="status-group">
+            <span id="statChars">0 字符</span>
+            <span id="statLines">0 行</span>
+            <span id="statStorage">本地占用 0 KB</span>
+          </div>
+          <div class="status-group">
+            <span id="statUpdated">已自动保存</span>
+          </div>
+        </footer>
+      </div>
+    </main>
+  </div>
+
+  <!-- Modal: Create / Edit Notebook -->
+  <div id="modalNotebook" class="modal-backdrop hidden" role="dialog" aria-modal="true">
+    <div class="modal-card">
+      <div class="modal-head">
+        <h3 id="nbModalTitle">新建笔记本</h3>
+        <button data-close-modal="modalNotebook" class="toolbar-btn" aria-label="关闭">✕</button>
+      </div>
+      <div style="display:flex;flex-direction:column;gap:12px">
+        <div>
+          <label class="field-label" for="newNbTitle">笔记本名称</label>
+          <input id="newNbTitle" type="text" placeholder="例如：工作项目 / 学习笔记" class="input-field" />
+        </div>
+        <div>
+          <label class="field-label">图标</label>
+          <div id="nbIconPicker" class="icon-picker"></div>
+        </div>
+        <div>
+          <label class="field-label" for="newNbParent">父级笔记本（可选，支持嵌套层级）</label>
+          <select id="newNbParent" class="input-field"></select>
+        </div>
+      </div>
+      <div class="modal-actions">
+        <button data-close-modal="modalNotebook" class="btn-secondary">取消</button>
+        <button id="btnConfirmNewNb" class="btn-primary">保存笔记本</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal: Confirmation -->
+  <div id="modalConfirm" class="modal-backdrop hidden" role="dialog" aria-modal="true">
+    <div class="modal-card" style="max-width:400px">
+      <div class="modal-head">
+        <h3 id="confirmTitle">确认操作</h3>
+        <button data-close-modal="modalConfirm" class="toolbar-btn" aria-label="关闭">✕</button>
+      </div>
+      <p id="confirmMessage" class="text-muted" style="margin:0;font-size:13px;line-height:1.6"></p>
+      <div class="modal-actions">
+        <button data-close-modal="modalConfirm" class="btn-secondary">取消</button>
+        <button id="btnConfirmOk" class="btn-danger">确认</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal: ZIP Backup & Restore -->
+  <div id="modalZip" class="modal-backdrop hidden" role="dialog" aria-modal="true">
+    <div class="modal-card">
+      <div class="modal-head">
+        <h3>📦 ZIP 压缩备份与恢复</h3>
+        <button data-close-modal="modalZip" class="toolbar-btn" aria-label="关闭">✕</button>
+      </div>
+      <p class="text-muted" style="margin:0;font-size:12.5px;line-height:1.6">
+        将全部笔记本、标签与 Markdown 笔记（含 YAML Frontmatter 与 <code>manifest.json</code>）打包为标准 Deflate 压缩 <code>.zip</code> 归档，支持跨平台无损迁移。
+      </p>
+      <div id="zipStatsBox" class="modal-box"></div>
+      <div class="modal-grid-2">
+        <button id="btnExportZip" class="btn-primary" style="padding:10px"><span>⬇️</span><span>立即导出 ZIP 备份</span></button>
+        <label class="btn-secondary" style="padding:10px;cursor:pointer">
+          <span>⬆️</span><span>从 ZIP 归档恢复</span>
+          <input id="inputImportZip" type="file" accept=".zip" class="hidden" />
+        </label>
+      </div>
+      <label class="btn-secondary btn-full" style="cursor:pointer">
+        <span>📄</span><span>导入单个 / 多个 Markdown (.md) 文件</span>
+        <input id="inputImportMd" type="file" accept=".md,.markdown,.txt" multiple class="hidden" />
+      </label>
+      <div id="zipLog" class="modal-box hidden"></div>
+    </div>
+  </div>
+
+  <!-- Modal: WebDAV Backup & Sync -->
+  <div id="modalWebdav" class="modal-backdrop hidden" role="dialog" aria-modal="true">
+    <div class="modal-card">
+      <div class="modal-head">
+        <h3>☁️ WebDAV 云端备份与同步</h3>
+        <button data-close-modal="modalWebdav" class="toolbar-btn" aria-label="关闭">✕</button>
+      </div>
+      <div id="webdavModeNotice" class="modal-box text-muted"></div>
+      <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap">
+        <span class="text-muted" style="font-size:12px">快捷预设:</span>
+        <button data-preset="nutstore" class="btn-secondary btn-sm">坚果云</button>
+        <button data-preset="nextcloud" class="btn-secondary btn-sm">Nextcloud</button>
+        <button data-preset="alist" class="btn-secondary btn-sm">Alist / NAS</button>
+      </div>
+      <div style="display:flex;flex-direction:column;gap:10px">
+        <div>
+          <label class="field-label" for="wdUrl">WebDAV 服务器地址 (HTTPS)</label>
+          <input id="wdUrl" type="url" placeholder="https://dav.jianguoyun.com/dav/" class="input-field" />
+        </div>
+        <div class="modal-grid-2">
+          <div>
+            <label class="field-label" for="wdUser">用户名 / 账号</label>
+            <input id="wdUser" type="text" placeholder="user@example.com" class="input-field" />
+          </div>
+          <div>
+            <label class="field-label" for="wdPass">应用专用密码</label>
+            <div class="input-with-btn">
+              <input id="wdPass" type="password" placeholder="••••••••" class="input-field" />
+              <button id="btnToggleWdPass" type="button" class="input-eye-btn" title="显示/隐藏密码" aria-label="显示/隐藏密码">👁️</button>
+            </div>
+          </div>
+        </div>
+        <div>
+          <label class="field-label" for="wdDir">远程备份目录</label>
+          <input id="wdDir" type="text" placeholder="/KeloNoteBackups" class="input-field" />
+        </div>
+      </div>
+      <div class="modal-actions" style="justify-content:flex-start">
+        <button id="btnWebdavSave" class="btn-secondary">保存配置</button>
+        <button id="btnWebdavTest" class="btn-secondary">测试连接</button>
+        <button id="btnWebdavBackup" class="btn-primary" style="margin-left:auto">☁️ 立即压缩并备份</button>
+      </div>
+      <div style="border-top:1px solid var(--border);padding-top:12px;display:flex;flex-direction:column;gap:8px">
+        <div style="display:flex;align-items:center;justify-content:space-between">
+          <span style="font-size:12px;font-weight:600">远程备份快照列表</span>
+          <button id="btnWebdavRefresh" class="toolbar-btn">↻ 刷新</button>
+        </div>
+        <div id="webdavBackupList" class="snap-list"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal: Keyboard Shortcuts -->
+  <div id="modalShortcuts" class="modal-backdrop hidden" role="dialog" aria-modal="true">
+    <div class="modal-card" style="max-width:440px">
+      <div class="modal-head">
+        <h3>⌨️ 快捷键指南</h3>
+        <button data-close-modal="modalShortcuts" class="toolbar-btn" aria-label="关闭">✕</button>
+      </div>
+      <div>
+        <div class="kbd-row"><span>新建笔记</span><span class="kbd-key">Ctrl / Cmd + N</span></div>
+        <div class="kbd-row"><span>聚焦全文检索</span><span class="kbd-key">Ctrl / Cmd + K</span></div>
+        <div class="kbd-row"><span>当前笔记内查找</span><span class="kbd-key">Ctrl / Cmd + F</span></div>
+        <div class="kbd-row"><span>立即保存当前笔记</span><span class="kbd-key">Ctrl / Cmd + S</span></div>
+        <div class="kbd-row"><span>切换编辑 / 分栏 / 预览</span><span class="kbd-key">Ctrl / Cmd + E</span></div>
+        <div class="kbd-row"><span>切换文档大纲面板</span><span class="kbd-key">Ctrl / Cmd + Shift + O</span></div>
+        <div class="kbd-row"><span>加粗 / 斜体（编辑器内）</span><span class="kbd-key">Ctrl / Cmd + B / I</span></div>
+        <div class="kbd-row"><span>多行缩进 / 反缩进</span><span class="kbd-key">Tab / Shift + Tab</span></div>
+        <div class="kbd-row"><span>打开快捷键帮助</span><span class="kbd-key">Ctrl / Cmd + /</span></div>
+        <div class="kbd-row"><span>关闭当前弹窗</span><span class="kbd-key">Esc</span></div>
+      </div>
+      <div class="modal-actions">
+        <button data-close-modal="modalShortcuts" class="btn-primary btn-sm">知道了</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Drag & Drop Import Overlay -->
+  <div id="dropOverlay" class="drop-overlay hidden" aria-hidden="true">
+    <div class="drop-overlay-card">
+      <div style="font-size:32px;margin-bottom:8px">📥</div>
+      <div style="font-weight:700;font-size:15px">释放即可导入文件</div>
+      <div class="text-muted" style="font-size:12px;margin-top:4px">支持 .md / .markdown / .txt 笔记与 .zip 备份归档</div>
+    </div>
+  </div>
+
+  <div id="toastBox" class="toast-box"></div>
+
+  <script>
+    (function () {
+      'use strict';
+
+      const APP_VERSION = '1.0.0';
+      const STORAGE_KEY = 'kelonote_workspace_v1';
+      const TASK_LINE_RE = /^(\s*[-*+]\s+)\[([ xX])\](?:\s+(.*)|\s*)$/;
+      const WEBDAV_KEY = 'kelonote_webdav_cfg_v1';
+      const WEBDAV_SIM_KEY = 'kelonote_webdav_sim_snaps_v1';
+      const THEME_KEY = 'kelonote_theme_v1';
+      const PREFS_KEY = 'kelonote_ui_prefs_v1';
+      const MAX_MANIFEST_BYTES = 64 * 1024 * 1024;
+      const NB_ICONS = ['📁', '📂', '📘', '🗂️', '⚙️', '💡', '📝', '🔖', '🚀', '🧪'];
+      const IS_TAURI = Boolean(window.__TAURI_INTERNALS__ || window.__TAURI__);
+
+      function tauriInvoke(cmd, args) {
+        if (window.__TAURI__ && window.__TAURI__.core && window.__TAURI__.core.invoke) {
+          return window.__TAURI__.core.invoke(cmd, args);
+        }
+        if (window.__TAURI_INTERNALS__ && window.__TAURI_INTERNALS__.invoke) {
+          return window.__TAURI_INTERNALS__.invoke(cmd, args);
+        }
+        return Promise.reject(new Error('Tauri runtime not available'));
+      }
+
+      const $ = id => document.getElementById(id);
+      const nowMs = () => Date.now();
+      const uid = () => 'id-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 8);
+
+      function fmtTime(ms) {
+        const d = new Date(ms || 0);
+        const p = n => String(n).padStart(2, '0');
+        return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())} ${p(d.getHours())}:${p(d.getMinutes())}`;
+      }
+
+      function fmtBytes(n) {
+        if (n < 1024) return n + ' B';
+        if (n < 1024 * 1024) return (n / 1024).toFixed(1) + ' KB';
+        return (n / (1024 * 1024)).toFixed(2) + ' MB';
+      }
+
+      function formatTimestampTag() {
+        const d = new Date();
+        const p = n => String(n).padStart(2, '0');
+        return `${d.getFullYear()}${p(d.getMonth() + 1)}${p(d.getDate())}-${p(d.getHours())}${p(d.getMinutes())}${p(d.getSeconds())}`;
+      }
+
+      async function withBusy(btn, busyLabel, fn) {
+        if (!btn || btn.disabled) return;
+        const orig = btn.innerHTML;
+        btn.disabled = true;
+        btn.style.opacity = '0.65';
+        btn.textContent = busyLabel;
+        try { return await fn(); }
+        finally { btn.disabled = false; btn.style.opacity = ''; btn.innerHTML = orig; }
+      }
+
+      function escapeHtml(s) {
+        return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+      }
+
+      let cachedHlQuery = '';
+      let cachedHlRegex = null;
+      function compileHighlightRegex(query) {
+        const q = (query || '').trim();
+        if (!q) return null;
+        if (q === cachedHlQuery && cachedHlRegex) return cachedHlRegex;
+        const tokens = Array.from(new Set(q.split(/\s+/).filter(Boolean)))
+          .sort((a, b) => b.length - a.length);
+        if (!tokens.length) return null;
+        const escapedPattern = tokens
+          .map(t => t.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'))
+          .join('|');
+        cachedHlQuery = q;
+        cachedHlRegex = new RegExp(`(${escapedPattern})`, 'gi');
+        return cachedHlRegex;
+      }
+
+      function highlightText(raw, queryOrRegex) {
+        const text = String(raw || '');
+        const rx = queryOrRegex instanceof RegExp ? queryOrRegex : compileHighlightRegex(queryOrRegex);
+        if (!rx) return escapeHtml(text);
+        rx.lastIndex = 0;
+        let out = '';
+        let last = 0;
+        let m;
+        while ((m = rx.exec(text)) !== null) {
+          if (m.index > last) out += escapeHtml(text.slice(last, m.index));
+          out += `<mark class="hl">${escapeHtml(m[0])}</mark>`;
+          last = m.index + m[0].length;
+          if (m[0].length === 0) rx.lastIndex++;
+        }
+        if (last < text.length) out += escapeHtml(text.slice(last));
+        return out;
+      }
+
+      function copyTextToClipboard(text, onSuccess) {
+        const fallbackCopy = () => {
+          const ta = document.createElement('textarea');
+          ta.value = text;
+          ta.style.position = 'fixed';
+          ta.style.opacity = '0';
+          document.body.appendChild(ta);
+          ta.select();
+          try { if (document.execCommand('copy') && onSuccess) onSuccess(); } catch (_) {}
+          ta.remove();
+        };
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(text).then(() => { if (onSuccess) onSuccess(); }).catch(fallbackCopy);
+        } else {
+          fallbackCopy();
+        }
+      }
+
+      function triggerDownload(blob, filename) {
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = filename;
+        a.style.display = 'none';
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        setTimeout(() => URL.revokeObjectURL(url), 10000);
+      }
+
+      function showToast(msg, type = 'info', action = null) {
+        const box = $('toastBox');
+        while (box.children.length >= 4) box.firstElementChild.remove();
+        const el = document.createElement('div');
+        el.className = 'toast-item';
+        el.style.background = type === 'error' ? '#dc2626' : type === 'success' ? '#059669' : '#0f766e';
+        const span = document.createElement('span');
+        span.textContent = msg;
+        el.appendChild(span);
+        if (action && action.label && typeof action.onClick === 'function') {
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'toast-action';
+          btn.textContent = action.label;
+          btn.addEventListener('click', () => {
+            el.remove();
+            action.onClick();
+          });
+          el.appendChild(btn);
+        }
+        box.appendChild(el);
+        const ttl = action ? 4500 : 2600;
+        setTimeout(() => {
+          if (!el.isConnected) return;
+          el.style.opacity = '0';
+          setTimeout(() => el.remove(), 260);
+        }, ttl);
+      }
+
+      function createDefaultWorkspace() {
+        const t = nowMs();
+        const nbGuide = 'nb-guide';
+        const nbWork = 'nb-work';
+        const nbArch = 'nb-arch';
+        return {
+          notebooks: [
+            { id: nbGuide, title: '快速入门', parent_id: null, icon: '📘', created_at: t - 50000, updated_at: t - 50000 },
+            { id: nbWork, title: '项目与待办', parent_id: null, icon: '🗂️', created_at: t - 40000, updated_at: t - 40000 },
+            { id: nbArch, title: '原生架构设计', parent_id: nbWork, icon: '⚙️', created_at: t - 30000, updated_at: t - 30000 }
+          ],
+          notes: [
+            {
+              id: 'note-welcome',
+              notebook_id: nbGuide,
+              title: '欢迎使用 KeloNote 柯洛笔记',
+              body: `# 欢迎使用 KeloNote（柯洛笔记）\n\nKeloNote 是一款受 **Joplin** 启发、专为**全平台原生高性能与低内存占用**打造的离线优先 Markdown 笔记应用。\n\n## 核心功能亮点\n\n- **零外部 CDN 依赖**：纯原生 CSS 与轻量 JS，完全离线秒开，极低内存占用。\n- **多级笔记本与标签**：支持嵌套子笔记本、重命名与图标自定义、多关键词检索、星标置顶与回收站管理。\n- **实时分栏 Markdown 引擎**：支持标题、表格、代码块一键复制、列表自动续行与交互式待办清单。\n- **ZIP 压缩备份与恢复**：左下角一键导出 Deflate 压缩 \`.zip\` 归档（含 \`manifest.json\` 与 \`notes/*.md\`），随时无损恢复。\n- **WebDAV 云同步备份**：原生 Rust 异步引擎支持坚果云、Nextcloud、群晖 NAS 与 Alist。\n\n## 常用快捷键\n\n- \`Ctrl / Cmd + N\`：新建笔记\n- \`Ctrl / Cmd + K\`：聚焦全文搜索（支持空格多关键词）\n- \`Ctrl / Cmd + F\`：当前笔记内快速查找\n- \`Ctrl / Cmd + S\`：立即持久化保存\n- \`Ctrl / Cmd + E\`：切换编辑 / 分栏 / 预览模式\n- \`Ctrl / Cmd + Shift + O\`：切换文档大纲目录\n- \`Ctrl / Cmd + B / I\`：编辑器内快速加粗 / 斜体\n- \`Ctrl / Cmd + /\`：查看完整快捷键指南\n- \`Esc\`：关闭当前弹窗或查找栏\n\n## 快速体验任务\n\n- [x] 打开三栏工作区并体验零卡顿 Markdown 渲染\n- [ ] 在预览区直接勾选这条待办清单\n- [ ] 点击左下角「ZIP 压缩备份」导出一份压缩包`,
+              is_todo: false,
+              todo_completed: false,
+              is_pinned: true,
+              is_trashed: false,
+              tags: ['入门', 'Markdown', '备份'],
+              created_at: t - 3600000,
+              updated_at: t - 120000
+            },
+            {
+              id: 'note-arch',
+              notebook_id: nbArch,
+              title: 'Tauri 2.0 + Rust 原生低占用架构',
+              body: `# 为什么选择 Tauri 2.0 + Rust + SQLite？\n\nKeloNote 复用操作系统自带的原生 WebView，后端采用 **Rust + SQLite WAL + FTS5** 编译为原生二进制，无需捆绑 Chromium。\n\n| 指标维度 | Electron 架构 | KeloNote (Tauri 2.0 + Rust) |\n| --- | --- | --- |\n| 安装包体积 | ~150 MB+ | **~8–10 MB** |\n| 空闲内存占用 | ~180–280 MB | **~30–60 MB** |\n| 冷启动速度 | ~2.5–3.2 秒 | **< 1 秒** |\n| 离线检索与压缩 | JS 单线程 | **SQLite FTS5 + 原生 Rust Deflate** |\n\n\`\`\`rust\n#[cfg_attr(mobile, tauri::mobile_entry_point)]\npub fn run() {\n    // SQLite WAL + FTS5 + 异步 WebDAV + Deflate ZIP\n}\n\`\`\``,
+              is_todo: false,
+              todo_completed: false,
+              is_pinned: false,
+              is_trashed: false,
+              tags: ['架构', 'Rust', 'Tauri'],
+              created_at: t - 7200000,
+              updated_at: t - 600000
+            },
+            {
+              id: 'note-todo',
+              notebook_id: nbWork,
+              title: '全平台发布与 WebDAV 备份清单',
+              body: `# 发布前检查清单\n\n- [x] SQLite WAL 模式与 FTS5 全文搜索事务化\n- [x] 防解压炸弹校验的 Deflate ZIP 备份与恢复\n- [x] 非阻塞异步 WebDAV 连接池与路径安全校验\n- [ ] 在 GitHub Actions 手动运行工作流发布 Release`,
+              is_todo: true,
+              todo_completed: false,
+              is_pinned: false,
+              is_trashed: false,
+              tags: ['待办', 'WebDAV'],
+              created_at: t - 1800000,
+              updated_at: t - 300000
+            }
+          ]
+        };
+      }
+
+      const state = {
+        notebooks: [],
+        notes: [],
+        filterType: 'all',
+        filterValue: null,
+        searchQuery: '',
+        sortBy: 'updated',
+        selectedNoteId: null,
+        viewMode: 'split',
+        showOutline: false,
+        collapsedNotebooks: new Set(),
+        editingNotebookId: null,
+        selectedNbIcon: '📁',
+        confirmCallback: null,
+        webdavConfig: {
+          url: 'https://dav.jianguoyun.com/dav/',
+          username: '',
+          password: '',
+          remote_dir: '/KeloNoteBackups'
+        },
+        webdavSnaps: []
+      };
+
+      // --- Debounced Persistence & Tauri SQLite Bridge ---
+      let saveTimer = null;
+      let previewTimer = null;
+      let previewRaf = null;
+      let scrollRaf = null;
+      let searchTimer = null;
+      let notebooksVersion = 0;
+      let renderedNotebooksVersion = -1;
+      let lastRenderedNoteId = null;
+      const pendingNotes = new Map();
+      let cachedWorkspaceBytes = 0;
+      let workspaceDirty = false;
+      let persistChain = Promise.resolve();
+      let lastPreviewKey = { body: null, readOnly: null };
+      let currentHeadings = [];
+      let syncFindBarOnNoteChange = null;
+
+      function cssEsc(v) {
+        return (typeof CSS !== 'undefined' && CSS.escape) ? CSS.escape(String(v)) : String(v).replace(/["\\]/g, '\\$&');
+      }
+
+      function saveUiPrefs() {
+        try {
+          localStorage.setItem(PREFS_KEY, JSON.stringify({
+            viewMode: state.viewMode,
+            sortBy: state.sortBy,
+            showOutline: state.showOutline,
+            collapsedNotebooks: Array.from(state.collapsedNotebooks)
+          }));
+        } catch (_) {}
+      }
+
+      function estimateWorkspaceBytes() {
+        let bytes = 64;
+        for (const nb of state.notebooks) bytes += (nb.title ? nb.title.length * 2 : 0) + 96;
+        for (const n of state.notes) bytes += ((n.title ? n.title.length : 0) + (n.body ? n.body.length : 0)) * 2 + 160;
+        return bytes;
+      }
+
+      function updateStorageStat() {
+        const statEl = $('statStorage');
+        if (statEl) statEl.textContent = '本地占用 ' + fmtBytes(cachedWorkspaceBytes);
+      }
+
+      function flushPersistNow(skipSizeRefresh = false) {
+        if (saveTimer) { clearTimeout(saveTimer); saveTimer = null; }
+        const run = async () => {
+          if (IS_TAURI) {
+            if (pendingNotes.size) {
+              const batch = Array.from(pendingNotes.values());
+              pendingNotes.clear();
+              try {
+                if (batch.length === 1) {
+                  await tauriInvoke('save_note', { note: batch[0] });
+                } else {
+                  await tauriInvoke('save_notes_batch', { notes: batch });
+                }
+              } catch (err) {
+                for (const n of batch) {
+                  if (!pendingNotes.has(n.id)) pendingNotes.set(n.id, n);
+                }
+                showToast('自动保存失败: ' + err, 'error');
+              }
+            }
+            if (!skipSizeRefresh) {
+              try {
+                const dbBytes = await tauriInvoke('get_db_size');
+                cachedWorkspaceBytes = (typeof dbBytes === 'number' && dbBytes > 0) ? dbBytes : estimateWorkspaceBytes();
+              } catch (_) {
+                cachedWorkspaceBytes = estimateWorkspaceBytes();
+              }
+              updateStorageStat();
+            }
+          } else {
+            const serialized = JSON.stringify({ notebooks: state.notebooks, notes: state.notes });
+            cachedWorkspaceBytes = typeof Blob !== 'undefined' ? new Blob([serialized]).size : serialized.length * 2;
+            try { localStorage.setItem(STORAGE_KEY, serialized); } catch (_) {
+              showToast('浏览器本地存储空间已满，请及时导出 ZIP 备份', 'error');
+            }
+            workspaceDirty = false;
+            updateStorageStat();
+          }
+          const sel = getSelectedNote();
+          if (sel && $('statUpdated')) $('statUpdated').textContent = `✓ 更新于 ${fmtTime(sel.updated_at)}`;
+        };
+        persistChain = persistChain.then(run, run);
+        return persistChain;
+      }
+
+      function flushPersistOnUnload() {
+        if (saveTimer) { clearTimeout(saveTimer); saveTimer = null; }
+        if (!IS_TAURI) {
+          if (!workspaceDirty && !pendingNotes.size) return;
+          try {
+            localStorage.setItem(STORAGE_KEY, JSON.stringify({ notebooks: state.notebooks, notes: state.notes }));
+            workspaceDirty = false;
+          } catch (_) {}
+          pendingNotes.clear();
+          return;
+        }
+        if (pendingNotes.size) flushPersistNow();
+      }
+
+      function schedulePersist(noteChanged) {
+        workspaceDirty = true;
+        if (noteChanged) pendingNotes.set(noteChanged.id, noteChanged);
+        if ($('statUpdated')) $('statUpdated').textContent = '● 保存中...';
+        if (saveTimer) clearTimeout(saveTimer);
+        saveTimer = setTimeout(() => { flushPersistNow(); }, 280);
+      }
+
+      function persistImmediate(tauriAction) {
+        workspaceDirty = true;
+        const hasAction = IS_TAURI && typeof tauriAction === 'function';
+        flushPersistNow(hasAction);
+        if (hasAction) {
+          const runAction = async () => {
+            try {
+              await tauriAction();
+              const dbBytes = await tauriInvoke('get_db_size').catch(() => 0);
+              cachedWorkspaceBytes = (typeof dbBytes === 'number' && dbBytes > 0) ? dbBytes : estimateWorkspaceBytes();
+              updateStorageStat();
+            } catch (err) {
+              showToast('本地数据库同步失败: ' + err, 'error');
+            }
+          };
+          persistChain = persistChain.then(runAction, runAction);
+        }
+        return persistChain;
+      }
+
+      function saveNoteImmediate(note) {
+        if (!note) return persistChain;
+        pendingNotes.delete(note.id);
+        return saveNoteImmediate(note);
+      }
+
+      async function initWorkspace() {
+        try {
+          const wd = localStorage.getItem(WEBDAV_KEY);
+          if (wd) state.webdavConfig = Object.assign(state.webdavConfig, JSON.parse(wd));
+        } catch (_) {}
+        if (!IS_TAURI) {
+          try {
+            const snaps = localStorage.getItem(WEBDAV_SIM_KEY);
+            if (snaps) state.webdavSnaps = JSON.parse(snaps);
+          } catch (_) {}
+        }
+        try {
+          if (localStorage.getItem(THEME_KEY) === 'dark') document.documentElement.classList.add('dark');
+        } catch (_) {}
+        try {
+          const prefs = JSON.parse(localStorage.getItem(PREFS_KEY) || '{}');
+          if (['edit', 'split', 'preview'].includes(prefs.viewMode)) state.viewMode = prefs.viewMode;
+          if (['updated', 'created', 'title'].includes(prefs.sortBy)) {
+            state.sortBy = prefs.sortBy;
+            $('sortSelect').value = prefs.sortBy;
+          }
+          if (typeof prefs.showOutline === 'boolean') state.showOutline = prefs.showOutline;
+          if (Array.isArray(prefs.collapsedNotebooks)) state.collapsedNotebooks = new Set(prefs.collapsedNotebooks);
+        } catch (_) {}
+
+        let loaded = false;
+        if (IS_TAURI) {
+          try {
+            const snap = await tauriInvoke('get_workspace');
+            if (snap && Array.isArray(snap.notebooks) && snap.notebooks.length) {
+              state.notebooks = snap.notebooks;
+              state.notes = snap.notes || [];
+              loaded = true;
+            }
+          } catch (err) {
+            showToast('读取本地数据库失败: ' + err, 'error');
+          }
+        }
+
+        if (!loaded) {
+          try {
+            const raw = localStorage.getItem(STORAGE_KEY);
+            if (raw) {
+              const parsed = JSON.parse(raw);
+              if (Array.isArray(parsed.notebooks) && Array.isArray(parsed.notes) && parsed.notebooks.length) {
+                state.notebooks = parsed.notebooks;
+                state.notes = parsed.notes;
+                loaded = true;
+              }
+            }
+          } catch (_) {}
+        }
+
+        if (!loaded) {
+          const def = createDefaultWorkspace();
+          state.notebooks = def.notebooks;
+          state.notes = def.notes;
+          if (IS_TAURI) {
+            await tauriInvoke('import_snapshot', {
+              snapshot: { version: APP_VERSION, exported_at: nowMs(), notebooks: def.notebooks, notes: def.notes }
+            }).catch(() => {});
+          }
+        }
+
+        notebooksVersion++;
+        const first = state.notes.find(n => !n.is_trashed) || state.notes[0];
+        state.selectedNoteId = first ? first.id : null;
+        await flushPersistNow();
+        renderAll();
+      }
+
+      // --- Pure JS Standard ZIP (CRC32 + Deflate via CompressionStream / STORE fallback) ---
+      const CRC_TABLE = (() => {
+        const t = new Uint32Array(256);
+        for (let i = 0; i < 256; i++) {
+          let c = i;
+          for (let k = 0; k < 8; k++) c = (c & 1) ? (0xedb88320 ^ (c >>> 1)) : (c >>> 1);
+          t[i] = c >>> 0;
+        }
+        return t;
+      })();
+
+      function crc32(bytes) {
+        let crc = 0xffffffff;
+        for (let i = 0; i < bytes.length; i++) crc = CRC_TABLE[(crc ^ bytes[i]) & 0xff] ^ (crc >>> 8);
+        return (crc ^ 0xffffffff) >>> 0;
+      }
+
+      async function deflateRaw(bytes) {
+        if (typeof CompressionStream === 'undefined') return { data: bytes, method: 0 };
+        try {
+          const cs = new CompressionStream('deflate-raw');
+          const writer = cs.writable.getWriter();
+          writer.write(bytes);
+          writer.close();
+          return { data: new Uint8Array(await new Response(cs.readable).arrayBuffer()), method: 8 };
+        } catch (_) {
+          return { data: bytes, method: 0 };
+        }
+      }
+
+      async function inflateRaw(bytes) {
+        if (typeof DecompressionStream === 'undefined') throw new Error('当前环境不支持 Deflate 解压');
+        const ds = new DecompressionStream('deflate-raw');
+        const writer = ds.writable.getWriter();
+        writer.write(bytes);
+        writer.close();
+        return new Uint8Array(await new Response(ds.readable).arrayBuffer());
+      }
+
+      function sanitizeFilename(name) {
+        const cleaned = (name || 'untitled')
+          .replace(/[\x00-\x1f\\/:*?"<>|\r\n]/g, '_')
+          .trim()
+          .replace(/[. ]+$/, '')
+          .slice(0, 48);
+        if (!cleaned) return 'untitled';
+        if (/^(CON|PRN|AUX|NUL|COM[1-9]|LPT[1-9])$/i.test(cleaned)) return '_' + cleaned;
+        return cleaned;
+      }
+
+      function escapeYamlStr(s) {
+        return String(s)
+          .replace(/\\/g, '\\\\')
+          .replace(/"/g, '\\"')
+          .replace(/\n/g, '\\n')
+          .replace(/\r/g, '\\r')
+          .replace(/\t/g, '\\t');
+      }
+
+      function unescapeYamlStr(s) {
+        return String(s).replace(/\\([\\nrt"])/g, (_, ch) => {
+          if (ch === 'n') return '\n';
+          if (ch === 'r') return '\r';
+          if (ch === 't') return '\t';
+          return ch;
+        });
+      }
+
+      function formatNoteMarkdown(note) {
+        const tags = (note.tags || []).map(t => `"${escapeYamlStr(t)}"`).join(', ');
+        return `---\nid: "${escapeYamlStr(note.id)}"\nnotebook_id: "${escapeYamlStr(note.notebook_id)}"\ntitle: "${escapeYamlStr(note.title)}"\nis_todo: ${Boolean(note.is_todo)}\ntodo_completed: ${Boolean(note.todo_completed)}\nis_pinned: ${Boolean(note.is_pinned)}\nis_trashed: ${Boolean(note.is_trashed)}\ntags: [${tags}]\ncreated_at: ${note.created_at}\nupdated_at: ${note.updated_at}\n---\n\n${note.body}\n`;
+      }
+
+      async function buildWorkspaceZipUint8() {
+        await flushPersistNow();
+        const enc = new TextEncoder();
+        const snapshot = { version: APP_VERSION, exported_at: nowMs(), notebooks: state.notebooks, notes: state.notes };
+        const files = [{ name: 'manifest.json', bytes: enc.encode(JSON.stringify(snapshot, null, 2)) }];
+        const seen = new Set(['manifest.json']);
+        state.notes.forEach((note, idx) => {
+          const shortId = String(note.id || '').replace(/[^a-zA-Z0-9_-]/g, '').slice(0, 8) || ('n' + idx);
+          const safeTitle = sanitizeFilename(note.title);
+          let fname = `notes/${safeTitle}_${shortId}.md`;
+          if (seen.has(fname)) fname = `notes/${safeTitle}_${shortId}_${idx}.md`;
+          seen.add(fname);
+          files.push({ name: fname, bytes: enc.encode(formatNoteMarkdown(note)) });
+        });
+
+        const localParts = [];
+        const centralParts = [];
+        let offset = 0;
+
+        for (const f of files) {
+          const nameBytes = enc.encode(f.name);
+          const crc = crc32(f.bytes);
+          const comp = await deflateRaw(f.bytes);
+
+          const lh = new ArrayBuffer(30);
+          const lv = new DataView(lh);
+          lv.setUint32(0, 0x04034b50, true);
+          lv.setUint16(4, 20, true);
+          lv.setUint16(6, 0x0800, true);
+          lv.setUint16(8, comp.method, true);
+          lv.setUint32(14, crc, true);
+          lv.setUint32(18, comp.data.length, true);
+          lv.setUint32(22, f.bytes.length, true);
+          lv.setUint16(26, nameBytes.length, true);
+          localParts.push(new Uint8Array(lh), nameBytes, comp.data);
+
+          const ch = new ArrayBuffer(46);
+          const cv = new DataView(ch);
+          cv.setUint32(0, 0x02014b50, true);
+          cv.setUint16(4, 20, true);
+          cv.setUint16(6, 20, true);
+          cv.setUint16(8, 0x0800, true);
+          cv.setUint16(10, comp.method, true);
+          cv.setUint32(16, crc, true);
+          cv.setUint32(20, comp.data.length, true);
+          cv.setUint32(24, f.bytes.length, true);
+          cv.setUint16(28, nameBytes.length, true);
+          cv.setUint32(42, offset, true);
+          centralParts.push(new Uint8Array(ch), nameBytes);
+          offset += 30 + nameBytes.length + comp.data.length;
+        }
+
+        const centralSize = centralParts.reduce((s, a) => s + a.length, 0);
+        const eocd = new ArrayBuffer(22);
+        const ev = new DataView(eocd);
+        ev.setUint32(0, 0x06054b50, true);
+        ev.setUint16(8, files.length, true);
+        ev.setUint16(10, files.length, true);
+        ev.setUint32(12, centralSize, true);
+        ev.setUint32(16, offset, true);
+
+        const out = new Uint8Array(offset + centralSize + 22);
+        let pos = 0;
+        for (const p of localParts) { out.set(p, pos); pos += p.length; }
+        for (const p of centralParts) { out.set(p, pos); pos += p.length; }
+        out.set(new Uint8Array(eocd), pos);
+        return { zipBytes: out, rawBytes: files.reduce((s, f) => s + f.bytes.length, 0), snapshot };
+      }
+
+      async function parseWorkspaceZipUint8(bytes) {
+        if (bytes.length < 22) throw new Error('无效的 ZIP 文件结构');
+        const dv = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+        const dec = new TextDecoder('utf-8');
+        let eocdPos = -1;
+        for (let i = bytes.length - 22; i >= Math.max(0, bytes.length - 65557); i--) {
+          if (dv.getUint32(i, true) === 0x06054b50) { eocdPos = i; break; }
+        }
+        if (eocdPos < 0) throw new Error('无效的 ZIP 文件结构');
+        const entryCount = dv.getUint16(eocdPos + 10, true);
+        let cdOffset = dv.getUint32(eocdPos + 16, true);
+
+        let candidate = null;
+        for (let i = 0; i < entryCount; i++) {
+          if (cdOffset + 46 > bytes.length || dv.getUint32(cdOffset, true) !== 0x02014b50) break;
+          const method = dv.getUint16(cdOffset + 10, true);
+          const expectedCrc = dv.getUint32(cdOffset + 16, true);
+          const compSize = dv.getUint32(cdOffset + 20, true);
+          const uncompSize = dv.getUint32(cdOffset + 24, true);
+          const nameLen = dv.getUint16(cdOffset + 28, true);
+          const extraLen = dv.getUint16(cdOffset + 30, true);
+          const commentLen = dv.getUint16(cdOffset + 32, true);
+          const localOffset = dv.getUint32(cdOffset + 42, true);
+          if (cdOffset + 46 + nameLen > bytes.length) throw new Error('ZIP 中央目录已损坏');
+          const name = dec.decode(bytes.subarray(cdOffset + 46, cdOffset + 46 + nameLen));
+          cdOffset += 46 + nameLen + extraLen + commentLen;
+
+          if (name.endsWith('/')) continue;
+          if (name === 'manifest.json') {
+            candidate = { method, expectedCrc, compSize, uncompSize, localOffset };
+            break;
+          }
+          if (!candidate && name.endsWith('/manifest.json')) {
+            candidate = { method, expectedCrc, compSize, uncompSize, localOffset };
+          }
+        }
+        if (!candidate) throw new Error('ZIP 归档中未找到 manifest.json');
+        const { method, expectedCrc, compSize, uncompSize, localOffset } = candidate;
+        if (method !== 0 && method !== 8) throw new Error(`不支持的 ZIP 压缩方式 (${method})`);
+        if (uncompSize > MAX_MANIFEST_BYTES) throw new Error('manifest.json 超过 64 MB 安全限制');
+        if (localOffset + 30 > bytes.length || dv.getUint32(localOffset, true) !== 0x04034b50) {
+          throw new Error('ZIP 本地文件头已损坏');
+        }
+        const lhNameLen = dv.getUint16(localOffset + 26, true);
+        const lhExtraLen = dv.getUint16(localOffset + 28, true);
+        const dataStart = localOffset + 30 + lhNameLen + lhExtraLen;
+        if (dataStart + compSize > bytes.length) throw new Error('ZIP 数据区越界或已截断');
+        const compData = bytes.subarray(dataStart, dataStart + compSize);
+        const rawData = method === 8 ? await inflateRaw(compData) : compData;
+        if (rawData.length > MAX_MANIFEST_BYTES) throw new Error('manifest.json 解压后超过 64 MB 安全限制');
+        if (expectedCrc && crc32(rawData) !== expectedCrc) throw new Error('ZIP 校验和 (CRC32) 不匹配，归档可能已损坏');
+        const snap = JSON.parse(dec.decode(rawData));
+        if (!Array.isArray(snap.notebooks) || !Array.isArray(snap.notes)) {
+          throw new Error('manifest.json 缺少有效的笔记数据');
+        }
+        return snap;
+      }
+
+      function sanitizeWorkspaceState() {
+        const cleanNbs = [];
+        const validNbIds = new Set();
+        for (const nb of state.notebooks) {
+          if (!nb || typeof nb.id !== 'string' || !nb.id.trim()) continue;
+          if (validNbIds.has(nb.id)) continue;
+          validNbIds.add(nb.id);
+          cleanNbs.push({
+            ...nb,
+            title: (typeof nb.title === 'string' && nb.title.trim()) ? nb.title : '未命名笔记本',
+            icon: nb.icon || '📁',
+            parent_id: nb.parent_id || null
+          });
+        }
+        if (!cleanNbs.length) {
+          const t = nowMs();
+          cleanNbs.push({ id: 'nb-default', title: '默认笔记本', parent_id: null, icon: '📁', created_at: t, updated_at: t });
+          validNbIds.add('nb-default');
+        }
+        const parentMap = new Map(cleanNbs.map(n => [n.id, n.parent_id]));
+        for (const nb of cleanNbs) {
+          if (!nb.parent_id || nb.parent_id === nb.id || !validNbIds.has(nb.parent_id)) {
+            nb.parent_id = null;
+            parentMap.set(nb.id, null);
+            continue;
+          }
+          const seen = new Set([nb.id]);
+          let cur = nb.parent_id;
+          while (cur) {
+            if (seen.has(cur)) { nb.parent_id = null; parentMap.set(nb.id, null); break; }
+            seen.add(cur);
+            cur = parentMap.get(cur) || null;
+          }
+        }
+        state.notebooks = cleanNbs;
+        for (const cid of Array.from(state.collapsedNotebooks)) {
+          if (!validNbIds.has(cid)) state.collapsedNotebooks.delete(cid);
+        }
+        const fallbackNbId = cleanNbs[0].id;
+        state.notes = state.notes
+          .filter(n => n && typeof n.id === 'string' && n.id.trim())
+          .map(n => ({
+            ...n,
+            notebook_id: validNbIds.has(n.notebook_id) ? n.notebook_id : fallbackNbId,
+            tags: Array.isArray(n.tags) ? n.tags : []
+          }));
+      }
+
+      async function applyRestoredSnapshot(snap, options = {}) {
+        if (saveTimer) { clearTimeout(saveTimer); saveTimer = null; }
+        pendingNotes.clear();
+        if (options.replaceAll) {
+          state.notebooks = Array.isArray(snap.notebooks) ? snap.notebooks : [];
+          state.notes = Array.isArray(snap.notes) ? snap.notes : [];
+        } else {
+          const nbMap = new Map(state.notebooks.map(n => [n.id, n]));
+          for (const nb of (snap.notebooks || [])) { if (nb && nb.id) nbMap.set(nb.id, nb); }
+          state.notebooks = Array.from(nbMap.values());
+
+          const noteMap = new Map(state.notes.map(n => [n.id, n]));
+          for (const note of (snap.notes || [])) { if (note && note.id) noteMap.set(note.id, note); }
+          state.notes = Array.from(noteMap.values());
+        }
+        sanitizeWorkspaceState();
+
+        notebooksVersion++;
+        lastPreviewKey = { body: null, readOnly: null };
+        if (!state.notes.some(n => n.id === state.selectedNoteId)) {
+          const first = state.notes.find(n => !n.is_trashed) || state.notes[0];
+          state.selectedNoteId = first ? first.id : null;
+        }
+        if (options.skipTauriImport) {
+          await flushPersistNow();
+        } else {
+          await persistImmediate(() => tauriInvoke('import_snapshot', {
+            snapshot: { version: APP_VERSION, exported_at: nowMs(), notebooks: state.notebooks, notes: state.notes }
+          }));
+        }
+        renderAll();
+      }
+
+      // --- Safe Markdown Renderer (protects inline code & links, zero infinite-loop risk) ---
+      function renderInline(text) {
+        const tokens = [];
+        const stash = html => {
+          const id = `\x00TOK${tokens.length}\x00`;
+          tokens.push(html);
+          return id;
+        };
+
+        let s = escapeHtml(String(text || '').replace(/\x00/g, ''))
+          .replace(/``([\s\S]+?)``|`([^`]+)`/g, (_, dbl, sgl) => stash(`<code>${dbl !== undefined ? dbl.trim() : sgl}</code>`));
+        s = s.replace(
+          /!\[([^\]]*)\]\(((?:https?:\/\/|data:image\/(?:png|jpeg|jpg|webp|gif);base64,)(?:[^\s()]|\([^\s()]*\))+)\)/g,
+          (_, alt, src) => stash(`<img src="${src}" alt="${alt}" loading="lazy" style="max-width:100%;height:auto;border-radius:8px;margin:6px 0" />`)
+        );
+        s = s.replace(
+          /\[([^\]]+)\]\(((?:https?:\/\/|mailto:)(?:[^\s()]|\([^\s()]*\))+)\)/g,
+          (_, label, href) => {
+            const hrefTok = stash(href);
+            return `<a href="${hrefTok}" target="_blank" rel="noopener noreferrer">${label}</a>`;
+          }
+        );
+        s = s.replace(/\*\*\*([^*]+)\*\*\*/g, '<strong><em>$1</em></strong>');
+        s = s.replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>');
+        s = s.replace(/(^|[\s(])__([^_\s][^_]*?)__(?=[\s).,!?;:]|$)/g, '$1<strong>$2</strong>');
+        s = s.replace(/==([^=]+)==/g, '<mark class="hl">$1</mark>');
+        s = s.replace(/~~([^~]+)~~/g, '<del>$1</del>');
+        s = s.replace(/\*(\S(?:[^*]*?\S)?)\*/g, '<em>$1</em>');
+        s = s.replace(/(^|[\s(])_([^_\s][^_]*?)_(?=[\s).,!?;:]|$)/g, '$1<em>$2</em>');
+        return s.replace(/\x00TOK(\d+)\x00/g, (_, idx) => tokens[Number(idx)]);
+      }
+
+      function splitTableRow(rowStr) {
+        let trimmed = rowStr.trim();
+        if (trimmed.startsWith('|')) trimmed = trimmed.slice(1);
+        if (trimmed.endsWith('|')) {
+          let bs = 0;
+          for (let k = trimmed.length - 2; k >= 0 && trimmed[k] === '\\'; k--) bs++;
+          if (bs % 2 === 0) trimmed = trimmed.slice(0, -1);
+        }
+        const cells = [];
+        let cur = '';
+        let inCode = false;
+        for (let i = 0; i < trimmed.length; i++) {
+          const ch = trimmed[i];
+          if (ch === '\\' && !inCode && trimmed[i + 1] === '|') {
+            cur += '|';
+            i++;
+            continue;
+          }
+          if (ch === '`') inCode = !inCode;
+          if (ch === '|' && !inCode) {
+            cells.push(cur.trim());
+            cur = '';
+            continue;
+          }
+          cur += ch;
+        }
+        cells.push(cur.trim());
+        return cells;
+      }
+
+      function isTableStart(lines, idx) {
+        return idx + 1 < lines.length
+          && lines[idx].includes('|')
+          && /^\s*\|?[\s:-]+\|[\s|:-]*$/.test(lines[idx + 1]);
+      }
+
+      function isHrLine(line) {
+        return /^\s*([-*_])(?:\s*\1){2,}\s*$/.test(line);
+      }
+
+      function matchFenceStart(line) {
+        const m = line.trim().match(/^(`{3,}|~{3,})(.*)$/);
+        return m ? { char: m[1][0], len: m[1].length, lang: m[2].trim() } : null;
+      }
+
+      function isFenceClose(line, fence) {
+        const t = line.trim();
+        return t.length >= fence.len && t.split('').every(ch => ch === fence.char);
+      }
+
+      function renderMarkdown(md, readOnly = false) {
+        const lines = (md || '').replace(/\r\n?/g, '\n').split('\n');
+        let html = '';
+        let i = 0;
+        let taskIdx = 0;
+        let headingIdx = 0;
+
+        while (i < lines.length) {
+          const line = lines[i];
+
+          const fence = matchFenceStart(line);
+          if (fence) {
+            const lang = escapeHtml(fence.lang);
+            const codeLines = [];
+            i++;
+            while (i < lines.length && !isFenceClose(lines[i], fence)) {
+              codeLines.push(lines[i]);
+              i++;
+            }
+            if (i < lines.length) i++;
+            html += `<div class="code-block-wrap"><button type="button" class="code-copy-btn" data-copy-code="1">复制</button><pre><code class="lang-${lang}">${escapeHtml(codeLines.join('\n'))}</code></pre></div>`;
+            continue;
+          }
+
+          if (isTableStart(lines, i)) {
+            const headers = splitTableRow(line);
+            const aligns = splitTableRow(lines[i + 1]).map(cell => {
+              const l = cell.startsWith(':');
+              const r = cell.endsWith(':');
+              if (l && r) return ' style="text-align:center"';
+              if (r) return ' style="text-align:right"';
+              return '';
+            });
+            i += 2;
+            const rows = [];
+            while (i < lines.length && lines[i].includes('|') && lines[i].trim() !== '') {
+              rows.push(splitTableRow(lines[i]));
+              i++;
+            }
+            html += '<table><thead><tr>' + headers.map((h, idx) => `<th${aligns[idx] || ''}>${renderInline(h)}</th>`).join('') + '</tr></thead><tbody>';
+            for (const r of rows) {
+              html += '<tr>' + headers.map((_, idx) => `<td${aligns[idx] || ''}>${renderInline(r[idx] || '')}</td>`).join('') + '</tr>';
+            }
+            html += '</tbody></table>';
+            continue;
+          }
+
+          const hMatch = line.match(/^(#{1,6})\s+(.*)$/);
+          if (hMatch) {
+            const hIdx = headingIdx++;
+            html += `<h${hMatch[1].length} data-heading-idx="${hIdx}">${renderInline(hMatch[2])}</h${hMatch[1].length}>`;
+            i++;
+            continue;
+          }
+
+          if (isHrLine(line)) {
+            html += '<hr />';
+            i++;
+            continue;
+          }
+
+          if (line.trim().startsWith('>')) {
+            const qLines = [];
+            while (i < lines.length && lines[i].trim().startsWith('>')) {
+              qLines.push(lines[i].trim().replace(/^>\s?/, ''));
+              i++;
+            }
+            html += `<blockquote>${qLines.map(renderInline).join('<br />')}</blockquote>`;
+            continue;
+          }
+
+          if (/^\s*[-*+]\s+/.test(line)) {
+            html += '<ul>';
+            while (i < lines.length && /^\s*[-*+]\s+/.test(lines[i])) {
+              const leadSpaces = lines[i].match(/^\s*/)[0].replace(/\t/g, '  ').length;
+              const level = Math.min(Math.floor(leadSpaces / 2), 4);
+              const tMatch = lines[i].match(TASK_LINE_RE);
+              if (tMatch) {
+                const checked = tMatch[2].toLowerCase() === 'x';
+                const idx = taskIdx++;
+                const styleAttr = level > 0 ? ` style="margin-left:${(level * 1.25 - 1.3).toFixed(2)}em"` : '';
+                html += `<li class="task-item"${styleAttr}><input type="checkbox" data-task-idx="${idx}" ${checked ? 'checked' : ''} ${readOnly ? 'disabled' : ''} /><span class="${checked ? 'task-done' : ''}">${renderInline(tMatch[3] || '')}</span></li>`;
+              } else {
+                const content = lines[i].replace(/^\s*[-*+]\s+/, '');
+                const styleAttr = level > 0 ? ` style="margin-left:${(level * 1.25).toFixed(2)}em"` : '';
+                html += `<li${styleAttr}>${renderInline(content)}</li>`;
+              }
+              i++;
+            }
+            html += '</ul>';
+            continue;
+          }
+
+          if (/^\s*\d+\.\s+/.test(line)) {
+            const firstNum = Number(line.match(/^\s*(\d+)\./)[1]);
+            html += firstNum !== 1 ? `<ol start="${firstNum}">` : '<ol>';
+            while (i < lines.length && /^\s*\d+\.\s+/.test(lines[i])) {
+              const leadSpaces = lines[i].match(/^\s*/)[0].replace(/\t/g, '  ').length;
+              const level = Math.min(Math.floor(leadSpaces / 2), 4);
+              const styleAttr = level > 0 ? ` style="margin-left:${(level * 1.25).toFixed(2)}em"` : '';
+              html += `<li${styleAttr}>${renderInline(lines[i].replace(/^\s*\d+\.\s+/, ''))}</li>`;
+              i++;
+            }
+            html += '</ol>';
+            continue;
+          }
+
+          if (line.trim() === '') { i++; continue; }
+
+          const pLines = [];
+          while (
+            i < lines.length &&
+            lines[i].trim() !== '' &&
+            !isHrLine(lines[i]) &&
+            !isTableStart(lines, i) &&
+            !/^(#{1,6}\s|```|~~~|>|[-*+]\s|\d+\.\s)/.test(lines[i].trim())
+          ) {
+            pLines.push(lines[i]);
+            i++;
+          }
+          if (pLines.length === 0) {
+            pLines.push(lines[i]);
+            i++;
+          }
+          html += `<p>${pLines.map(renderInline).join('<br />')}</p>`;
+        }
+        return html || '<p class="text-muted">（暂无内容，开始输入 Markdown 吧）</p>';
+      }
+
+      // --- Filtering & Rendering ---
+      function getFilteredNotes() {
+        const tokens = state.searchQuery.trim().toLowerCase().split(/\s+/).filter(Boolean);
+        const list = state.notes.filter(n => {
+          if (state.filterType === 'trash') {
+            if (!n.is_trashed) return false;
+          } else {
+            if (n.is_trashed) return false;
+            if (state.filterType === 'todo' && !n.is_todo) return false;
+            if (state.filterType === 'pinned' && !n.is_pinned) return false;
+            if (state.filterType === 'notebook' && n.notebook_id !== state.filterValue) return false;
+            if (state.filterType === 'tag' && !(n.tags || []).includes(state.filterValue)) return false;
+          }
+          if (tokens.length) {
+            const titleL = (n.title || '').toLowerCase();
+            const tagsL = (n.tags || []).join(' ').toLowerCase();
+            let bodyL = null;
+            for (const t of tokens) {
+              if (titleL.includes(t) || tagsL.includes(t)) continue;
+              if (bodyL === null) bodyL = (n.body || '').toLowerCase();
+              if (!bodyL.includes(t)) return false;
+            }
+          }
+          return true;
+        });
+
+        list.sort((a, b) => {
+          if (a.is_pinned !== b.is_pinned) return a.is_pinned ? -1 : 1;
+          if (state.sortBy === 'title') return (a.title || '').localeCompare(b.title || '', 'zh-CN');
+          if (state.sortBy === 'created') return (b.created_at || 0) - (a.created_at || 0);
+          return (b.updated_at || 0) - (a.updated_at || 0);
+        });
+        return list;
+      }
+
+      const getSelectedNote = () => state.notes.find(n => n.id === state.selectedNoteId) || null;
+
+      function getDescendantNotebookIds(rootId) {
+        const result = new Set([rootId]);
+        let changed = true;
+        while (changed) {
+          changed = false;
+          for (const nb of state.notebooks) {
+            if (nb.parent_id && result.has(nb.parent_id) && !result.has(nb.id)) {
+              result.add(nb.id);
+              changed = true;
+            }
+          }
+        }
+        return result;
+      }
+
+      function buildNotebookTree(notebooks, excludedIds = null) {
+        const validIds = new Set(notebooks.map(nb => nb.id));
+        const childrenMap = new Map();
+        for (const nb of notebooks) {
+          if (excludedIds && excludedIds.has(nb.id)) continue;
+          const pid = (nb.parent_id && nb.parent_id !== nb.id && validIds.has(nb.parent_id) && !(excludedIds && excludedIds.has(nb.parent_id)))
+            ? nb.parent_id
+            : null;
+          if (!childrenMap.has(pid)) childrenMap.set(pid, []);
+          childrenMap.get(pid).push(nb);
+        }
+        const flat = [];
+        const visited = new Set();
+        const walk = (pid, depth) => {
+          for (const nb of (childrenMap.get(pid) || [])) {
+            if (visited.has(nb.id)) continue;
+            visited.add(nb.id);
+            const hasChildren = (childrenMap.get(nb.id) || []).length > 0;
+            flat.push({ nb, depth, hasChildren });
+            walk(nb.id, depth + 1);
+          }
+        };
+        walk(null, 0);
+        for (const nb of notebooks) {
+          if (excludedIds && excludedIds.has(nb.id)) continue;
+          if (!visited.has(nb.id)) {
+            visited.add(nb.id);
+            flat.push({ nb, depth: 0, hasChildren: (childrenMap.get(nb.id) || []).length > 0 });
+          }
+        }
+        return { childrenMap, flat };
+      }
+
+      function renderSidebar() {
+        const nbCounts = new Map();
+        const tagCounts = new Map();
+        let activeCount = 0;
+        let todoOpen = 0;
+        let pinnedCount = 0;
+        let trashCount = 0;
+
+        for (const n of state.notes) {
+          if (n.is_trashed) { trashCount++; continue; }
+          activeCount++;
+          if (n.is_todo && !n.todo_completed) todoOpen++;
+          if (n.is_pinned) pinnedCount++;
+          nbCounts.set(n.notebook_id, (nbCounts.get(n.notebook_id) || 0) + 1);
+          for (const t of (n.tags || [])) tagCounts.set(t, (tagCounts.get(t) || 0) + 1);
+        }
+
+        const quickItems = [
+          { type: 'all', label: '📚 全部笔记', count: activeCount },
+          { type: 'todo', label: '☑️ 待办事项', count: todoOpen },
+          { type: 'pinned', label: '⭐ 星标置顶', count: pinnedCount },
+          { type: 'trash', label: '🗑️ 回收站', count: trashCount }
+        ];
+        $('quickNavList').innerHTML = quickItems.map(it => `
+          <div class="nav-item ${state.filterType === it.type ? 'active' : ''}" data-filter-type="${it.type}">
+            <span>${it.label}</span>
+            <span class="badge-count">${it.count}</span>
+          </div>
+        `).join('');
+
+        const { childrenMap } = buildNotebookTree(state.notebooks);
+        const visitedNb = new Set();
+        const renderBranch = (pid, depth) => (childrenMap.get(pid) || []).map(nb => {
+          if (visitedNb.has(nb.id)) return '';
+          visitedNb.add(nb.id);
+          const isActive = state.filterType === 'notebook' && state.filterValue === nb.id;
+          const hasKids = (childrenMap.get(nb.id) || []).length > 0;
+          const isCollapsed = hasKids && state.collapsedNotebooks.has(nb.id);
+          const pad = 10 + Math.min(depth, 5) * 14;
+          const escId = escapeHtml(nb.id);
+          return `
+            <div class="nav-item ${isActive ? 'active' : ''}" style="padding-left:${pad}px" data-nb-id="${escId}">
+              <div class="nb-label-wrap">
+                ${hasKids ? `<button type="button" class="nb-caret" data-toggle-nb="${escId}" title="${isCollapsed ? '展开子笔记本' : '折叠子笔记本'}" aria-label="${isCollapsed ? '展开子笔记本' : '折叠子笔记本'}">${isCollapsed ? '▸' : '▾'}</button>` : ''}
+                <span class="truncate">${escapeHtml(nb.icon || '📁')} ${escapeHtml(nb.title)}</span>
+              </div>
+              <div class="nb-actions">
+                <button data-rename-nb="${escId}" class="nb-icon-btn" title="编辑笔记本" aria-label="编辑笔记本">✎</button>
+                ${state.notebooks.length > 1 ? `<button data-del-nb="${escId}" class="nb-icon-btn del" title="删除笔记本" aria-label="删除笔记本">✕</button>` : ''}
+                <span class="badge-count">${nbCounts.get(nb.id) || 0}</span>
+              </div>
+            </div>
+            ${isCollapsed ? '' : renderBranch(nb.id, depth + 1)}
+          `;
+        }).join('');
+        let nbHtml = renderBranch(null, 0);
+        for (const nb of state.notebooks) {
+          if (!visitedNb.has(nb.id)) nbHtml += renderBranch(nb.parent_id, 0);
+        }
+        $('notebookList').innerHTML = nbHtml;
+
+        $('tagTotalCount').textContent = String(tagCounts.size);
+        $('tagCloud').innerHTML = tagCounts.size
+          ? Array.from(tagCounts.entries())
+              .sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0], 'zh-CN'))
+              .map(([tag, cnt]) => {
+                const active = state.filterType === 'tag' && state.filterValue === tag;
+                return `<button data-tag-filter="${escapeHtml(tag)}" class="tag-pill ${active ? 'active' : ''}">#${escapeHtml(tag)} <span style="opacity:0.75">${cnt}</span></button>`;
+              }).join('')
+          : '<span class="text-muted" style="font-size:12px;padding:0 4px">暂无标签</span>';
+      }
+
+      const noteSnippetCache = new WeakMap();
+      function noteSnippet(noteOrBody) {
+        if (noteOrBody && typeof noteOrBody === 'object') {
+          const body = noteOrBody.body || '';
+          const cached = noteSnippetCache.get(noteOrBody);
+          if (cached && cached.body === body) return cached.snippet;
+          const snippet = body.slice(0, 240).replace(/[#*`>\-\[\]]/g, '').replace(/\s+/g, ' ').trim().slice(0, 56) || '（空白笔记）';
+          noteSnippetCache.set(noteOrBody, { body, snippet });
+          return snippet;
+        }
+        return (noteOrBody || '').slice(0, 240).replace(/[#*`>\-\[\]]/g, '').replace(/\s+/g, ' ').trim().slice(0, 56) || '（空白笔记）';
+      }
+
+      function renderNoteList() {
+        const headingMap = { all: '全部笔记', todo: '待办事项', pinned: '星标置顶', trash: '回收站' };
+        let heading = headingMap[state.filterType] || '全部笔记';
+        if (state.filterType === 'notebook') {
+          const nb = state.notebooks.find(x => x.id === state.filterValue);
+          heading = nb ? `${nb.icon || '📁'} ${nb.title}` : '笔记本';
+        } else if (state.filterType === 'tag') {
+          heading = `#${state.filterValue}`;
+        }
+        $('listHeading').textContent = heading;
+
+        const notes = getFilteredNotes();
+        $('btnEmptyTrash').classList.toggle('hidden', state.filterType !== 'trash' || !notes.length);
+
+        const container = $('noteListContainer');
+        if (!notes.length) {
+          container.innerHTML = '<div class="text-muted" style="padding:24px;text-align:center;font-size:12px">当前视图下没有匹配的笔记</div>';
+          return;
+        }
+        const hlRegex = compileHighlightRegex(state.searchQuery);
+        container.innerHTML = notes.map(n => {
+          const escId = escapeHtml(n.id);
+          return `
+            <div class="note-card ${n.id === state.selectedNoteId ? 'active' : ''}" data-note-id="${escId}">
+              <div class="note-card-row">
+                ${n.is_todo ? `<input type="checkbox" data-list-todo="${escId}" ${n.todo_completed ? 'checked' : ''} ${n.is_trashed ? 'disabled' : ''} style="margin-top:3px;accent-color:var(--accent);cursor:${n.is_trashed ? 'not-allowed' : 'pointer'}" />` : ''}
+                <div class="note-card-body">
+                  <div class="note-card-title truncate ${n.is_todo && n.todo_completed ? 'done' : ''}" data-card-title="${escId}">
+                    ${n.is_pinned ? '⭐ ' : ''}${highlightText(n.title || '无标题笔记', hlRegex)}
+                  </div>
+                  <div class="note-card-snippet truncate" data-card-snippet="${escId}">${highlightText(noteSnippet(n), hlRegex)}</div>
+                  <div class="note-card-meta">
+                    <span data-card-time="${escId}">${fmtTime(n.updated_at)}</span>
+                    <div class="note-card-tags">
+                      ${(n.tags || []).slice(0, 2).map(t => `<span class="mini-tag">#${escapeHtml(t)}</span>`).join('')}
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          `;
+        }).join('');
+      }
+
+      function selectNoteInPlace(nextId) {
+        if (state.selectedNoteId === nextId) return;
+        const container = $('noteListContainer');
+        const prevEl = container.querySelector('.note-card.active');
+        if (prevEl) prevEl.classList.remove('active');
+        state.selectedNoteId = nextId;
+        const nextEl = container.querySelector(`[data-note-id="${cssEsc(nextId)}"]`);
+        if (nextEl) {
+          nextEl.classList.add('active');
+          nextEl.scrollIntoView({ block: 'nearest' });
+        }
+      }
+
+      function updateActiveCardInPlace(note) {
+        const safeId = cssEsc(note.id);
+        const t = document.querySelector(`[data-card-title="${safeId}"]`);
+        if (t) {
+          const titleText = note.title || '无标题笔记';
+          if (state.searchQuery.trim()) {
+            t.innerHTML = (note.is_pinned ? '⭐ ' : '') + highlightText(titleText, state.searchQuery);
+          } else {
+            t.textContent = (note.is_pinned ? '⭐ ' : '') + titleText;
+          }
+        }
+        const sn = document.querySelector(`[data-card-snippet="${safeId}"]`);
+        if (sn) {
+          const snip = noteSnippet(note);
+          if (state.searchQuery.trim()) {
+            sn.innerHTML = highlightText(snip, state.searchQuery);
+          } else {
+            sn.textContent = snip;
+          }
+        }
+        const tm = document.querySelector(`[data-card-time="${safeId}"]`);
+        if (tm) tm.textContent = fmtTime(note.updated_at);
+      }
+
+      function renderEditor() {
+        if (previewTimer) { clearTimeout(previewTimer); previewTimer = null; }
+        if (previewRaf) { cancelAnimationFrame(previewRaf); previewRaf = null; }
+        const note = getSelectedNote();
+        $('emptyEditorState').classList.toggle('hidden', Boolean(note));
+        $('editorWorkspace').classList.toggle('hidden', !note);
+        if (!note) {
+          lastPreviewKey = { body: null, readOnly: null };
+          if (typeof syncFindBarOnNoteChange === 'function') syncFindBarOnNoteChange(false);
+          return;
+        }
+
+        if ($('noteTitleInput').value !== note.title) $('noteTitleInput').value = note.title;
+        if ($('noteBodyInput').value !== note.body) $('noteBodyInput').value = note.body;
+
+        const nbSel = $('noteNotebookSelect');
+        if (renderedNotebooksVersion !== notebooksVersion) {
+          const { flat } = buildNotebookTree(state.notebooks);
+          nbSel.innerHTML = flat.map(({ nb, depth }) => {
+            const prefix = depth > 0 ? '　'.repeat(Math.min(depth, 4)) + '└ ' : '';
+            return `<option value="${escapeHtml(nb.id)}">${prefix}${escapeHtml(nb.icon || '📁')} ${escapeHtml(nb.title)}</option>`;
+          }).join('');
+          renderedNotebooksVersion = notebooksVersion;
+        }
+        nbSel.value = note.notebook_id;
+
+        $('btnToggleTodo').textContent = note.is_todo ? (note.todo_completed ? '✅ 已完成' : '☑ 待办中') : '☐ 设为待办';
+        $('btnTogglePin').textContent = note.is_pinned ? '⭐ 已置顶' : '☆ 置顶';
+        $('btnTogglePin').setAttribute('aria-pressed', String(Boolean(note.is_pinned)));
+
+        $('btnTrashNote').classList.toggle('hidden', note.is_trashed);
+        $('btnRestoreNote').classList.toggle('hidden', !note.is_trashed);
+        $('btnPurgeNote').classList.toggle('hidden', !note.is_trashed);
+        const isTrashed = Boolean(note.is_trashed);
+        $('trashBanner').classList.toggle('hidden', !isTrashed);
+        $('noteTitleInput').readOnly = isTrashed;
+        $('noteBodyInput').readOnly = isTrashed;
+        $('noteNotebookSelect').disabled = isTrashed;
+        $('tagInput').disabled = isTrashed;
+        $('btnToggleTodo').disabled = isTrashed;
+        $('btnTogglePin').disabled = isTrashed;
+
+        $('noteTagsContainer').innerHTML = (note.tags || []).map(t => `
+          <span class="note-tag-chip">
+            #${escapeHtml(t)}
+            ${isTrashed ? '' : `<button data-remove-tag="${escapeHtml(t)}" title="移除标签" aria-label="移除标签">×</button>`}
+          </span>
+        `).join('');
+
+        $('editorPane').classList.toggle('hidden', state.viewMode === 'preview');
+        $('previewPane').classList.toggle('hidden', state.viewMode === 'edit');
+        $('outlinePane').classList.toggle('hidden', !state.showOutline);
+        $('btnToggleOutline').classList.toggle('btn-primary', state.showOutline);
+        $('btnToggleOutline').classList.toggle('btn-secondary', !state.showOutline);
+        $('btnToggleOutline').setAttribute('aria-pressed', String(Boolean(state.showOutline)));
+        $('mdToolbar').classList.toggle('hidden', state.viewMode === 'preview' || Boolean(note.is_trashed));
+        document.querySelectorAll('.view-mode-btn').forEach(btn => {
+          btn.classList.toggle('active', btn.dataset.mode === state.viewMode);
+        });
+
+        if (lastRenderedNoteId !== note.id) {
+          lastRenderedNoteId = note.id;
+          $('noteBodyInput').scrollTop = 0;
+          $('previewPane').scrollTop = 0;
+        }
+
+        renderPreviewAndStats(note);
+        if (typeof syncFindBarOnNoteChange === 'function') syncFindBarOnNoteChange(true);
+      }
+
+      const noteMetricsCache = new WeakMap();
+
+      function computeNoteMetrics(text) {
+        let nonWs = 0;
+        let lines = text ? 1 : 0;
+        let taskTotal = 0;
+        let taskDone = 0;
+        const headings = [];
+        let activeFence = null;
+        let lineStart = 0;
+        const len = text.length;
+        for (let i = 0; i <= len; i++) {
+          const isEnd = i === len || text.charCodeAt(i) === 10;
+          if (!isEnd) {
+            const ch = text.charCodeAt(i);
+            if (ch !== 32 && ch !== 9 && ch !== 13) nonWs++;
+            continue;
+          }
+          if (i < len) lines++;
+          const curLineStart = lineStart;
+          const line = text.slice(lineStart, i).replace(/\r$/, '');
+          lineStart = i + 1;
+          if (!activeFence) {
+            const fm = matchFenceStart(line);
+            if (fm) { activeFence = fm; continue; }
+            const hm = line.match(/^(#{1,6})\s+(.*)$/);
+            if (hm) {
+              headings.push({ idx: headings.length, level: hm[1].length, text: hm[2].trim(), offset: curLineStart });
+              continue;
+            }
+            const tm = line.match(TASK_LINE_RE);
+            if (tm) {
+              taskTotal++;
+              if (tm[2] === 'x' || tm[2] === 'X') taskDone++;
+            }
+          } else if (isFenceClose(line, activeFence)) {
+            activeFence = null;
+          }
+        }
+        const readMins = Math.max(1, Math.ceil(nonWs / 350));
+        return { body: text, lines, readMins, headings, taskSuffix: taskTotal ? ` · ☑ ${taskDone}/${taskTotal}` : '' };
+      }
+
+      function renderOutline(headings) {
+        currentHeadings = headings || [];
+        if (!state.showOutline) return;
+        const list = $('outlineList');
+        if (!currentHeadings.length) {
+          list.innerHTML = '<div class="text-muted" style="padding:8px;font-size:12px">当前笔记暂无标题（使用 # 创建标题）</div>';
+          return;
+        }
+        list.innerHTML = currentHeadings.map(h => {
+          const pad = 8 + Math.min(h.level - 1, 4) * 12;
+          return `<button type="button" class="outline-item" data-jump-heading="${h.idx}" style="padding-left:${pad}px" title="${escapeHtml(h.text)}">${escapeHtml(h.text)}</button>`;
+        }).join('');
+      }
+
+      function getNoteMetrics(note) {
+        const text = note.body || '';
+        const cached = noteMetricsCache.get(note);
+        if (cached && cached.body === text) return cached;
+        const m = computeNoteMetrics(text);
+        noteMetricsCache.set(note, m);
+        return m;
+      }
+
+      function updateCharStat(note, metrics) {
+        const text = note.body || '';
+        const m = metrics || getNoteMetrics(note);
+        const ta = $('noteBodyInput');
+        const selLen = (ta && document.activeElement === ta) ? Math.max(0, ta.selectionEnd - ta.selectionStart) : 0;
+        const selSuffix = selLen > 0 ? ` · 已选 ${selLen} 字符` : '';
+        $('statChars').textContent = `${text.length} 字符${selSuffix} · 约 ${m.readMins} 分钟阅读${m.taskSuffix}`;
+      }
+
+      function renderPreviewAndStats(note) {
+        const readOnly = Boolean(note.is_trashed);
+        if (state.viewMode !== 'edit') {
+          if (lastPreviewKey.body !== note.body || lastPreviewKey.readOnly !== readOnly) {
+            $('previewPane').innerHTML = renderMarkdown(note.body, readOnly);
+            lastPreviewKey = { body: note.body, readOnly };
+          }
+        }
+        const m = getNoteMetrics(note);
+        renderOutline(m.headings);
+        updateCharStat(note, m);
+        $('statLines').textContent = `${m.lines} 行`;
+        $('statUpdated').textContent = `${pendingNotes.has(note.id) ? '● 保存中...' : '✓ 更新于 ' + fmtTime(note.updated_at)}`;
+      }
+
+      function schedulePreviewUpdate(note) {
+        if (previewTimer) { clearTimeout(previewTimer); previewTimer = null; }
+        if (previewRaf) { cancelAnimationFrame(previewRaf); previewRaf = null; }
+        const bodyLen = (note.body || '').length;
+        const flush = () => {
+          renderPreviewAndStats(note);
+          updateActiveCardInPlace(note);
+          if (typeof syncFindBarOnNoteChange === 'function') syncFindBarOnNoteChange(true);
+        };
+        if (bodyLen >= 8000) {
+          previewTimer = setTimeout(() => { previewTimer = null; flush(); }, 120);
+        } else {
+          previewRaf = requestAnimationFrame(() => { previewRaf = null; flush(); });
+        }
+      }
+
+      function renderAll() {
+        renderSidebar();
+        renderNoteList();
+        renderEditor();
+      }
+
+      // --- Mutations ---
+      function createNewNote(isTodo) {
+        const targetNb = state.filterType === 'notebook' && state.filterValue
+          ? state.filterValue
+          : (state.notebooks[0] ? state.notebooks[0].id : null);
+        if (!targetNb) return;
+        const t = nowMs();
+        const note = {
+          id: uid(),
+          notebook_id: targetNb,
+          title: isTodo ? '新待办事项' : '无标题笔记',
+          body: isTodo ? '# 待办清单\n\n- [ ] 第一项任务\n- [ ] 第二项任务\n' : '# 新笔记\n\n在这里开始记录...',
+          is_todo: Boolean(isTodo),
+          todo_completed: false,
+          is_pinned: state.filterType === 'pinned',
+          is_trashed: false,
+          tags: state.filterType === 'tag' && state.filterValue ? [state.filterValue] : [],
+          created_at: t,
+          updated_at: t
+        };
+        state.notes.unshift(note);
+        if (state.searchQuery) {
+          state.searchQuery = '';
+          $('searchInput').value = '';
+          $('btnClearSearch').classList.add('hidden');
+        }
+        if (state.filterType === 'trash' || (state.filterType === 'todo' && !note.is_todo)) {
+          state.filterType = 'all';
+          state.filterValue = null;
+        }
+        state.selectedNoteId = note.id;
+        saveNoteImmediate(note);
+        renderAll();
+        $('noteTitleInput').focus();
+        $('noteTitleInput').select();
+      }
+
+      function replaceTextareaRange(ta, start, end, text, newSelStart, newSelEnd) {
+        ta.focus();
+        ta.setSelectionRange(start, end);
+        let ok = false;
+        try { ok = document.execCommand('insertText', false, text); } catch (_) { ok = false; }
+        if (!ok) {
+          if (typeof ta.setRangeText === 'function') {
+            ta.setRangeText(text, start, end, 'end');
+          } else {
+            ta.value = ta.value.slice(0, start) + text + ta.value.slice(end);
+          }
+          ta.dispatchEvent(new Event('input', { bubbles: true }));
+        }
+        const s = newSelStart !== undefined ? newSelStart : start + text.length;
+        const e = newSelEnd !== undefined ? newSelEnd : s;
+        ta.setSelectionRange(s, e);
+      }
+
+      function insertMarkdownSnippet(action) {
+        const note = getSelectedNote();
+        if (!note || note.is_trashed) return;
+        const ta = $('noteBodyInput');
+        if (ta.readOnly) return;
+        const start = ta.selectionStart;
+        const end = ta.selectionEnd;
+        const hasSel = end > start;
+        const sel = hasSel ? ta.value.slice(start, end) : '文本';
+        const wrapSpecs = {
+          bold: ['**', '**'],
+          italic: ['*', '*'],
+          strike: ['~~', '~~'],
+          highlight: ['==', '=='],
+          h2: ['\n## ', '\n'],
+          h3: ['\n### ', '\n'],
+          code: ['`', '`'],
+          codeblock: ['\n```\n', '\n```\n'],
+          quote: ['\n> ', '\n'],
+          ul: ['\n- ', '\n'],
+          ol: ['\n1. ', '\n'],
+          task: ['\n- [ ] ', '\n']
+        };
+        if (wrapSpecs[action]) {
+          const [pre, post] = wrapSpecs[action];
+          const rep = pre + sel + post;
+          const s = hasSel ? start + rep.length : start + pre.length;
+          const e = hasSel ? s : s + sel.length;
+          replaceTextareaRange(ta, start, end, rep, s, e);
+          return;
+        }
+        if (action === 'link') {
+          const rep = `[${sel}](https://example.com)`;
+          const urlStart = start + sel.length + 3;
+          replaceTextareaRange(ta, start, end, rep, hasSel ? urlStart : start + 1, hasSel ? urlStart + 19 : start + 1 + sel.length);
+          return;
+        }
+        const rawMap = {
+          table: `\n| 列 1 | 列 2 |\n| --- | --- |\n| 内容 A | 内容 B |\n`,
+          hr: `\n---\n`
+        };
+        const rep = rawMap[action] || sel;
+        replaceTextareaRange(ta, start, end, rep);
+      }
+
+      // --- Modals ---
+      function openModal(id) { $(id).classList.remove('hidden'); }
+      function closeModal(id) {
+        $(id).classList.add('hidden');
+        if (id === 'modalConfirm') state.confirmCallback = null;
+      }
+      function closeAllModals() {
+        document.querySelectorAll('.modal-backdrop').forEach(m => m.classList.add('hidden'));
+        state.confirmCallback = null;
+      }
+
+      function openConfirm(title, message, onConfirm) {
+        $('confirmTitle').textContent = title;
+        $('confirmMessage').textContent = message;
+        state.confirmCallback = onConfirm;
+        openModal('modalConfirm');
+      }
+
+      function renderNbIconPicker() {
+        $('nbIconPicker').innerHTML = NB_ICONS.map(ic => `
+          <button type="button" data-nb-icon="${ic}" class="icon-opt ${state.selectedNbIcon === ic ? 'active' : ''}">${ic}</button>
+        `).join('');
+      }
+
+      function openNotebookModal(editNbId = null) {
+        state.editingNotebookId = editNbId;
+        const existing = editNbId ? state.notebooks.find(n => n.id === editNbId) : null;
+        $('nbModalTitle').textContent = existing ? '编辑笔记本' : '新建笔记本';
+        $('newNbTitle').value = existing ? existing.title : '';
+        state.selectedNbIcon = existing ? (existing.icon || '📁') : '📁';
+        renderNbIconPicker();
+
+        const excluded = existing ? getDescendantNotebookIds(existing.id) : new Set();
+        const { flat } = buildNotebookTree(state.notebooks, excluded);
+        const options = flat.map(({ nb, depth }) => {
+          const prefix = depth > 0 ? '　'.repeat(Math.min(depth, 4)) + '└ ' : '';
+          return `<option value="${escapeHtml(nb.id)}">${prefix}${escapeHtml(nb.icon || '📁')} ${escapeHtml(nb.title)}</option>`;
+        }).join('');
+        const parentSel = $('newNbParent');
+        parentSel.innerHTML = '<option value="">无（顶级笔记本）</option>' + options;
+        parentSel.value = (existing && existing.parent_id && !excluded.has(existing.parent_id)) ? existing.parent_id : '';
+        openModal('modalNotebook');
+        $('newNbTitle').focus();
+      }
+
+      function updateZipStatsBox() {
+        const active = state.notes.filter(n => !n.is_trashed).length;
+        $('zipStatsBox').innerHTML = `
+          <div>📚 笔记本数量：<strong>${state.notebooks.length}</strong> 个</div>
+          <div>📝 笔记总数：<strong>${state.notes.length}</strong> 篇（含 ${active} 篇活跃笔记）</div>
+          <div>💾 原始数据体积：<strong>${fmtBytes(cachedWorkspaceBytes)}</strong>（导出启用 Deflate 压缩）</div>
+        `;
+      }
+
+      function openZipModal() {
+        updateZipStatsBox();
+        $('zipLog').classList.add('hidden');
+        openModal('modalZip');
+      }
+
+      function renderWebdavModal() {
+        $('wdUrl').value = state.webdavConfig.url || '';
+        $('wdUser').value = state.webdavConfig.username || '';
+        $('wdPass').value = state.webdavConfig.password || '';
+        $('wdDir').value = state.webdavConfig.remote_dir || '/KeloNoteBackups';
+        $('wdPass').type = 'password';
+        $('webdavModeNotice').innerHTML = IS_TAURI
+          ? '✅ <strong>原生 Tauri Rust 引擎已就绪</strong>：通过异步连接池执行标准 WebDAV (<code>PROPFIND/MKCOL/PUT/GET</code>)。'
+          : 'ℹ️ <strong>浏览器离线预览模式</strong>：预览环境无法直连你的私有 WebDAV 服务器，此处可体验配置与本地快照恢复；编译原生客户端后直连真实 WebDAV。';
+        renderWebdavList();
+        openModal('modalWebdav');
+      }
+
+      function renderWebdavList() {
+        const box = $('webdavBackupList');
+        if (!state.webdavSnaps.length) {
+          box.innerHTML = '<div class="text-muted" style="padding:8px 0">暂无远程快照，点击「立即压缩并备份」或「刷新」加载列表。</div>';
+          return;
+        }
+        box.innerHTML = state.webdavSnaps.map(s => {
+          const escName = escapeHtml(s.filename);
+          return `
+            <div class="snap-item">
+              <div style="min-width:0">
+                <div class="truncate" style="font-weight:600">${escName}</div>
+                <div class="text-muted" style="font-size:11px">${s.lastModified ? escapeHtml(s.lastModified) : fmtTime(s.createdAt)}${s.noteCount ? ' · ' + s.noteCount + ' 篇笔记' : ''}${s.sizeBytes > 0 ? ' · ' + fmtBytes(s.sizeBytes) : ''}</div>
+              </div>
+              <div style="display:flex;gap:4px;flex-shrink:0">
+                <button data-wd-restore="${escName}" class="btn-secondary btn-sm">恢复</button>
+                <button data-wd-delete="${escName}" class="btn-secondary btn-sm" style="color:var(--danger)" title="删除快照" aria-label="删除快照">✕</button>
+              </div>
+            </div>
+          `;
+        }).join('');
+      }
+
+      // --- Event Bindings ---
+      function bindEvents() {
+        $('runtimeBadge').textContent = IS_TAURI ? '⚡ 原生 Tauri 2.0 引擎' : '🌐 离线预览模式';
+
+        // Theme toggle
+        const syncThemeIcon = () => { $('btnThemeToggle').textContent = document.documentElement.classList.contains('dark') ? '☀️' : '🌙'; };
+        $('btnThemeToggle').addEventListener('click', () => {
+          const isDark = document.documentElement.classList.toggle('dark');
+          try { localStorage.setItem(THEME_KEY, isDark ? 'dark' : 'light'); } catch (_) {}
+          syncThemeIcon();
+        });
+        syncThemeIcon();
+
+        // Mobile drawers
+        const paneSidebar = $('paneSidebar');
+        const paneList = $('paneList');
+        $('btnToggleSidebar').addEventListener('click', () => {
+          paneSidebar.classList.toggle('mobile-hidden');
+          paneList.classList.add('mobile-hidden');
+        });
+        $('btnToggleList').addEventListener('click', () => {
+          paneList.classList.toggle('mobile-hidden');
+          paneSidebar.classList.add('mobile-hidden');
+        });
+        $('btnMobileZip').addEventListener('click', openZipModal);
+        $('btnMobileWebdav').addEventListener('click', renderWebdavModal);
+
+        // Quick nav (no need to re-render editor when selected note didn't change)
+        $('quickNavList').addEventListener('click', e => {
+          const item = e.target.closest('[data-filter-type]');
+          if (!item) return;
+          state.filterType = item.dataset.filterType;
+          state.filterValue = null;
+          paneSidebar.classList.add('mobile-hidden');
+          renderSidebar();
+          renderNoteList();
+        });
+
+        // Notebooks: collapse/expand, select, edit, delete
+        $('notebookList').addEventListener('click', e => {
+          const toggleBtn = e.target.closest('[data-toggle-nb]');
+          if (toggleBtn) {
+            e.stopPropagation();
+            const id = toggleBtn.dataset.toggleNb;
+            if (state.collapsedNotebooks.has(id)) state.collapsedNotebooks.delete(id);
+            else state.collapsedNotebooks.add(id);
+            saveUiPrefs();
+            renderSidebar();
+            return;
+          }
+          const renBtn = e.target.closest('[data-rename-nb]');
+          if (renBtn) {
+            e.stopPropagation();
+            openNotebookModal(renBtn.dataset.renameNb);
+            return;
+          }
+          const delBtn = e.target.closest('[data-del-nb]');
+          if (delBtn) {
+            e.stopPropagation();
+            const id = delBtn.dataset.delNb;
+            if (state.notebooks.length <= 1) return;
+            const nb = state.notebooks.find(n => n.id === id);
+            openConfirm('删除笔记本', `确定删除笔记本「${nb ? nb.title : ''}」吗？其中的笔记将自动迁移至默认笔记本，子笔记本将提升到上一级，不会丢失数据。`, () => {
+              const fallback = state.notebooks.find(n => n.id !== id).id;
+              const parentOfDeleted = nb && nb.parent_id && nb.parent_id !== id ? nb.parent_id : null;
+              state.notes.forEach(n => { if (n.notebook_id === id) n.notebook_id = fallback; });
+              state.collapsedNotebooks.delete(id);
+              state.notebooks = state.notebooks.filter(n => n.id !== id);
+              state.notebooks.forEach(n => { if (n.parent_id === id) n.parent_id = parentOfDeleted; });
+              notebooksVersion++;
+              if (state.filterType === 'notebook' && state.filterValue === id) {
+                state.filterType = 'all'; state.filterValue = null;
+              }
+              persistImmediate(() => tauriInvoke('delete_notebook', { id, fallbackNotebookId: fallback }));
+              renderAll();
+              showToast('已删除笔记本，原笔记已迁移');
+            });
+            return;
+          }
+          const item = e.target.closest('[data-nb-id]');
+          if (!item) return;
+          state.filterType = 'notebook';
+          state.filterValue = item.dataset.nbId;
+          paneSidebar.classList.add('mobile-hidden');
+          renderSidebar();
+          renderNoteList();
+        });
+
+        // Tags cloud
+        $('tagCloud').addEventListener('click', e => {
+          const btn = e.target.closest('[data-tag-filter]');
+          if (!btn) return;
+          const tag = btn.dataset.tagFilter;
+          if (state.filterType === 'tag' && state.filterValue === tag) {
+            state.filterType = 'all'; state.filterValue = null;
+          } else {
+            state.filterType = 'tag'; state.filterValue = tag;
+          }
+          paneSidebar.classList.add('mobile-hidden');
+          renderSidebar();
+          renderNoteList();
+        });
+
+        // Note list clicks & inline todo checkbox
+        $('noteListContainer').addEventListener('click', e => {
+          const cb = e.target.closest('[data-list-todo]');
+          if (cb) {
+            e.stopPropagation();
+            const n = state.notes.find(x => x.id === cb.dataset.listTodo);
+            if (n && !n.is_trashed) {
+              n.todo_completed = cb.checked;
+              n.updated_at = nowMs();
+              saveNoteImmediate(n);
+              renderSidebar();
+              renderNoteList();
+              if (n.id === state.selectedNoteId) {
+                $('btnToggleTodo').textContent = n.todo_completed ? '✅ 已完成' : '☑ 待办中';
+              }
+            }
+            return;
+          }
+          const card = e.target.closest('[data-note-id]');
+          if (!card) return;
+          if (state.selectedNoteId === card.dataset.noteId) {
+            paneList.classList.add('mobile-hidden');
+            return;
+          }
+          flushPersistNow();
+          selectNoteInPlace(card.dataset.noteId);
+          paneList.classList.add('mobile-hidden');
+          renderEditor();
+        });
+
+        // Empty Trash
+        $('btnEmptyTrash').addEventListener('click', () => {
+          openConfirm('清空回收站', '确定永久清空回收站中的所有笔记吗？此操作无法撤销。', () => {
+            for (const n of state.notes) { if (n.is_trashed) pendingNotes.delete(n.id); }
+            state.notes = state.notes.filter(n => !n.is_trashed);
+            if (!state.notes.some(n => n.id === state.selectedNoteId)) {
+              const nextVisible = getFilteredNotes()[0];
+              state.selectedNoteId = nextVisible ? nextVisible.id : null;
+            }
+            persistImmediate(() => tauriInvoke('empty_trash'));
+            renderAll();
+            showToast('回收站已清空');
+          });
+        });
+
+        // Debounced local multi-keyword search & sort
+        const searchInput = $('searchInput');
+        const btnClearSearch = $('btnClearSearch');
+        searchInput.addEventListener('input', () => {
+          state.searchQuery = searchInput.value;
+          btnClearSearch.classList.toggle('hidden', !state.searchQuery);
+          if (searchTimer) clearTimeout(searchTimer);
+          searchTimer = setTimeout(() => {
+            searchTimer = null;
+            renderNoteList();
+          }, 90);
+        });
+        const clearSearch = () => {
+          state.searchQuery = '';
+          searchInput.value = '';
+          btnClearSearch.classList.add('hidden');
+          renderNoteList();
+        };
+        btnClearSearch.addEventListener('click', clearSearch);
+        searchInput.addEventListener('keydown', e => {
+          if (e.isComposing || e.keyCode === 229) return;
+          if (e.key === 'Escape' && state.searchQuery) {
+            e.preventDefault();
+            e.stopPropagation();
+            clearSearch();
+          } else if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+            const filtered = getFilteredNotes();
+            if (!filtered.length) return;
+            e.preventDefault();
+            const curIdx = filtered.findIndex(n => n.id === state.selectedNoteId);
+            const nextIdx = e.key === 'ArrowDown'
+              ? Math.min(filtered.length - 1, curIdx + 1)
+              : Math.max(0, curIdx <= 0 ? 0 : curIdx - 1);
+            flushPersistNow();
+            selectNoteInPlace(filtered[nextIdx].id);
+            renderEditor();
+          }
+        });
+        $('sortSelect').addEventListener('change', e => {
+          state.sortBy = e.target.value;
+          saveUiPrefs();
+          renderNoteList();
+        });
+
+        // Create Note / Todo
+        $('btnNewNote').addEventListener('click', () => createNewNote(false));
+        $('btnNewTodo').addEventListener('click', () => createNewNote(true));
+        $('btnEmptyNewNote').addEventListener('click', () => createNewNote(false));
+
+        // Debounced editor inputs
+        $('noteTitleInput').addEventListener('input', e => {
+          const note = getSelectedNote();
+          if (!note || note.is_trashed) return;
+          note.title = e.target.value;
+          note.updated_at = nowMs();
+          schedulePersist(note);
+          updateActiveCardInPlace(note);
+        });
+
+        const bodyInput = $('noteBodyInput');
+        bodyInput.addEventListener('input', e => {
+          const note = getSelectedNote();
+          if (!note || note.is_trashed) return;
+          note.body = e.target.value;
+          note.updated_at = nowMs();
+          schedulePersist(note);
+          schedulePreviewUpdate(note);
+        });
+        const updateSelectionStat = () => {
+          const note = getSelectedNote();
+          if (note) updateCharStat(note);
+        };
+        bodyInput.addEventListener('mouseup', updateSelectionStat);
+        bodyInput.addEventListener('keyup', e => {
+          if (e.shiftKey || e.key.startsWith('Arrow') || e.key === 'Home' || e.key === 'End' || ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'a')) {
+            updateSelectionStat();
+          }
+        });
+        bodyInput.addEventListener('scroll', () => {
+          if (state.viewMode !== 'split' || scrollRaf) return;
+          scrollRaf = requestAnimationFrame(() => {
+            scrollRaf = null;
+            const maxEd = bodyInput.scrollHeight - bodyInput.clientHeight;
+            const pv = $('previewPane');
+            const maxPv = pv.scrollHeight - pv.clientHeight;
+            if (maxEd > 0 && maxPv > 0) pv.scrollTop = (bodyInput.scrollTop / maxEd) * maxPv;
+          });
+        });
+        bodyInput.addEventListener('keydown', e => {
+          if (bodyInput.readOnly || e.isComposing || e.keyCode === 229) return;
+          if ((e.ctrlKey || e.metaKey) && !e.altKey) {
+            const k = e.key.toLowerCase();
+            if (k === 'b') { e.preventDefault(); insertMarkdownSnippet('bold'); return; }
+            if (k === 'i') { e.preventDefault(); insertMarkdownSnippet('italic'); return; }
+          }
+          if (e.key === 'Tab') {
+            e.preventDefault();
+            const s = bodyInput.selectionStart;
+            const end = bodyInput.selectionEnd;
+            const val = bodyInput.value;
+            if (e.shiftKey || s !== end) {
+              const blockStart = val.lastIndexOf('\n', s - 1) + 1;
+              const blockEndIdx = val.indexOf('\n', end > s && val[end - 1] === '\n' ? end - 1 : end);
+              const blockEnd = blockEndIdx === -1 ? val.length : blockEndIdx;
+              const block = val.slice(blockStart, blockEnd);
+              const lines = block.split('\n');
+              if (e.shiftKey) {
+                let firstDelta = 0;
+                let totalDelta = 0;
+                const nextLines = lines.map((ln, idx) => {
+                  const removed = ln.startsWith('  ') ? 2 : (ln.startsWith('\t') || ln.startsWith(' ') ? 1 : 0);
+                  if (idx === 0) firstDelta = removed;
+                  totalDelta += removed;
+                  return ln.slice(removed);
+                });
+                if (totalDelta > 0) {
+                  replaceTextareaRange(
+                    bodyInput,
+                    blockStart,
+                    blockEnd,
+                    nextLines.join('\n'),
+                    Math.max(blockStart, s - firstDelta),
+                    Math.max(blockStart, end - totalDelta)
+                  );
+                }
+              } else {
+                const nextLines = lines.map(ln => '  ' + ln);
+                replaceTextareaRange(
+                  bodyInput,
+                  blockStart,
+                  blockEnd,
+                  nextLines.join('\n'),
+                  s + 2,
+                  end + lines.length * 2
+                );
+              }
+            } else {
+              replaceTextareaRange(bodyInput, s, end, '  ', s + 2, s + 2);
+            }
+            return;
+          }
+          if (e.key === 'Enter' && !e.shiftKey && !e.ctrlKey && !e.metaKey) {
+            const s = bodyInput.selectionStart;
+            if (s !== bodyInput.selectionEnd) return;
+            const val = bodyInput.value;
+            const lineStart = val.lastIndexOf('\n', s - 1) + 1;
+            const nextNl = val.indexOf('\n', s);
+            const trailingText = val.slice(s, nextNl === -1 ? val.length : nextNl);
+            const currentLine = val.slice(lineStart, s);
+            const taskMatch = currentLine.match(/^(\s*[-*+]\s+\[[ xX]\]\s+)(.*)$/);
+            const ulMatch = !taskMatch && currentLine.match(/^(\s*[-*+]\s+)(.*)$/);
+            const olMatch = !taskMatch && !ulMatch && currentLine.match(/^(\s*)(\d+)\.\s+(.*)$/);
+            const bqMatch = !taskMatch && !ulMatch && !olMatch && currentLine.match(/^(\s*>\s+)(.*)$/);
+            const m = taskMatch || ulMatch || olMatch || bqMatch;
+            if (!m) return;
+            e.preventDefault();
+            const prefixContent = olMatch ? m[3] : m[2];
+            const isEmptyItem = prefixContent.trim() === '' && trailingText.trim() === '';
+            if (isEmptyItem) {
+              replaceTextareaRange(bodyInput, lineStart, s, '', lineStart, lineStart);
+            } else {
+              const nextPrefix = taskMatch
+                ? m[1].replace(/\[[ xX]\]/, '[ ]')
+                : (ulMatch || bqMatch)
+                  ? m[1]
+                  : `${m[1]}${Number(m[2]) + 1}. `;
+              replaceTextareaRange(bodyInput, s, s, '\n' + nextPrefix, s + 1 + nextPrefix.length, s + 1 + nextPrefix.length);
+            }
+          }
+        });
+
+        // Preview interactions: task checkbox toggle (skips fenced code blocks) + code block copy
+        $('previewPane').addEventListener('change', e => {
+          const cb = e.target.closest('input[data-task-idx]');
+          if (!cb) return;
+          const note = getSelectedNote();
+          if (!note || note.is_trashed) { cb.checked = !cb.checked; return; }
+          const targetIdx = Number(cb.dataset.taskIdx);
+          let cur = 0;
+          let activeFence = null;
+          note.body = note.body.replace(/\r\n?/g, '\n').split('\n').map(line => {
+            if (!activeFence) {
+              const fm = matchFenceStart(line);
+              if (fm) { activeFence = fm; return line; }
+              if (TASK_LINE_RE.test(line)) {
+                if (cur++ === targetIdx) return line.replace(/\[[ xX]\]/, cb.checked ? '[x]' : '[ ]');
+              }
+            } else if (isFenceClose(line, activeFence)) {
+              activeFence = null;
+            }
+            return line;
+          }).join('\n');
+          note.updated_at = nowMs();
+          lastPreviewKey = { body: note.body, readOnly: Boolean(note.is_trashed) };
+          $('noteBodyInput').value = note.body;
+          if (cb.nextElementSibling) cb.nextElementSibling.classList.toggle('task-done', cb.checked);
+          noteMetricsCache.delete(note);
+          const m = getNoteMetrics(note);
+          updateCharStat(note, m);
+          $('statLines').textContent = `${m.lines} 行`;
+          updateActiveCardInPlace(note);
+          saveNoteImmediate(note);
+        });
+
+        $('previewPane').addEventListener('click', e => {
+          const copyBtn = e.target.closest('[data-copy-code]');
+          if (!copyBtn) return;
+          const codeEl = copyBtn.parentElement && copyBtn.parentElement.querySelector('code');
+          if (!codeEl) return;
+          const text = codeEl.textContent || '';
+          copyTextToClipboard(text, () => {
+            copyBtn.textContent = '已复制';
+            setTimeout(() => { copyBtn.textContent = '复制'; }, 1400);
+          });
+        });
+
+        // Note metadata actions
+        $('noteNotebookSelect').addEventListener('change', e => {
+          const note = getSelectedNote();
+          if (!note || note.is_trashed) return;
+          note.notebook_id = e.target.value;
+          note.updated_at = nowMs();
+          saveNoteImmediate(note);
+          renderSidebar();
+          renderNoteList();
+        });
+        $('btnToggleTodo').addEventListener('click', () => {
+          const note = getSelectedNote();
+          if (!note || note.is_trashed) return;
+          if (!note.is_todo) { note.is_todo = true; note.todo_completed = false; }
+          else if (!note.todo_completed) { note.todo_completed = true; }
+          else { note.is_todo = false; note.todo_completed = false; }
+          note.updated_at = nowMs();
+          saveNoteImmediate(note);
+          renderAll();
+        });
+        $('btnTogglePin').addEventListener('click', () => {
+          const note = getSelectedNote();
+          if (!note || note.is_trashed) return;
+          note.is_pinned = !note.is_pinned;
+          note.updated_at = nowMs();
+          saveNoteImmediate(note);
+          $('btnTogglePin').textContent = note.is_pinned ? '⭐ 已置顶' : '☆ 置顶';
+          renderSidebar();
+          renderNoteList();
+        });
+        $('btnDuplicateNote').addEventListener('click', () => {
+          const src = getSelectedNote();
+          if (!src) return;
+          const t = nowMs();
+          const copy = {
+            ...src,
+            id: uid(),
+            title: (src.title || '无标题笔记') + ' (副本)',
+            tags: [...(src.tags || [])],
+            is_trashed: false,
+            created_at: t,
+            updated_at: t
+          };
+          state.notes.unshift(copy);
+          if (state.filterType === 'trash') {
+            state.filterType = 'all';
+            state.filterValue = null;
+          }
+          state.selectedNoteId = copy.id;
+          saveNoteImmediate(copy);
+          renderAll();
+          showToast('已创建笔记副本', 'success');
+        });
+        $('btnExportMd').addEventListener('click', () => {
+          const note = getSelectedNote();
+          if (!note) return;
+          const fname = `${sanitizeFilename(note.title)}.md`;
+          triggerDownload(new Blob([formatNoteMarkdown(note)], { type: 'text/markdown;charset=utf-8' }), fname);
+          showToast(`已导出 ${fname}`, 'success');
+        });
+        $('btnPrintNote').addEventListener('click', () => {
+          const note = getSelectedNote();
+          if (!note) return;
+          if (state.viewMode === 'edit') {
+            $('previewPane').innerHTML = renderMarkdown(note.body, true);
+            lastPreviewKey = { body: null, readOnly: null };
+          }
+          window.print();
+        });
+        const toggleOutline = () => {
+          state.showOutline = !state.showOutline;
+          saveUiPrefs();
+          $('outlinePane').classList.toggle('hidden', !state.showOutline);
+          $('btnToggleOutline').classList.toggle('btn-primary', state.showOutline);
+          $('btnToggleOutline').classList.toggle('btn-secondary', !state.showOutline);
+          const note = getSelectedNote();
+          if (state.showOutline && note) renderOutline(getNoteMetrics(note).headings);
+        };
+        $('btnToggleOutline').addEventListener('click', toggleOutline);
+        $('btnCloseOutline').addEventListener('click', () => { if (state.showOutline) toggleOutline(); });
+        $('outlineList').addEventListener('click', e => {
+          const btn = e.target.closest('[data-jump-heading]');
+          if (!btn) return;
+          const idx = Number(btn.dataset.jumpHeading);
+          const h = currentHeadings[idx];
+          if (!h) return;
+          if (state.viewMode !== 'edit') {
+            const target = $('previewPane').querySelector(`[data-heading-idx="${idx}"]`);
+            if (target) target.scrollIntoView({ behavior: 'smooth', block: 'start' });
+          }
+          if (state.viewMode !== 'preview') {
+            const ta = $('noteBodyInput');
+            ta.focus();
+            ta.setSelectionRange(h.offset, h.offset);
+            const approxLines = ta.value.slice(0, h.offset).split('\n').length - 1;
+            ta.scrollTop = Math.max(0, approxLines * 24 - 40);
+          }
+        });
+        $('btnShortcuts').addEventListener('click', () => openModal('modalShortcuts'));
+        $('btnTrashNote').addEventListener('click', () => {
+          const note = getSelectedNote();
+          if (!note || note.is_trashed) return;
+          note.is_trashed = true;
+          note.updated_at = nowMs();
+          const nextVisible = getFilteredNotes()[0];
+          state.selectedNoteId = nextVisible ? nextVisible.id : null;
+          saveNoteImmediate(note);
+          renderAll();
+          showToast('笔记已移至回收站', 'info', {
+            label: '撤销',
+            onClick: () => {
+              if (!state.notes.includes(note) || !note.is_trashed) return;
+              note.is_trashed = false;
+              note.updated_at = nowMs();
+              state.selectedNoteId = note.id;
+              saveNoteImmediate(note);
+              renderAll();
+              showToast('已撤销移至回收站', 'success');
+            }
+          });
+        });
+        $('btnRestoreNote').addEventListener('click', () => {
+          const note = getSelectedNote();
+          if (!note) return;
+          note.is_trashed = false;
+          note.updated_at = nowMs();
+          if (state.filterType === 'trash') {
+            const remainingTrash = getFilteredNotes();
+            if (remainingTrash.length) {
+              state.selectedNoteId = remainingTrash[0].id;
+            } else {
+              state.filterType = 'all';
+              state.filterValue = null;
+              state.selectedNoteId = note.id;
+            }
+          }
+          saveNoteImmediate(note);
+          renderAll();
+          showToast('笔记已从回收站恢复', 'success');
+        });
+        $('btnPurgeNote').addEventListener('click', () => {
+          const note = getSelectedNote();
+          if (!note) return;
+          openConfirm('彻底删除笔记', `确定永久删除「${note.title || '无标题笔记'}」吗？删除后无法恢复。`, () => {
+            const delId = note.id;
+            pendingNotes.delete(delId);
+            state.notes = state.notes.filter(n => n.id !== delId);
+            const nextVisible = getFilteredNotes()[0];
+            state.selectedNoteId = nextVisible ? nextVisible.id : null;
+            persistImmediate(() => tauriInvoke('delete_note_permanently', { id: delId }));
+            renderAll();
+            showToast('笔记已彻底删除');
+          });
+        });
+
+        // View mode switcher
+        document.querySelectorAll('.view-mode-btn').forEach(btn => {
+          btn.addEventListener('click', () => {
+            state.viewMode = btn.dataset.mode;
+            saveUiPrefs();
+            renderEditor();
+          });
+        });
+
+        // Tags add / remove
+        $('tagInput').addEventListener('keydown', e => {
+          if (e.isComposing || e.keyCode === 229) return;
+          if (e.key !== 'Enter' && e.key !== ',') return;
+          e.preventDefault();
+          const note = getSelectedNote();
+          const parts = e.target.value.split(/[,，]/).map(v => v.trim().replace(/^#/, '')).filter(Boolean);
+          if (!note || note.is_trashed || !parts.length) return;
+          if (!Array.isArray(note.tags)) note.tags = [];
+          let added = false;
+          for (const val of parts) {
+            if (!note.tags.includes(val)) { note.tags.push(val); added = true; }
+          }
+          if (added) {
+            note.updated_at = nowMs();
+            saveNoteImmediate(note);
+            renderAll();
+          }
+          e.target.value = '';
+        });
+        $('noteTagsContainer').addEventListener('click', e => {
+          const btn = e.target.closest('[data-remove-tag]');
+          if (!btn) return;
+          const note = getSelectedNote();
+          if (!note || note.is_trashed) return;
+          note.tags = (note.tags || []).filter(t => t !== btn.dataset.removeTag);
+          note.updated_at = nowMs();
+          saveNoteImmediate(note);
+          renderAll();
+        });
+
+        // Markdown toolbar
+        $('mdToolbar').addEventListener('click', e => {
+          const btn = e.target.closest('[data-md]');
+          if (btn) insertMarkdownSnippet(btn.dataset.md);
+        });
+
+        // Modal close buttons & backdrop click
+        document.querySelectorAll('[data-close-modal]').forEach(btn => {
+          btn.addEventListener('click', () => closeModal(btn.dataset.closeModal));
+        });
+        document.querySelectorAll('.modal-backdrop').forEach(bd => {
+          bd.addEventListener('click', e => { if (e.target === bd) closeModal(bd.id); });
+        });
+
+        // Confirm modal action
+        $('btnConfirmOk').addEventListener('click', () => {
+          const cb = state.confirmCallback;
+          state.confirmCallback = null;
+          closeModal('modalConfirm');
+          if (typeof cb === 'function') cb();
+        });
+
+        // Notebook modal
+        $('btnNewNotebook').addEventListener('click', () => openNotebookModal(null));
+        $('nbIconPicker').addEventListener('click', e => {
+          const btn = e.target.closest('[data-nb-icon]');
+          if (!btn) return;
+          state.selectedNbIcon = btn.dataset.nbIcon;
+          renderNbIconPicker();
+        });
+        $('newNbTitle').addEventListener('keydown', e => { if (!e.isComposing && e.keyCode !== 229 && e.key === 'Enter') { e.preventDefault(); $('btnConfirmNewNb').click(); } });
+        $('btnConfirmNewNb').addEventListener('click', () => {
+          const title = $('newNbTitle').value.trim();
+          if (!title) { showToast('请输入笔记本名称', 'error'); return; }
+          const t = nowMs();
+          const parentId = $('newNbParent').value || null;
+          if (state.editingNotebookId) {
+            const nb = state.notebooks.find(n => n.id === state.editingNotebookId);
+            if (nb) {
+              const excluded = getDescendantNotebookIds(nb.id);
+              nb.title = title;
+              nb.icon = state.selectedNbIcon || nb.icon || '📁';
+              nb.parent_id = (parentId && !excluded.has(parentId)) ? parentId : null;
+              nb.updated_at = t;
+              notebooksVersion++;
+              persistImmediate(() => tauriInvoke('save_notebook', { notebook: nb }));
+              showToast(`已更新笔记本「${title}」`, 'success');
+            }
+          } else {
+            const nb = {
+              id: uid(),
+              title,
+              parent_id: parentId,
+              icon: state.selectedNbIcon || (parentId ? '📂' : '📁'),
+              created_at: t,
+              updated_at: t
+            };
+            state.notebooks.push(nb);
+            notebooksVersion++;
+            state.filterType = 'notebook';
+            state.filterValue = nb.id;
+            persistImmediate(() => tauriInvoke('save_notebook', { notebook: nb }));
+            showToast(`已创建笔记本「${title}」`, 'success');
+          }
+          closeModal('modalNotebook');
+          renderAll();
+        });
+
+        // ZIP backup & restore
+        $('btnOpenZipModal').addEventListener('click', openZipModal);
+        $('btnExportZip').addEventListener('click', () => withBusy($('btnExportZip'), '正在打包...', async () => {
+          try {
+            let zipBytes;
+            let rawBytes = estimateWorkspaceBytes();
+            if (IS_TAURI) {
+              await flushPersistNow();
+              const buf = await tauriInvoke('export_zip_archive');
+              zipBytes = buf instanceof Uint8Array ? buf : new Uint8Array(buf);
+            } else {
+              const built = await buildWorkspaceZipUint8();
+              zipBytes = built.zipBytes;
+              rawBytes = built.rawBytes;
+            }
+            const fname = `kelonote-backup-${formatTimestampTag()}.zip`;
+            triggerDownload(new Blob([zipBytes], { type: 'application/zip' }), fname);
+            const ratio = rawBytes > 0 ? Math.max(0, Math.round((1 - zipBytes.length / rawBytes) * 100)) : 0;
+            const log = $('zipLog');
+            log.classList.remove('hidden');
+            log.textContent = `✅ 已导出 ${fname}（压缩后 ${fmtBytes(zipBytes.length)}，体积压缩约 ${ratio}%）`;
+            showToast('ZIP 压缩备份已导出', 'success');
+          } catch (err) {
+            showToast('ZIP 导出失败: ' + (err && err.message ? err.message : err), 'error');
+          }
+        }));
+
+        const parseFrontmatter = raw => {
+          const norm = raw.replace(/^\uFEFF/, '').replace(/\r\n?/g, '\n');
+          const m = norm.match(/^---\n([\s\S]*?)\n---\n?([\s\S]*)$/);
+          if (!m) return { meta: {}, listTags: null, body: norm };
+          const meta = {};
+          let listTags = null;
+          let inTagsList = false;
+          for (const line of m[1].split('\n')) {
+            if (inTagsList) {
+              const li = line.match(/^\s+-\s+(.*)$/);
+              if (li) {
+                const rawItem = li[1].trim();
+                const val = (rawItem.startsWith('"') && rawItem.endsWith('"')) || (rawItem.startsWith("'") && rawItem.endsWith("'"))
+                  ? unescapeYamlStr(rawItem.slice(1, -1))
+                  : rawItem;
+                if (val) listTags.push(val);
+                continue;
+              }
+              inTagsList = false;
+            }
+            const kv = line.match(/^([a-zA-Z0-9_]+):\s*(.*)$/);
+            if (kv) {
+              const key = kv[1];
+              const rawVal = kv[2].trim();
+              if (key === 'tags' && rawVal === '') {
+                listTags = [];
+                inTagsList = true;
+              } else {
+                meta[key] = (rawVal.startsWith('"') && rawVal.endsWith('"')) || (rawVal.startsWith("'") && rawVal.endsWith("'"))
+                  ? unescapeYamlStr(rawVal.slice(1, -1))
+                  : rawVal;
+              }
+            }
+          }
+          return { meta, listTags, body: m[2].replace(/^\n+/, '') };
+        };
+
+        const importMarkdownFiles = async files => {
+          if (!files.length) return;
+          const targetNb = state.filterType === 'notebook' && state.filterValue
+            ? state.filterValue : (state.notebooks[0] ? state.notebooks[0].id : null);
+          if (!targetNb) return;
+          const importedNotes = [];
+          for (const file of files) {
+            if (file.size > 16 * 1024 * 1024) {
+              showToast(`已跳过超大文件 ${file.name}（超过 16 MB）`, 'error');
+              continue;
+            }
+            const raw = await file.text();
+            const { meta, listTags, body } = parseFrontmatter(raw);
+            const fallbackTitle = file.name.replace(/\.(md|markdown|txt)$/i, '') || '导入笔记';
+            const title = meta.title || fallbackTitle;
+            let tags = ['导入'];
+            if (listTags !== null) {
+              tags = listTags;
+            } else if (typeof meta.tags === 'string' && meta.tags.startsWith('[') && meta.tags.endsWith(']')) {
+              let parsed = [];
+              try {
+                const j = JSON.parse(meta.tags);
+                if (Array.isArray(j)) parsed = j.map(x => String(x).trim()).filter(Boolean);
+              } catch (_) {
+                parsed = meta.tags.slice(1, -1).split(',')
+                  .map(x => {
+                    const item = x.trim();
+                    return item.startsWith('"') && item.endsWith('"') ? unescapeYamlStr(item.slice(1, -1)) : item;
+                  })
+                  .filter(Boolean);
+              }
+              tags = parsed;
+            }
+            const t = nowMs();
+            const note = {
+              id: uid(),
+              notebook_id: targetNb,
+              title,
+              body,
+              is_todo: meta.is_todo === 'true',
+              todo_completed: meta.todo_completed === 'true',
+              is_pinned: meta.is_pinned === 'true',
+              is_trashed: false,
+              tags,
+              created_at: Number(meta.created_at) || t,
+              updated_at: Number(meta.updated_at) || t
+            };
+            state.notes.unshift(note);
+            importedNotes.push(note);
+            state.selectedNoteId = note.id;
+          }
+          if (!importedNotes.length) return;
+          await persistImmediate(() => tauriInvoke('save_notes_batch', { notes: importedNotes }));
+          renderAll();
+          updateZipStatsBox();
+          const log = $('zipLog');
+          log.classList.remove('hidden');
+          log.textContent = `✅ 已成功导入 ${importedNotes.length} 篇 Markdown 笔记`;
+          showToast(`已导入 ${importedNotes.length} 篇 Markdown 文件`, 'success');
+        };
+
+        const importZipFile = async file => {
+          if (!file) return;
+          if (file.size > 80 * 1024 * 1024) throw new Error('ZIP 文件体积超过 80 MB 安全限制');
+          const bytes = new Uint8Array(await file.arrayBuffer());
+          let snap;
+          if (IS_TAURI) {
+            await flushPersistNow();
+            snap = await tauriInvoke('import_zip_archive', bytes);
+            await applyRestoredSnapshot(snap, { skipTauriImport: true, replaceAll: true });
+          } else {
+            snap = await parseWorkspaceZipUint8(bytes);
+            await applyRestoredSnapshot(snap);
+          }
+          updateZipStatsBox();
+          const log = $('zipLog');
+          log.classList.remove('hidden');
+          log.textContent = `✅ 已从 ${file.name} 恢复 ${snap.notebooks.length} 个笔记本与 ${snap.notes.length} 篇笔记`;
+          showToast('ZIP 备份恢复成功', 'success');
+        };
+
+        $('inputImportMd').addEventListener('change', async e => {
+          try { await importMarkdownFiles(Array.from(e.target.files || [])); }
+          catch (err) { showToast('Markdown 导入失败: ' + (err && err.message ? err.message : err), 'error'); }
+          finally { e.target.value = ''; }
+        });
+
+        $('inputImportZip').addEventListener('change', async e => {
+          try { await importZipFile(e.target.files && e.target.files[0]); }
+          catch (err) { showToast('ZIP 恢复失败: ' + (err && err.message ? err.message : err), 'error'); }
+          finally { e.target.value = ''; }
+        });
+
+        // Drag & drop .md / .zip import
+        let dragDepth = 0;
+        const dropOverlay = $('dropOverlay');
+        window.addEventListener('dragenter', e => {
+          if (!e.dataTransfer || !Array.from(e.dataTransfer.types || []).includes('Files')) return;
+          e.preventDefault();
+          dragDepth++;
+          dropOverlay.classList.remove('hidden');
+        });
+        window.addEventListener('dragover', e => {
+          if (!e.dataTransfer || !Array.from(e.dataTransfer.types || []).includes('Files')) return;
+          e.preventDefault();
+        });
+        window.addEventListener('dragleave', () => {
+          if (dragDepth > 0) dragDepth--;
+          if (dragDepth === 0) dropOverlay.classList.add('hidden');
+        });
+        window.addEventListener('drop', async e => {
+          dragDepth = 0;
+          dropOverlay.classList.add('hidden');
+          const files = Array.from((e.dataTransfer && e.dataTransfer.files) || []);
+          if (!files.length) return;
+          e.preventDefault();
+          const zipFile = files.find(f => /\.zip$/i.test(f.name));
+          const mdFiles = files.filter(f => /\.(md|markdown|txt)$/i.test(f.name));
+          try {
+            if (zipFile) await importZipFile(zipFile);
+            if (mdFiles.length) await importMarkdownFiles(mdFiles);
+            if (!zipFile && !mdFiles.length) showToast('请拖入 .md / .markdown / .txt 或 .zip 文件', 'error');
+          } catch (err) {
+            showToast('拖放导入失败: ' + (err && err.message ? err.message : err), 'error');
+          }
+        });
+
+        // WebDAV modal
+        $('btnOpenWebdavModal').addEventListener('click', renderWebdavModal);
+        $('btnToggleWdPass').addEventListener('click', () => {
+          const input = $('wdPass');
+          input.type = input.type === 'password' ? 'text' : 'password';
+        });
+        document.querySelectorAll('[data-preset]').forEach(btn => {
+          btn.addEventListener('click', () => {
+            const map = {
+              nutstore: { url: 'https://dav.jianguoyun.com/dav/', dir: '/KeloNoteBackups' },
+              nextcloud: { url: 'https://cloud.example.com/remote.php/dav/files/username/', dir: '/KeloNoteBackups' },
+              alist: { url: 'https://alist.example.com/dav/', dir: '/KeloNoteBackups' }
+            };
+            $('wdUrl').value = map[btn.dataset.preset].url;
+            $('wdDir').value = map[btn.dataset.preset].dir;
+          });
+        });
+
+        const readWebdavForm = () => ({
+          url: $('wdUrl').value.trim(),
+          username: $('wdUser').value.trim(),
+          password: $('wdPass').value,
+          remote_dir: $('wdDir').value.trim() || '/KeloNoteBackups'
+        });
+
+        const syncRemoteWebdavList = async cfg => {
+          const list = await tauriInvoke('webdav_list_backups', { config: cfg });
+          state.webdavSnaps = list.map(x => ({
+            filename: x.name, createdAt: nowMs(), lastModified: x.last_modified || '', noteCount: 0, sizeBytes: x.size_bytes || 0, remote: true
+          }));
+          renderWebdavList();
+          return list;
+        };
+
+        const validateWebdavUrl = cfg => {
+          const u = cfg.url || '';
+          if ((!u.startsWith('https://') && !u.startsWith('http://')) || /[?#\x00-\x1f]/.test(u)) {
+            showToast('请输入有效的 WebDAV 地址（https:// 或 http://，不含 ?/#）', 'error');
+            return false;
+          }
+          const rest = u.replace(/^https?:\/\//, '');
+          const host = rest.split('/')[0].trim();
+          if (!host || /\s/.test(host)) {
+            showToast('WebDAV 地址缺少有效主机名', 'error');
+            return false;
+          }
+          if ((cfg.remote_dir || '').split('/').some(seg => seg.trim() === '..' || seg.includes('\\'))) {
+            showToast('远程备份目录包含非法路径段', 'error');
+            return false;
+          }
+          return true;
+        };
+
+        $('btnWebdavSave').addEventListener('click', () => {
+          const cfg = readWebdavForm();
+          if (!validateWebdavUrl(cfg)) return;
+          state.webdavConfig = cfg;
+          try { localStorage.setItem(WEBDAV_KEY, JSON.stringify(cfg)); } catch (_) {}
+          showToast('WebDAV 配置已保存', 'success');
+        });
+
+        $('btnWebdavTest').addEventListener('click', () => withBusy($('btnWebdavTest'), '连接测试中...', async () => {
+          const cfg = readWebdavForm();
+          if (!validateWebdavUrl(cfg)) return;
+          if (IS_TAURI) {
+            try { showToast(await tauriInvoke('test_webdav', { config: cfg }), 'success'); }
+            catch (err) { showToast(String(err), 'error'); }
+          } else {
+            showToast(`配置格式校验通过（${cfg.url}），原生端将通过 Rust 直连`, 'success');
+          }
+        }));
+
+        $('btnWebdavBackup').addEventListener('click', () => withBusy($('btnWebdavBackup'), '正在压缩备份...', async () => {
+          const cfg = readWebdavForm();
+          if (!validateWebdavUrl(cfg)) return;
+          state.webdavConfig = cfg;
+          try { localStorage.setItem(WEBDAV_KEY, JSON.stringify(cfg)); } catch (_) {}
+          await flushPersistNow();
+
+          if (IS_TAURI) {
+            try {
+              const res = await tauriInvoke('webdav_backup_now', { config: cfg });
+              showToast(`已上传 ${res.filename} (${fmtBytes(res.compressed_bytes)})`, 'success');
+              await syncRemoteWebdavList(cfg);
+            } catch (err) { showToast('WebDAV 备份失败: ' + err, 'error'); }
+          } else {
+            const { zipBytes, snapshot } = await buildWorkspaceZipUint8();
+            const filename = `kelonote-webdav-${formatTimestampTag()}.zip`;
+            state.webdavSnaps.unshift({ filename, createdAt: nowMs(), noteCount: snapshot.notes.length, sizeBytes: zipBytes.length, snapshot });
+            state.webdavSnaps = state.webdavSnaps.slice(0, 8);
+            try { localStorage.setItem(WEBDAV_SIM_KEY, JSON.stringify(state.webdavSnaps)); } catch (_) {}
+            renderWebdavList();
+            showToast(`已生成 WebDAV 压缩快照 ${filename} (${fmtBytes(zipBytes.length)})`, 'success');
+          }
+        }));
+
+        $('btnWebdavRefresh').addEventListener('click', () => withBusy($('btnWebdavRefresh'), '刷新中...', async () => {
+          if (IS_TAURI) {
+            const cfg = readWebdavForm();
+            if (!validateWebdavUrl(cfg)) return;
+            try {
+              const list = await syncRemoteWebdavList(cfg);
+              showToast(`已刷新 ${list.length} 份远程快照`, 'success');
+            } catch (err) { showToast(String(err), 'error'); }
+          } else {
+            renderWebdavList();
+            showToast('已刷新本地模拟 WebDAV 快照列表');
+          }
+        }));
+
+        $('webdavBackupList').addEventListener('click', async e => {
+          const delBtn = e.target.closest('[data-wd-delete]');
+          if (delBtn) {
+            const filename = delBtn.dataset.wdDelete;
+            const entry = state.webdavSnaps.find(s => s.filename === filename);
+            if (!entry) return;
+            openConfirm('删除备份快照', `确定删除备份快照「${entry.filename}」吗？`, () => {
+              withBusy(delBtn, '...', async () => {
+                if (IS_TAURI && entry.remote) {
+                  try {
+                    await tauriInvoke('webdav_delete_backup', { config: readWebdavForm(), filename: entry.filename });
+                  } catch (err) { showToast('删除远程快照失败: ' + err, 'error'); return; }
+                }
+                state.webdavSnaps = state.webdavSnaps.filter(s => s.filename !== filename);
+                if (!IS_TAURI) {
+                  try { localStorage.setItem(WEBDAV_SIM_KEY, JSON.stringify(state.webdavSnaps)); } catch (_) {}
+                }
+                renderWebdavList();
+                showToast(`已删除快照 ${entry.filename}`);
+              });
+            });
+            return;
+          }
+          const btn = e.target.closest('[data-wd-restore]');
+          if (!btn) return;
+          const filename = btn.dataset.wdRestore;
+          const entry = state.webdavSnaps.find(s => s.filename === filename);
+          if (!entry) return;
+          openConfirm('恢复云端备份', `确定从快照「${entry.filename}」合并恢复工作区吗？相同 ID 的笔记将被快照版本覆盖。`, () => {
+            withBusy(btn, '恢复中...', async () => {
+              if (IS_TAURI && entry.remote) {
+                try {
+                  const snap = await tauriInvoke('webdav_restore_backup', { config: readWebdavForm(), filename: entry.filename });
+                  await applyRestoredSnapshot(snap, { skipTauriImport: true, replaceAll: true });
+                  closeModal('modalWebdav');
+                  showToast(`已从远程快照 ${entry.filename} 恢复`, 'success');
+                } catch (err) { showToast('恢复失败: ' + err, 'error'); }
+              } else if (entry.snapshot) {
+                await applyRestoredSnapshot(entry.snapshot);
+                closeModal('modalWebdav');
+                showToast(`已从快照 ${entry.filename} 恢复工作区`, 'success');
+              }
+            });
+          });
+        });
+
+        // In-note Find Bar (Ctrl/Cmd+F)
+        const findBar = $('findBar');
+        const findInput = $('findInput');
+        const findCount = $('findCount');
+        let findMatches = [];
+        let findCursor = -1;
+
+        const computeFindMatches = () => {
+          const q = findInput.value;
+          findMatches = [];
+          if (!q) { findCursor = -1; findCount.textContent = '0 / 0'; return; }
+          const text = ($('noteBodyInput').value || '').toLowerCase();
+          const needle = q.toLowerCase();
+          let pos = 0;
+          while ((pos = text.indexOf(needle, pos)) !== -1) {
+            findMatches.push({ start: pos, end: pos + needle.length });
+            pos += Math.max(1, needle.length);
+          }
+          if (!findMatches.length) { findCursor = -1; findCount.textContent = '0 / 0'; }
+          else {
+            if (findCursor < 0 || findCursor >= findMatches.length) findCursor = 0;
+            findCount.textContent = `${findCursor + 1} / ${findMatches.length}`;
+          }
+        };
+
+        const jumpToFindMatch = (delta = 0, focusEditor = false) => {
+          if (!findMatches.length) computeFindMatches();
+          if (!findMatches.length) return;
+          if (delta !== 0) findCursor = (findCursor + delta + findMatches.length) % findMatches.length;
+          const m = findMatches[findCursor];
+          findCount.textContent = `${findCursor + 1} / ${findMatches.length}`;
+          if (state.viewMode === 'preview') {
+            state.viewMode = 'split';
+            saveUiPrefs();
+            renderEditor();
+          }
+          const ta = $('noteBodyInput');
+          ta.setSelectionRange(m.start, m.end);
+          const approxLines = ta.value.slice(0, m.start).split('\n').length - 1;
+          ta.scrollTop = Math.max(0, approxLines * 24 - 60);
+          if (focusEditor) ta.focus();
+          else findInput.focus();
+        };
+
+        const openFindBar = () => {
+          if (!getSelectedNote()) return;
+          findBar.classList.remove('hidden');
+          const ta = $('noteBodyInput');
+          if (ta && ta.selectionEnd > ta.selectionStart && ta.selectionEnd - ta.selectionStart <= 80) {
+            findInput.value = ta.value.slice(ta.selectionStart, ta.selectionEnd);
+          }
+          findCursor = 0;
+          computeFindMatches();
+          findInput.focus();
+          findInput.select();
+        };
+
+        const closeFindBar = (focusEditor = false) => {
+          findBar.classList.add('hidden');
+          findMatches = [];
+          findCursor = -1;
+          if (focusEditor && state.viewMode !== 'preview') $('noteBodyInput').focus();
+        };
+
+        syncFindBarOnNoteChange = (hasNote) => {
+          if (findBar.classList.contains('hidden')) return;
+          if (!hasNote) { closeFindBar(false); return; }
+          computeFindMatches();
+        };
+
+        findInput.addEventListener('input', () => { findCursor = 0; computeFindMatches(); if (findMatches.length) jumpToFindMatch(0, false); });
+        findInput.addEventListener('keydown', e => {
+          if (e.isComposing || e.keyCode === 229) return;
+          if (e.key === 'Enter') { e.preventDefault(); jumpToFindMatch(e.shiftKey ? -1 : 1, false); }
+          else if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); closeFindBar(true); }
+        });
+        $('btnFindNext').addEventListener('click', () => jumpToFindMatch(1, false));
+        $('btnFindPrev').addEventListener('click', () => jumpToFindMatch(-1, false));
+        $('btnCloseFind').addEventListener('click', () => closeFindBar(true));
+
+        // Global keyboard shortcuts & flush before unload
+        const hasOpenModal = () => Boolean(document.querySelector('.modal-backdrop:not(.hidden)'));
+        document.addEventListener('keydown', e => {
+          if (e.isComposing || e.keyCode === 229) return;
+          if (e.key === 'Escape') {
+            if (hasOpenModal()) { closeAllModals(); return; }
+            if (!findBar.classList.contains('hidden')) { closeFindBar(true); return; }
+            return;
+          }
+          if (e.key === 'Enter' && !$('modalConfirm').classList.contains('hidden')) {
+            e.preventDefault();
+            $('btnConfirmOk').click();
+            return;
+          }
+          if (hasOpenModal() || !(e.ctrlKey || e.metaKey) || e.altKey) return;
+          const k = e.key.toLowerCase();
+          if (k === 's') { e.preventDefault(); flushPersistNow(); showToast('已保存当前笔记', 'success'); }
+          else if (k === 'k') { e.preventDefault(); searchInput.focus(); searchInput.select(); }
+          else if (k === 'f' && !e.shiftKey) { e.preventDefault(); openFindBar(); }
+          else if (k === 'n') { e.preventDefault(); createNewNote(false); }
+          else if (k === 'e') {
+            e.preventDefault();
+            const order = ['edit', 'split', 'preview'];
+            state.viewMode = order[(order.indexOf(state.viewMode) + 1) % order.length];
+            saveUiPrefs();
+            renderEditor();
+          }
+          else if (e.shiftKey && k === 'o') {
+            e.preventDefault();
+            toggleOutline();
+          }
+          else if (k === '/') {
+            e.preventDefault();
+            openModal('modalShortcuts');
+          }
+        });
+        document.addEventListener('visibilitychange', () => {
+          if (document.visibilityState === 'hidden') flushPersistOnUnload();
+        });
+        window.addEventListener('pagehide', flushPersistOnUnload);
+        window.addEventListener('beforeunload', flushPersistOnUnload);
+      }
+
+      bindEvents();
+      initWorkspace();
+    })();
+  </script>
+</body>
+</html>

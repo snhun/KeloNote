@@ -1,0 +1,32 @@
+[package]
+name = "kelonote"
+# 版本号由 GitHub Actions 手动发布工作流统一注入（默认 1.0.0）
+version = "1.0.0"
+description = "KeloNote（柯洛笔记）- 轻量级全平台原生 Markdown 笔记应用（SQLite FTS5 / WebDAV / ZIP 备份）"
+authors = ["KeloNote Contributors"]
+license = "MIT"
+edition = "2021"
+
+[lib]
+name = "kelonote_lib"
+crate-type = ["staticlib", "cdylib", "rlib"]
+
+[build-dependencies]
+tauri-build = { version = "2", features = [] }
+
+[dependencies]
+tauri = { version = "2", features = [] }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+rusqlite = { version = "0.32", features = ["bundled", "modern_sqlite"] }
+chrono = { version = "0.4", default-features = false, features = ["clock", "std"] }
+zip = { version = "2.2", default-features = false, features = ["deflate"] }
+reqwest = { version = "0.12", default-features = false, features = ["rustls-tls", "blocking"] }
+quick-xml = "0.36"
+
+[profile.release]
+panic = "abort"
+codegen-units = 1
+lto = true
+opt-level = "s"
+strip = true

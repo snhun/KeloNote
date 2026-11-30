@@ -1,0 +1,484 @@
+use crate::models::{RemoteBackupEntry, WebDavConfig};
+use quick_xml::events::Event;
+use quick_xml::Reader;
+use reqwest::blocking::{Client, RequestBuilder};
+use reqwest::Method;
+use std::io::Read;
+use std::sync::OnceLock;
+use std::time::Duration;
+
+const MAX_DOWNLOAD_BYTES: u64 = 80 * 1024 * 1024; // 80 MiB 远程下载上限，防止内存耗尽
+const MAX_PROPFIND_BYTES: u64 = 4 * 1024 * 1024; // 4 MiB PROPFIND XML 响应上限
+const PROPFIND_MIN_BODY: &str = r#"<?xml version="1.0" encoding="utf-8"?><d:propfind xmlns:d="DAV:"><d:prop><d:resourcetype/><d:getcontentlength/><d:getlastmodified/></d:prop></d:propfind>"#;
+
+static HTTP_CLIENT: OnceLock<Result<Client, String>> = OnceLock::new();
+
+fn client() -> Result<&'static Client, String> {
+    let res = HTTP_CLIENT.get_or_init(|| {
+        Client::builder()
+            .connect_timeout(Duration::from_secs(10))
+            .timeout(Duration::from_secs(120))
+            .pool_idle_timeout(Duration::from_secs(30))
+            .pool_max_idle_per_host(2)
+            .user_agent(concat!("KeloNote-WebDAV/", env!("CARGO_PKG_VERSION")))
+            .build()
+            .map_err(|e| format!("初始化 HTTP 客户端失败: {e}"))
+    });
+    res.as_ref().map_err(|e| e.clone())
+}
+
+fn apply_auth(req: RequestBuilder, cfg: &WebDavConfig) -> RequestBuilder {
+    if cfg.username.is_empty() && cfg.password.is_empty() {
+        req
+    } else {
+        req.basic_auth(&cfg.username, Some(&cfg.password))
+    }
+}
+
+fn format_http_error(action: &str, code: u16) -> String {
+    match code {
+        401 => format!("{action}失败 (HTTP 401)：认证未通过，请检查用户名与应用专用密码"),
+        403 => format!("{action}失败 (HTTP 403)：无访问权限，请检查远程目录权限"),
+        405 => format!("{action}失败 (HTTP 405)：服务端不支持 WebDAV 方法，请确认地址正确"),
+        _ => format!("{action}返回错误状态码: HTTP {code}"),
+    }
+}
+
+fn validate_config(cfg: &WebDavConfig) -> Result<(), String> {
+    let url = cfg.url.trim();
+    if url.contains('?') || url.contains('#') || url.chars().any(char::is_control) {
+        return Err("WebDAV 服务器地址不能包含查询参数、锚点或控制字符".to_string());
+    }
+    let rest = url
+        .strip_prefix("https://")
+        .or_else(|| url.strip_prefix("http://"))
+        .ok_or_else(|| "WebDAV 服务器地址必须以 https:// 或 http:// 开头".to_string())?;
+    let host = rest.split('/').next().unwrap_or("").trim();
+    if host.is_empty() || host.chars().any(char::is_whitespace) {
+        return Err("WebDAV 服务器地址缺少有效主机名".to_string());
+    }
+    if cfg
+        .remote_dir
+        .split('/')
+        .any(|seg| seg.trim() == ".." || seg.contains('\\') || seg.chars().any(char::is_control))
+    {
+        return Err("远程备份目录包含非法路径段".to_string());
+    }
+    Ok(())
+}
+
+fn validate_filename(filename: &str) -> Result<(), String> {
+    let trimmed = filename.trim();
+    if trimmed.is_empty()
+        || trimmed != filename
+        || filename == "."
+        || filename.contains('/')
+        || filename.contains('\\')
+        || filename.contains("..")
+        || filename.chars().any(char::is_control)
+    {
+        return Err("非法的远程备份文件名".to_string());
+    }
+    Ok(())
+}
+
+fn join_url(base: &str, path: &str) -> String {
+    let b = base.trim().trim_end_matches('/');
+    let encoded_parts: Vec<String> = path
+        .split('/')
+        .map(str::trim)
+        .filter(|s| !s.is_empty())
+        .map(percent_encode_segment)
+        .collect();
+    if encoded_parts.is_empty() {
+        format!("{b}/")
+    } else {
+        format!("{b}/{}", encoded_parts.join("/"))
+    }
+}
+
+/// 集合目录 URL 统一以 `/` 结尾，避免部分 WebDAV 服务端返回 301 重定向并丢失鉴权头
+fn join_dir_url(base: &str, path: &str) -> String {
+    let joined = join_url(base, path);
+    if joined.ends_with('/') {
+        joined
+    } else {
+        format!("{joined}/")
+    }
+}
+
+fn join_file_url(cfg: &WebDavConfig, filename: &str) -> String {
+    let dir_url = join_url(&cfg.url, &cfg.remote_dir);
+    join_url(&dir_url, filename)
+}
+
+pub fn test_connection(cfg: &WebDavConfig) -> Result<String, String> {
+    validate_config(cfg)?;
+    let http = client()?;
+    let target = join_dir_url(&cfg.url, &cfg.remote_dir);
+    let propfind = Method::from_bytes(b"PROPFIND").map_err(|e| e.to_string())?;
+    let resp = apply_auth(http.request(propfind, &target), cfg)
+        .header("Depth", "0")
+        .header("Content-Type", "application/xml; charset=utf-8")
+        .body(PROPFIND_MIN_BODY)
+        .send()
+        .map_err(|e| format!("连接 WebDAV 失败: {e}"))?;
+
+    let code = resp.status().as_u16();
+    if resp.status().is_success() || code == 207 {
+        Ok(format!("连接成功 (HTTP {code})"))
+    } else if code == 404 {
+        ensure_remote_dir(http, cfg, true)?;
+        Ok("连接成功，已自动创建远程备份目录".to_string())
+    } else {
+        Err(format_http_error("连接 WebDAV", code))
+    }
+}
+
+fn ensure_remote_dir(http: &Client, cfg: &WebDavConfig, skip_probe: bool) -> Result<(), String> {
+    let segments: Vec<&str> = cfg
+        .remote_dir
+        .split('/')
+        .map(str::trim)
+        .filter(|s| !s.is_empty())
+        .collect();
+    if segments.is_empty() {
+        return Ok(());
+    }
+
+    // 先检查目标目录是否已存在，避免每次备份都逐级 MKCOL（已知 404 时跳过重复探测）
+    if !skip_probe {
+        let target = join_dir_url(&cfg.url, &cfg.remote_dir);
+        let propfind = Method::from_bytes(b"PROPFIND").map_err(|e| e.to_string())?;
+        if let Ok(resp) = apply_auth(http.request(propfind, &target), cfg)
+            .header("Depth", "0")
+            .header("Content-Type", "application/xml; charset=utf-8")
+            .body(PROPFIND_MIN_BODY)
+            .send()
+        {
+            let code = resp.status().as_u16();
+            if resp.status().is_success() || code == 207 {
+                return Ok(());
+            }
+            if code == 401 || code == 403 {
+                return Err(format_http_error("访问 WebDAV 目录", code));
+            }
+        }
+    }
+
+    let mkcol = Method::from_bytes(b"MKCOL").map_err(|e| e.to_string())?;
+    let mut current = cfg.url.trim().trim_end_matches('/').to_string();
+    for seg in segments {
+        current = format!("{}/{}", current, percent_encode_segment(seg));
+        let resp = apply_auth(http.request(mkcol.clone(), &current), cfg)
+            .send()
+            .map_err(|e| format!("创建远程目录失败: {e}"))?;
+        let code = resp.status().as_u16();
+        if code == 401 || code == 403 {
+            return Err(format_http_error("创建远程目录", code));
+        }
+        if !(matches!(code, 200 | 201 | 204 | 301 | 302 | 405)) {
+            return Err(format!("创建远程目录失败 ({seg}): HTTP {code}"));
+        }
+    }
+    Ok(())
+}
+
+pub fn delete_zip(cfg: &WebDavConfig, filename: &str) -> Result<(), String> {
+    validate_config(cfg)?;
+    validate_filename(filename)?;
+    let http = client()?;
+    let file_url = join_file_url(cfg, filename);
+    let resp = apply_auth(http.delete(&file_url), cfg)
+        .send()
+        .map_err(|e| format!("删除远程备份失败: {e}"))?;
+    let code = resp.status().as_u16();
+    if resp.status().is_success() || code == 204 || code == 404 {
+        Ok(())
+    } else {
+        Err(format_http_error("删除远程备份", code))
+    }
+}
+
+pub fn upload_zip(cfg: &WebDavConfig, filename: &str, data: Vec<u8>) -> Result<String, String> {
+    validate_config(cfg)?;
+    validate_filename(filename)?;
+    let http = client()?;
+    ensure_remote_dir(http, cfg, false)?;
+    let file_url = join_file_url(cfg, filename);
+
+    let resp = apply_auth(http.put(&file_url), cfg)
+        .header("Content-Type", "application/zip")
+        .body(data)
+        .send()
+        .map_err(|e| format!("WebDAV 上传失败: {e}"))?;
+
+    let code = resp.status().as_u16();
+    if resp.status().is_success() || code == 201 || code == 204 {
+        Ok(file_url)
+    } else {
+        Err(format_http_error("上传 WebDAV 备份", code))
+    }
+}
+
+pub fn list_backups(cfg: &WebDavConfig) -> Result<Vec<RemoteBackupEntry>, String> {
+    validate_config(cfg)?;
+    let http = client()?;
+    let target = join_dir_url(&cfg.url, &cfg.remote_dir);
+    let propfind = Method::from_bytes(b"PROPFIND").map_err(|e| e.to_string())?;
+    let resp = apply_auth(http.request(propfind, &target), cfg)
+        .header("Depth", "1")
+        .header("Content-Type", "application/xml; charset=utf-8")
+        .body(PROPFIND_MIN_BODY)
+        .send()
+        .map_err(|e| format!("读取远程列表失败: {e}"))?;
+
+    let code = resp.status().as_u16();
+    if code == 404 {
+        return Ok(Vec::new());
+    }
+    if !(resp.status().is_success() || code == 207) {
+        return Err(format_http_error("读取远程备份列表", code));
+    }
+    let mut xml_bytes = Vec::with_capacity(
+        resp.content_length()
+            .unwrap_or(4096)
+            .min(256 * 1024) as usize,
+    );
+    resp.take(MAX_PROPFIND_BYTES + 1)
+        .read_to_end(&mut xml_bytes)
+        .map_err(|e| format!("读取 XML 响应失败: {e}"))?;
+    if xml_bytes.len() as u64 > MAX_PROPFIND_BYTES {
+        return Err("WebDAV 目录响应体积超过安全限制 (4 MB)".to_string());
+    }
+    let xml = String::from_utf8_lossy(&xml_bytes);
+    let mut entries = parse_propfind_zip_entries(&xml);
+    entries.sort_by(|a, b| b.name.cmp(&a.name));
+    Ok(entries)
+}
+
+pub fn download_zip(cfg: &WebDavConfig, filename: &str) -> Result<Vec<u8>, String> {
+    validate_config(cfg)?;
+    validate_filename(filename)?;
+    let http = client()?;
+    let file_url = join_file_url(cfg, filename);
+    let resp = apply_auth(http.get(&file_url), cfg)
+        .send()
+        .map_err(|e| format!("下载远程备份失败: {e}"))?;
+    if !resp.status().is_success() {
+        return Err(format_http_error("下载远程备份", resp.status().as_u16()));
+    }
+    let mut reserve = 0usize;
+    if let Some(len) = resp.content_length() {
+        if len > MAX_DOWNLOAD_BYTES {
+            return Err("远程备份体积超过安全限制 (80 MB)".to_string());
+        }
+        reserve = len.min(4 * 1024 * 1024) as usize;
+    }
+    let mut buf = Vec::with_capacity(reserve);
+    resp.take(MAX_DOWNLOAD_BYTES + 1)
+        .read_to_end(&mut buf)
+        .map_err(|e| format!("读取下载内容失败: {e}"))?;
+    if buf.len() as u64 > MAX_DOWNLOAD_BYTES {
+        return Err("远程备份体积超过安全限制 (80 MB)".to_string());
+    }
+    Ok(buf)
+}
+
+fn parse_propfind_zip_entries(xml: &str) -> Vec<RemoteBackupEntry> {
+    let mut reader = Reader::from_str(xml);
+    let mut entries = Vec::new();
+    let mut current_tag = String::new();
+    let mut text_buf = String::new();
+    let mut href = String::new();
+    let mut size: Option<u64> = None;
+    let mut modified: Option<String> = None;
+    let mut is_collection = false;
+    let mut in_response = false;
+
+    loop {
+        match reader.read_event() {
+            Ok(Event::Start(e)) => {
+                let local = String::from_utf8_lossy(e.local_name().as_ref()).to_lowercase();
+                if local == "response" {
+                    in_response = true;
+                    href.clear();
+                    size = None;
+                    modified = None;
+                    is_collection = false;
+                } else if in_response && local == "collection" {
+                    is_collection = true;
+                }
+                current_tag = local;
+                text_buf.clear();
+            }
+            Ok(Event::Empty(e)) if in_response => {
+                let local = String::from_utf8_lossy(e.local_name().as_ref()).to_lowercase();
+                if local == "collection" {
+                    is_collection = true;
+                }
+            }
+            Ok(Event::Text(t)) if in_response => {
+                if let Ok(unescaped) = t.unescape() {
+                    text_buf.push_str(&unescaped);
+                }
+            }
+            Ok(Event::CData(c)) if in_response => {
+                text_buf.push_str(&String::from_utf8_lossy(c.as_ref()));
+            }
+            Ok(Event::End(e)) => {
+                let local = String::from_utf8_lossy(e.local_name().as_ref()).to_lowercase();
+                if in_response {
+                    if current_tag == local {
+                        let val = text_buf.trim();
+                        if !val.is_empty() {
+                            match local.as_str() {
+                                "href" => href = val.to_string(),
+                                "getcontentlength" => {
+                                    if let Ok(parsed) = val.parse::<u64>() {
+                                        size = Some(parsed);
+                                    }
+                                }
+                                "getlastmodified" => modified = Some(val.to_string()),
+                                _ => {}
+                            }
+                        }
+                    }
+                    if local == "response" {
+                        if !is_collection {
+                            let href_no_query = href.split(['?', '#']).next().unwrap_or(&href);
+                            if !href_no_query.ends_with('/')
+                                && href_no_query.to_lowercase().ends_with(".zip")
+                            {
+                                let raw_name =
+                                    href_no_query.rsplit('/').next().unwrap_or(href_no_query);
+                                let name = percent_decode(raw_name);
+                                if validate_filename(&name).is_ok() {
+                                    entries.push(RemoteBackupEntry {
+                                        name,
+                                        href: href.clone(),
+                                        size_bytes: size,
+                                        last_modified: modified.clone(),
+                                    });
+                                }
+                            }
+                        }
+                        in_response = false;
+                    }
+                }
+                current_tag.clear();
+                text_buf.clear();
+            }
+            Ok(Event::Eof) | Err(_) => break,
+            _ => {}
+        }
+    }
+    entries
+}
+
+fn percent_decode(input: &str) -> String {
+    let bytes = input.as_bytes();
+    let mut out = Vec::with_capacity(bytes.len());
+    let mut i = 0;
+    while i < bytes.len() {
+        if bytes[i] == b'%' && i + 2 < bytes.len() {
+            if let Ok(hex) = std::str::from_utf8(&bytes[i + 1..i + 3]) {
+                if let Ok(val) = u8::from_str_radix(hex, 16) {
+                    out.push(val);
+                    i += 3;
+                    continue;
+                }
+            }
+        }
+        out.push(bytes[i]);
+        i += 1;
+    }
+    String::from_utf8_lossy(&out).into_owned()
+}
+
+fn percent_encode_segment(input: &str) -> String {
+    let mut out = String::with_capacity(input.len());
+    for b in input.bytes() {
+        if b.is_ascii_alphanumeric() || matches!(b, b'-' | b'_' | b'.' | b'~') {
+            out.push(b as char);
+        } else {
+            out.push_str(&format!("%{:02X}", b));
+        }
+    }
+    out
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn test_join_dir_url_and_validation() {
+        assert_eq!(
+            join_dir_url("https://dav.jianguoyun.com/dav/", "/KeloNoteBackups"),
+            "https://dav.jianguoyun.com/dav/KeloNoteBackups/"
+        );
+        assert!(validate_filename("backup-1.zip").is_ok());
+        assert!(validate_filename("../evil.zip").is_err());
+        assert!(validate_filename("a/b.zip").is_err());
+        assert!(validate_filename(" bad.zip").is_err());
+        assert!(validate_filename(".").is_err());
+
+        let bad_host = WebDavConfig {
+            url: "https://".to_string(),
+            username: String::new(),
+            password: String::new(),
+            remote_dir: "/KeloNoteBackups".to_string(),
+        };
+        assert!(validate_config(&bad_host).is_err());
+
+        let bad_query = WebDavConfig {
+            url: "https://dav.example.com/dav?token=1".to_string(),
+            username: String::new(),
+            password: String::new(),
+            remote_dir: "/KeloNoteBackups".to_string(),
+        };
+        assert!(validate_config(&bad_query).is_err());
+
+        let bad_dir = WebDavConfig {
+            url: "https://dav.example.com/dav".to_string(),
+            username: String::new(),
+            password: String::new(),
+            remote_dir: "/../secret".to_string(),
+        };
+        assert!(validate_config(&bad_dir).is_err());
+    }
+
+    #[test]
+    fn test_parse_propfind_with_entities_and_collections() {
+        let xml = r#"<?xml version="1.0" encoding="utf-8"?>
+        <d:multistatus xmlns:d="DAV:">
+          <d:response>
+            <d:href>/dav/KeloNoteBackups/folder.zip/</d:href>
+            <d:propstat><d:prop><d:resourcetype><d:collection/></d:resourcetype></d:prop></d:propstat>
+          </d:response>
+          <d:response>
+            <d:href>/dav/KeloNoteBackups/implicit-dir.zip/</d:href>
+            <d:propstat><d:prop><d:resourcetype/></d:prop></d:propstat>
+          </d:response>
+          <d:response>
+            <d:href>/dav/KeloNoteBackups/..%2Fevil.zip</d:href>
+            <d:propstat><d:prop><d:resourcetype/></d:prop></d:propstat>
+          </d:response>
+          <d:response>
+            <d:href>/dav/KeloNoteBackups/kelonote%20a&amp;b.zip</d:href>
+            <d:propstat>
+              <d:prop>
+                <d:resourcetype/>
+                <d:getcontentlength>4096</d:getcontentlength>
+                <d:getlastmodified>Mon, 30 Nov 2026 06:00:00 GMT</d:getlastmodified>
+              </d:prop>
+            </d:propstat>
+          </d:response>
+        </d:multistatus>"#;
+        let entries = parse_propfind_zip_entries(xml);
+        assert_eq!(entries.len(), 1);
+        assert_eq!(entries[0].name, "kelonote a&b.zip");
+        assert_eq!(entries[0].size_bytes, Some(4096));
+    }
+}
