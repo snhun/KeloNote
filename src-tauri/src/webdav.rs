@@ -192,6 +192,7 @@ fn ensure_remote_dir(http: &Client, cfg: &WebDavConfig, skip_probe: bool) -> Res
         current = format!("{}/{}", current, percent_encode_segment(seg));
         let dir_target = format!("{current}/");
         let resp = apply_auth(http.request(mkcol.clone(), &dir_target), cfg)
+            .timeout(Duration::from_secs(20))
             .send()
             .map_err(|e| format!("创建远程目录失败: {e}"))?;
         let code = resp.status().as_u16();
@@ -211,6 +212,7 @@ pub fn delete_zip(cfg: &WebDavConfig, filename: &str) -> Result<(), String> {
     let http = client()?;
     let file_url = join_file_url(cfg, filename);
     let resp = apply_auth(http.delete(&file_url), cfg)
+        .timeout(Duration::from_secs(20))
         .send()
         .map_err(|e| format!("删除远程备份失败: {e}"))?;
     let code = resp.status().as_u16();
@@ -247,6 +249,7 @@ pub fn list_backups(cfg: &WebDavConfig) -> Result<Vec<RemoteBackupEntry>, String
     let http = client()?;
     let target = join_dir_url(&cfg.url, &cfg.remote_dir);
     let resp = apply_auth(http.request(dav_method(b"PROPFIND")?, &target), cfg)
+        .timeout(Duration::from_secs(30))
         .header("Depth", "1")
         .header("Content-Type", "application/xml; charset=utf-8")
         .body(PROPFIND_MIN_BODY)

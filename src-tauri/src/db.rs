@@ -572,6 +572,32 @@ impl Database {
         out
     }
 
+    fn build_fts_query(tokens: &[&str]) -> Option<String> {
+        if tokens.is_empty()
+            || !tokens
+                .iter()
+                .all(|t| t.chars().all(|c| c.is_ascii_alphanumeric()))
+        {
+            return None;
+        }
+        Some(
+            tokens
+                .iter()
+                .map(|t| format!("\"{t}\"*"))
+                .collect::<Vec<_>>()
+                .join(" "),
+        )
+    }
+
+    fn select_anchor_pattern(tokens: &[&str]) -> String {
+        let anchor_token = tokens
+            .iter()
+            .max_by_key(|t| t.chars().count())
+            .copied()
+            .unwrap_or(tokens[0]);
+        format!("%{}%", Self::escape_like(anchor_token))
+    }
+
     /// 优先使用 FTS5 索引进行高速检索（支持多词 AND），CJK 子串或特殊字符安全降级为转义 LIKE
     pub fn search_notes(&self, query: &str) -> Result<Vec<Note>, String> {
         let q = query.trim();
@@ -581,18 +607,7 @@ impl Database {
         }
 
         let tokens: Vec<&str> = q.split_whitespace().collect();
-        let is_fts_safe = !tokens.is_empty()
-            && tokens
-                .iter()
-                .all(|t| t.chars().all(|c| c.is_ascii_alphanumeric()));
-
-        // 纯 ASCII 字母数字多词优先走纯 FTS5 前缀匹配（rowid 主键关联，避免全表扫描）
-        if is_fts_safe {
-            let fts_query = tokens
-                .iter()
-                .map(|t| format!("\"{}\"*", t.replace('"', "\"\"")))
-                .collect::<Vec<_>>()
-                .join(" ");
+        if let Some(fts_query) = Self::build_fts_query(&tokens) {
 
             let fts_result = (|| -> Result<Vec<Note>, rusqlite::Error> {
                 let mut stmt = conn.prepare_cached(
@@ -615,12 +630,7 @@ impl Database {
         }
 
         // 兜底：选取最具区分度的最长词进行 SQL LIKE 预过滤，再按需懒转换小写精确多词 AND 过滤
-        let anchor_token = tokens
-            .iter()
-            .max_by_key(|t| t.chars().count())
-            .copied()
-            .unwrap_or(tokens[0]);
-        let anchor_pattern = format!("%{}%", Self::escape_like(anchor_token));
+        let anchor_pattern = Self::select_anchor_pattern(&tokens);
         let mut stmt = conn
             .prepare_cached(
                 "SELECT id, notebook_id, title, body, is_todo, todo_completed,
@@ -674,17 +684,7 @@ impl Database {
         }
 
         let tokens: Vec<&str> = q.split_whitespace().collect();
-        let is_fts_safe = !tokens.is_empty()
-            && tokens
-                .iter()
-                .all(|t| t.chars().all(|c| c.is_ascii_alphanumeric()));
-
-        if is_fts_safe {
-            let fts_query = tokens
-                .iter()
-                .map(|t| format!(""{}"*", t.replace('"', """")))
-                .collect::<Vec<_>>()
-                .join(" ");
+        if let Some(fts_query) = Self::build_fts_query(&tokens) {
             let fts_result = (|| -> Result<Vec<String>, rusqlite::Error> {
                 let mut stmt = conn.prepare_cached(
                     "SELECT n.id
@@ -703,21 +703,16 @@ impl Database {
             }
         }
 
-        let anchor_token = tokens
-            .iter()
-            .max_by_key(|t| t.chars().count())
-            .copied()
-            .unwrap_or(tokens[0]);
-        let anchor_pattern = format!("%{}%", Self::escape_like(anchor_token));
+        let anchor_pattern = Self::select_anchor_pattern(&tokens);
         let lower_tokens: Vec<String> = tokens.iter().map(|t| t.to_lowercase()).collect();
         let mut stmt = conn
             .prepare_cached(
                 "SELECT id, title, body, tags_json
                  FROM notes
                  WHERE is_trashed = 0 AND (
-                    title LIKE ?1 ESCAPE '\'
-                    OR body LIKE ?1 ESCAPE '\'
-                    OR tags_json LIKE ?1 ESCAPE '\'
+                    title LIKE ?1 ESCAPE '\\'
+                    OR body LIKE ?1 ESCAPE '\\'
+                    OR tags_json LIKE ?1 ESCAPE '\\'
                  )
                  ORDER BY is_pinned DESC, updated_at DESC",
             )

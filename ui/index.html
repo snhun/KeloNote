@@ -80,6 +80,7 @@
     .titlebar-drag {
       flex: 1; height: 100%; display: flex; align-items: center; gap: 8px; min-width: 0;
     }
+    .titlebar-drag > * { pointer-events: none; }
     .titlebar-app-name { font-size: 12px; font-weight: 700; color: var(--text-main); letter-spacing: 0.01em; flex-shrink: 0; }
     .titlebar-sep { color: var(--border-strong); font-size: 11px; flex-shrink: 0; }
     .titlebar-doc-title { font-size: 11.5px; color: var(--text-muted); min-width: 0; }
@@ -375,8 +376,9 @@
       color: var(--text-muted);
     }
     .gutter-line {
-      padding-right: 4px; border-radius: 4px; box-sizing: border-box;
+      padding-right: 4px; border-radius: 4px; box-sizing: border-box; cursor: pointer;
       display: flex; align-items: flex-start; justify-content: flex-end;
+      line-height: calc(var(--editor-font-size) * var(--editor-line-height));
     }
     .gutter-line.active {
       color: var(--accent); font-weight: 700; background: var(--bg-active);
@@ -675,6 +677,7 @@
     }
     @media (max-width: 640px) {
       .modal-grid-2 { grid-template-columns: 1fr; }
+      .editor-gutter { padding: 14px 6px 14px 4px; }
       .editor-textarea, .md-preview { padding: 14px 16px; }
     }
     button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible {
@@ -1439,9 +1442,6 @@
           toast_md_imported: '已导入 {n} 篇 Markdown 文件',
           toast_wd_saved: 'WebDAV 配置已保存至本地配置目录',
           toast_lang_switched: '已切换为中文',
-          new_todo_title: '新待办事项',
-          new_todo_body: '# 待办清单\n\n- [ ] 第一项任务\n- [ ] 第二项任务\n',
-          new_note_body: '# 新笔记\n\n在这里开始记录...',
           dup_suffix: ' (副本)',
           err_autosave: '自动保存失败: {err}',
           err_ls_full: '浏览器本地存储空间已满，请及时导出 ZIP 备份',
@@ -1736,9 +1736,6 @@
           toast_md_imported: 'Imported {n} Markdown file(s)',
           toast_wd_saved: 'WebDAV config saved to local data directory',
           toast_lang_switched: 'Switched to English',
-          new_todo_title: 'New To-Do',
-          new_todo_body: '# To-Do Checklist\n\n- [ ] First task\n- [ ] Second task\n',
-          new_note_body: '# New Note\n\nStart writing here...',
           dup_suffix: ' (Copy)',
           err_autosave: 'Auto-save failed: {err}',
           err_ls_full: 'Browser storage is full. Please export a ZIP backup.',
@@ -2036,7 +2033,7 @@
               id: 'note-welcome',
               notebook_id: nbGuide,
               title: '欢迎使用 KeloNote 柯洛笔记',
-              body: `# 欢迎使用 KeloNote（柯洛笔记）\n\nKeloNote 是一款受 **Joplin** 启发、专为**全平台原生高性能与低内存占用**打造的离线优先 Markdown 笔记应用。\n\n## 核心功能亮点\n\n- **零外部 CDN 依赖**：纯原生 CSS 与轻量 JS，完全离线秒开，极低内存占用。\n- **多级笔记本与标签**：支持嵌套子笔记本、重命名与图标自定义、多关键词检索、星标置顶与回收站管理。\n- **实时分栏 Markdown 引擎**：支持标题、表格、代码块一键复制、列表自动续行与交互式待办清单。\n- **ZIP 压缩备份与恢复**：左下角一键导出 Deflate 压缩 \`.zip\` 归档（含 \`manifest.json\` 与 \`notes/*.md\`），随时无损恢复。\n- **WebDAV 云同步备份**：原生 Rust 异步引擎支持坚果云、Nextcloud、群晖 NAS 与 Alist。\n\n## 常用快捷键\n\n- \`Ctrl / Cmd + N\`：新建笔记\n- \`Ctrl / Cmd + K\`：聚焦全文搜索（支持空格多关键词）\n- \`Ctrl / Cmd + F\`：当前笔记内快速查找\n- \`Ctrl / Cmd + H\`：当前笔记内查找与替换\n- \`Ctrl / Cmd + S\`：立即持久化保存\n- \`Ctrl / Cmd + E\`：切换编辑 / 分栏 / 所见 / 预览四模式\n- \`Ctrl / Cmd + ,\`：打开应用设置（字号/行距/关闭到托盘/导入备份）\n- \`Ctrl / Cmd + Shift + O\`：切换文档大纲目录\n- \`Ctrl / Cmd + B / I\`：编辑器内快速加粗 / 斜体\n- \`Ctrl / Cmd + /\`：查看完整快捷键指南\n- \`Esc\`：关闭当前弹窗或查找栏\n\n## 快速体验任务\n\n- [x] 打开三栏工作区并体验零卡顿 Markdown 渲染\n- [ ] 在预览区直接勾选这条待办清单\n- [ ] 点击左下角「ZIP 压缩备份」导出一份压缩包`,
+              body: `# 欢迎使用 KeloNote（柯洛笔记）\n\nKeloNote 是一款受 **Joplin** 启发、专为**全平台原生高性能与低内存占用**打造的离线优先 Markdown 笔记应用。\n\n## 核心功能亮点\n\n- **零外部 CDN 依赖**：纯原生 CSS 与轻量 JS，完全离线秒开，极低内存占用。\n- **多级笔记本与标签**：支持嵌套子笔记本、重命名与图标自定义、多关键词检索、星标置顶与回收站管理。\n- **实时分栏 Markdown 引擎**：支持标题、表格、代码块一键复制、列表自动续行与交互式待办清单。\n- **ZIP 压缩备份与恢复**：在应用设置（\`Ctrl / Cmd + ,\`）中一键导出 Deflate 压缩 \`.zip\` 归档（含 \`manifest.json\` 与 \`notes/*.md\`），随时无损恢复。\n- **WebDAV 云同步备份**：原生 Rust 异步引擎支持坚果云、Nextcloud、群晖 NAS 与 Alist。\n\n## 常用快捷键\n\n- \`Ctrl / Cmd + N\`：新建笔记\n- \`Ctrl / Cmd + K\`：聚焦全文搜索（支持空格多关键词）\n- \`Ctrl / Cmd + F\`：当前笔记内快速查找\n- \`Ctrl / Cmd + H\`：当前笔记内查找与替换\n- \`Ctrl / Cmd + S\`：立即持久化保存\n- \`Ctrl / Cmd + E\`：切换编辑 / 分栏 / 所见 / 预览四模式\n- \`Ctrl / Cmd + ,\`：打开应用设置（字号/行距/关闭到托盘/导入备份）\n- \`Ctrl / Cmd + Shift + O\`：切换文档大纲目录\n- \`Ctrl / Cmd + B / I\`：编辑器内快速加粗 / 斜体\n- \`Ctrl / Cmd + /\`：查看完整快捷键指南\n- \`Esc\`：关闭当前弹窗或查找栏\n\n## 快速体验任务\n\n- [x] 打开三栏工作区并体验零卡顿 Markdown 渲染\n- [ ] 在预览区直接勾选这条待办清单\n- [ ] 打开「应用设置」体验「ZIP 压缩备份」导出一份压缩包`,
               is_todo: false,
               todo_completed: false,
               is_pinned: true,
@@ -2124,7 +2121,9 @@
       let flushWysiwygPending = null;
       let lpBlocks = [];
       let lpActiveIdx = -1;
-      let editorLineMetrics = { key: '', heights: [], tops: [] };
+      let lpFocusOutTimer = null;
+      let syncWinMaxIconRef = null;
+      let editorLineMetrics = { key: '', heights: [], tops: [], padTop: 20 };
       let activeEditorLineIdx = 0;
       let currentHeadings = [];
       let syncFindBarOnNoteChange = null;
@@ -2205,6 +2204,7 @@
         });
 
         syncRuntimeBadge();
+        if (typeof syncWinMaxIconRef === 'function') syncWinMaxIconRef();
         updateStorageStat();
         lastPreviewKey = { body: null, readOnly: null };
         lastWysiwygKey = { body: null, readOnly: null };
@@ -2559,9 +2559,8 @@
         const reader = ds.readable.getReader();
         const chunks = [];
         let total = 0;
-        while (true) {
-          const { done, value } = await reader.read();
-          if (done) break;
+        for (let step = await reader.read(); !step.done; step = await reader.read()) {
+          const { value } = step;
           total += value.byteLength;
           if (total > maxBytes) {
             await reader.cancel().catch(() => {});
@@ -2720,7 +2719,7 @@
             candidate = { method, expectedCrc, compSize, uncompSize, localOffset };
             break;
           }
-          if (!candidate && name.endsWith('/manifest.json')) {
+          if (!candidate && (name.endsWith('/manifest.json') || name.endsWith('\\manifest.json'))) {
             candidate = { method, expectedCrc, compSize, uncompSize, localOffset };
           }
         }
@@ -3434,6 +3433,16 @@
         if (tm) tm.textContent = fmtTime(note.updated_at);
       }
 
+      function renderNoteTags(note) {
+        const isTrashed = Boolean(note && note.is_trashed);
+        $('noteTagsContainer').innerHTML = ((note && note.tags) || []).map(tag => `
+          <span class="note-tag-chip">
+            #${escapeHtml(tag)}
+            ${isTrashed ? '' : `<button data-remove-tag="${escapeHtml(tag)}" title="${escapeHtml(t('tip_remove_tag'))}" aria-label="${escapeHtml(t('tip_remove_tag'))}">×</button>`}
+          </span>
+        `).join('');
+      }
+
       function renderEditor() {
         if (previewTimer) { clearTimeout(previewTimer); previewTimer = null; }
         if (previewRaf) { cancelAnimationFrame(previewRaf); previewRaf = null; }
@@ -3483,12 +3492,7 @@
         $('btnToggleTodo').disabled = isTrashed;
         $('btnTogglePin').disabled = isTrashed;
 
-        $('noteTagsContainer').innerHTML = (note.tags || []).map(tag => `
-          <span class="note-tag-chip">
-            #${escapeHtml(tag)}
-            ${isTrashed ? '' : `<button data-remove-tag="${escapeHtml(tag)}" title="${escapeHtml(t('tip_remove_tag'))}" aria-label="${escapeHtml(t('tip_remove_tag'))}">×</button>`}
-          </span>
-        `).join('');
+        renderNoteTags(note);
 
         const isWysiwyg = state.viewMode === 'wysiwyg';
         $('editorPane').classList.toggle('hidden', state.viewMode === 'preview' || isWysiwyg);
@@ -3507,6 +3511,7 @@
         });
 
         if (lastRenderedNoteId !== note.id) {
+          if (lpFocusOutTimer) { clearTimeout(lpFocusOutTimer); lpFocusOutTimer = null; }
           lastRenderedNoteId = note.id;
           lpActiveIdx = -1;
           lastWysiwygKey = { body: null, readOnly: null };
@@ -3649,15 +3654,16 @@
         const val = ta.value || '';
         const cs = getComputedStyle(ta);
         const contentWidth = Math.max(40, ta.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight));
-        const key = `${contentWidth}|${state.editorFontSize}|${state.editorLineHeight}|${val.length}|${val.slice(0, 64)}|${val.slice(-64)}`;
         const lines = val.split('\n');
+        const key = `${contentWidth}|${ta.scrollHeight}|${state.editorFontSize}|${state.editorLineHeight}|${lines.length}`;
         const baseLineH = state.editorFontSize * state.editorLineHeight;
         if (editorLineMetrics.key === key && editorLineMetrics.heights.length === lines.length) {
           return editorLineMetrics;
         }
         const heights = new Array(lines.length);
         const tops = new Array(lines.length);
-        let curTop = parseFloat(cs.paddingTop) || 20;
+        const padTop = parseFloat(cs.paddingTop) || 20;
+        let curTop = padTop;
 
         if (lines.length <= 600 && contentWidth > 40) {
           const mirror = getEditorMirror();
@@ -3689,7 +3695,7 @@
             curTop += baseLineH;
           }
         }
-        editorLineMetrics = { key, heights, tops };
+        editorLineMetrics = { key, heights, tops, padTop };
         return editorLineMetrics;
       }
 
@@ -3711,7 +3717,7 @@
         }
         const m = editorLineMetrics;
         const baseLineH = state.editorFontSize * state.editorLineHeight;
-        const top = (m.tops[lineIdx] !== undefined ? m.tops[lineIdx] : (20 + lineIdx * baseLineH)) - ta.scrollTop;
+        const top = (m.tops[lineIdx] !== undefined ? m.tops[lineIdx] : ((m.padTop || 20) + lineIdx * baseLineH)) - ta.scrollTop;
         const height = m.heights[lineIdx] !== undefined ? m.heights[lineIdx] : baseLineH;
         hl.style.transform = `translateY(${top}px)`;
         hl.style.height = `${height}px`;
@@ -3722,8 +3728,13 @@
         const ta = $('noteBodyInput');
         const gutter = $('editorGutter');
         if (!ta || !gutter || state.viewMode === 'preview' || state.viewMode === 'wysiwyg') return;
+        const prevKey = editorLineMetrics.key;
         if (force) editorLineMetrics.key = '';
         const m = computeEditorLineMetrics(ta);
+        if (!force && prevKey === m.key && gutter.childElementCount === m.heights.length) {
+          updateEditorActiveLinePosition();
+          return;
+        }
         const lineCount = m.heights.length;
         const digits = String(lineCount).length;
         gutter.style.width = Math.max(44, 24 + digits * 8) + 'px';
@@ -3731,7 +3742,7 @@
         activeEditorLineIdx = curLine;
         const parts = new Array(lineCount);
         for (let i = 0; i < lineCount; i++) {
-          parts[i] = `<div class="gutter-line${i === curLine ? ' active' : ''}" style="height:${m.heights[i]}px">${i + 1}</div>`;
+          parts[i] = `<div class="gutter-line${i === curLine ? ' active' : ''}" data-line-idx="${i}" style="height:${m.heights[i]}px">${i + 1}</div>`;
         }
         gutter.innerHTML = parts.join('');
         updateEditorActiveLinePosition();
@@ -3844,12 +3855,14 @@
           return `<div class="lp-block" data-lp-idx="${idx}">${html}</div>`;
         });
         parts.push('<div class="lp-tail-pad" data-lp-tail="1"></div>');
+        const prevScroll = wy.scrollTop;
         wy.innerHTML = parts.join('');
+        wy.scrollTop = prevScroll;
         if (lpActiveIdx >= 0 && !readOnly) {
           const activeTa = wy.querySelector(`textarea[data-lp-input="${lpActiveIdx}"]`);
           if (activeTa) {
             autoSizeLpTextarea(activeTa);
-            activeTa.focus();
+            try { activeTa.focus({ preventScroll: true }); } catch (_) { activeTa.focus(); }
             const pos = cursorPos === null ? activeTa.value.length : Math.max(0, Math.min(cursorPos, activeTa.value.length));
             activeTa.setSelectionRange(pos, pos);
           }
@@ -4212,6 +4225,7 @@
         if (dragRegion) {
           dragRegion.addEventListener('dblclick', () => { if (btnWinMax) btnWinMax.click(); });
         }
+        syncWinMaxIconRef = syncWinMaxIcon;
         if (tauriWin && typeof tauriWin.onResized === 'function') {
           tauriWin.onResized(() => { syncWinMaxIcon(); }).catch(() => {});
           syncWinMaxIcon();
@@ -4555,16 +4569,42 @@
             const note = getSelectedNote();
             if (state.viewMode === 'wysiwyg' && note && !note.is_trashed) {
               if (!lpBlocks.length) lpBlocks = [{ raw: '' }];
-              renderLivePreviewBlocks(note, 0, 0);
+              renderLivePreviewBlocks(note, 0, lpBlocks[0].raw.length);
             } else {
-              $('noteBodyInput').focus();
+              const ta = $('noteBodyInput');
+              ta.focus();
+              if (ta.value === '- [ ] ') ta.setSelectionRange(ta.value.length, ta.value.length);
             }
           }
         });
 
         const bodyInput = $('noteBodyInput');
+        $('editorGutter').addEventListener('click', e => {
+          const lineEl = e.target.closest('.gutter-line[data-line-idx]');
+          if (!lineEl) return;
+          const targetLine = Number(lineEl.dataset.lineIdx);
+          const val = bodyInput.value || '';
+          let pos = 0;
+          let cur = 0;
+          while (cur < targetLine && pos < val.length) {
+            const nl = val.indexOf('\n', pos);
+            if (nl === -1) { pos = val.length; break; }
+            pos = nl + 1;
+            cur++;
+          }
+          bodyInput.focus();
+          bodyInput.setSelectionRange(pos, pos);
+          updateEditorActiveLinePosition();
+        });
         if (typeof ResizeObserver !== 'undefined') {
-          new ResizeObserver(() => { updateEditorGutter(true); }).observe(bodyInput);
+          let gutterResizeRaf = null;
+          new ResizeObserver(() => {
+            if (gutterResizeRaf) return;
+            gutterResizeRaf = requestAnimationFrame(() => {
+              gutterResizeRaf = null;
+              updateEditorGutter(true);
+            });
+          }).observe(bodyInput);
         }
         bodyInput.addEventListener('input', e => {
           const note = getSelectedNote();
@@ -4601,6 +4641,82 @@
             if (maxEd > 0 && maxPv > 0) previewPaneEl.scrollTop = (bodyInput.scrollTop / maxEd) * maxPv;
           });
         }, { passive: true });
+        const handleMarkdownTab = (ta, e) => {
+          e.preventDefault();
+          const s = ta.selectionStart;
+          const end = ta.selectionEnd;
+          const val = ta.value;
+          if (e.shiftKey || s !== end) {
+            const blockStart = val.lastIndexOf('\n', s - 1) + 1;
+            const blockEndIdx = val.indexOf('\n', end > s && val[end - 1] === '\n' ? end - 1 : end);
+            const blockEnd = blockEndIdx === -1 ? val.length : blockEndIdx;
+            const block = val.slice(blockStart, blockEnd);
+            const lines = block.split('\n');
+            if (e.shiftKey) {
+              let firstDelta = 0;
+              let totalDelta = 0;
+              const nextLines = lines.map((ln, idx) => {
+                const removed = ln.startsWith('  ') ? 2 : (ln.startsWith('\t') || ln.startsWith(' ') ? 1 : 0);
+                if (idx === 0) firstDelta = removed;
+                totalDelta += removed;
+                return ln.slice(removed);
+              });
+              if (totalDelta > 0) {
+                replaceTextareaRange(
+                  ta,
+                  blockStart,
+                  blockEnd,
+                  nextLines.join('\n'),
+                  Math.max(blockStart, s - firstDelta),
+                  Math.max(blockStart, end - totalDelta)
+                );
+              }
+            } else {
+              const nextLines = lines.map(ln => '  ' + ln);
+              replaceTextareaRange(
+                ta,
+                blockStart,
+                blockEnd,
+                nextLines.join('\n'),
+                s + 2,
+                end + lines.length * 2
+              );
+            }
+          } else {
+            replaceTextareaRange(ta, s, end, '  ', s + 2, s + 2);
+          }
+        };
+
+        const handleMarkdownEnter = (ta, e) => {
+          const s = ta.selectionStart;
+          if (s !== ta.selectionEnd) return false;
+          const val = ta.value;
+          const lineStart = val.lastIndexOf('\n', s - 1) + 1;
+          const nextNl = val.indexOf('\n', s);
+          const trailingText = val.slice(s, nextNl === -1 ? val.length : nextNl);
+          const currentLine = val.slice(lineStart, s);
+          const taskMatch = currentLine.match(/^(\s*[-*+]\s+\[[ xX]\]\s+)(.*)$/);
+          const ulMatch = !taskMatch && currentLine.match(/^(\s*[-*+]\s+)(.*)$/);
+          const olMatch = !taskMatch && !ulMatch && currentLine.match(/^(\s*)(\d+)\.\s+(.*)$/);
+          const bqMatch = !taskMatch && !ulMatch && !olMatch && currentLine.match(/^(\s*>\s+)(.*)$/);
+          const m = taskMatch || ulMatch || olMatch || bqMatch;
+          if (!m) return false;
+          e.preventDefault();
+          const prefixContent = olMatch ? m[3] : m[2];
+          const isEmptyItem = prefixContent.trim() === '' && trailingText.trim() === '';
+          if (isEmptyItem) {
+            replaceTextareaRange(ta, lineStart, s, '', lineStart, lineStart);
+          } else {
+            const nextPrefix = taskMatch
+              ? m[1].replace(/\[[ xX]\]/, '[ ]')
+              : (ulMatch || bqMatch)
+                ? m[1]
+                : `${m[1]}${Number(m[2]) + 1}. `;
+            replaceTextareaRange(ta, s, s, '\n' + nextPrefix, s + 1 + nextPrefix.length, s + 1 + nextPrefix.length);
+          }
+          return true;
+        };
+
         bodyInput.addEventListener('keydown', e => {
           if (bodyInput.readOnly || e.isComposing || e.keyCode === 229) return;
           if ((e.ctrlKey || e.metaKey) && !e.altKey) {
@@ -4609,78 +4725,11 @@
             if (k === 'i') { e.preventDefault(); insertMarkdownSnippet('italic'); return; }
           }
           if (e.key === 'Tab') {
-            e.preventDefault();
-            const s = bodyInput.selectionStart;
-            const end = bodyInput.selectionEnd;
-            const val = bodyInput.value;
-            if (e.shiftKey || s !== end) {
-              const blockStart = val.lastIndexOf('\n', s - 1) + 1;
-              const blockEndIdx = val.indexOf('\n', end > s && val[end - 1] === '\n' ? end - 1 : end);
-              const blockEnd = blockEndIdx === -1 ? val.length : blockEndIdx;
-              const block = val.slice(blockStart, blockEnd);
-              const lines = block.split('\n');
-              if (e.shiftKey) {
-                let firstDelta = 0;
-                let totalDelta = 0;
-                const nextLines = lines.map((ln, idx) => {
-                  const removed = ln.startsWith('  ') ? 2 : (ln.startsWith('\t') || ln.startsWith(' ') ? 1 : 0);
-                  if (idx === 0) firstDelta = removed;
-                  totalDelta += removed;
-                  return ln.slice(removed);
-                });
-                if (totalDelta > 0) {
-                  replaceTextareaRange(
-                    bodyInput,
-                    blockStart,
-                    blockEnd,
-                    nextLines.join('\n'),
-                    Math.max(blockStart, s - firstDelta),
-                    Math.max(blockStart, end - totalDelta)
-                  );
-                }
-              } else {
-                const nextLines = lines.map(ln => '  ' + ln);
-                replaceTextareaRange(
-                  bodyInput,
-                  blockStart,
-                  blockEnd,
-                  nextLines.join('\n'),
-                  s + 2,
-                  end + lines.length * 2
-                );
-              }
-            } else {
-              replaceTextareaRange(bodyInput, s, end, '  ', s + 2, s + 2);
-            }
+            handleMarkdownTab(bodyInput, e);
             return;
           }
           if (e.key === 'Enter' && !e.shiftKey && !e.ctrlKey && !e.metaKey) {
-            const s = bodyInput.selectionStart;
-            if (s !== bodyInput.selectionEnd) return;
-            const val = bodyInput.value;
-            const lineStart = val.lastIndexOf('\n', s - 1) + 1;
-            const nextNl = val.indexOf('\n', s);
-            const trailingText = val.slice(s, nextNl === -1 ? val.length : nextNl);
-            const currentLine = val.slice(lineStart, s);
-            const taskMatch = currentLine.match(/^(\s*[-*+]\s+\[[ xX]\]\s+)(.*)$/);
-            const ulMatch = !taskMatch && currentLine.match(/^(\s*[-*+]\s+)(.*)$/);
-            const olMatch = !taskMatch && !ulMatch && currentLine.match(/^(\s*)(\d+)\.\s+(.*)$/);
-            const bqMatch = !taskMatch && !ulMatch && !olMatch && currentLine.match(/^(\s*>\s+)(.*)$/);
-            const m = taskMatch || ulMatch || olMatch || bqMatch;
-            if (!m) return;
-            e.preventDefault();
-            const prefixContent = olMatch ? m[3] : m[2];
-            const isEmptyItem = prefixContent.trim() === '' && trailingText.trim() === '';
-            if (isEmptyItem) {
-              replaceTextareaRange(bodyInput, lineStart, s, '', lineStart, lineStart);
-            } else {
-              const nextPrefix = taskMatch
-                ? m[1].replace(/\[[ xX]\]/, '[ ]')
-                : (ulMatch || bqMatch)
-                  ? m[1]
-                  : `${m[1]}${Number(m[2]) + 1}. `;
-              replaceTextareaRange(bodyInput, s, s, '\n' + nextPrefix, s + 1 + nextPrefix.length, s + 1 + nextPrefix.length);
-            }
+            handleMarkdownEnter(bodyInput, e);
           }
         });
 
@@ -4747,7 +4796,9 @@
           else { note.is_todo = false; note.todo_completed = false; }
           note.updated_at = nowMs();
           saveNoteImmediate(note);
-          renderAll();
+          $('btnToggleTodo').textContent = note.is_todo ? (note.todo_completed ? t('todo_done') : t('todo_open')) : t('todo_set');
+          renderSidebar();
+          renderNoteList();
         });
         $('btnTogglePin').addEventListener('click', () => {
           const note = getSelectedNote();
@@ -4841,12 +4892,15 @@
         wyPaneEl.addEventListener('focusout', e => {
           const ta = e.target.closest('textarea[data-lp-input]');
           if (!ta) return;
-          setTimeout(() => {
-            if (state.viewMode !== 'wysiwyg') return;
+          const originNoteId = lastRenderedNoteId;
+          if (lpFocusOutTimer) clearTimeout(lpFocusOutTimer);
+          lpFocusOutTimer = setTimeout(() => {
+            lpFocusOutTimer = null;
+            if (state.viewMode !== 'wysiwyg' || lastRenderedNoteId !== originNoteId) return;
             const active = document.activeElement;
             if (active && (active.closest('#wysiwygPane') || active.closest('#mdToolbar') || active.closest('#contextMenu'))) return;
             const note = getSelectedNote();
-            if (!note || note.id !== lastRenderedNoteId) return;
+            if (!note || note.id !== originNoteId) return;
             syncWysiwygToNote(false);
             lpBlocks = splitMarkdownBlocks(note.body);
             renderLivePreviewBlocks(note, -1);
@@ -4962,6 +5016,10 @@
             if (k === 'b') { e.preventDefault(); insertMarkdownSnippet('bold', ta); return; }
             if (k === 'i') { e.preventDefault(); insertMarkdownSnippet('italic', ta); return; }
           }
+          if (e.key === 'Tab') {
+            handleMarkdownTab(ta, e);
+            return;
+          }
           if (e.key === 'Escape') {
             e.preventDefault();
             e.stopPropagation();
@@ -5001,7 +5059,9 @@
               lpBlocks.splice(idx + 1, 0, { raw: '' });
               commitLpBlocksToNote(false);
               renderLivePreviewBlocks(note, idx + 1, 0);
+              return;
             }
+            if (!isFence) handleMarkdownEnter(ta, e);
           }
         });
         let wySpyRaf = null;
@@ -5171,7 +5231,9 @@
           if (added) {
             note.updated_at = nowMs();
             saveNoteImmediate(note);
-            renderAll();
+            renderNoteTags(note);
+            renderSidebar();
+            renderNoteList();
           }
           e.target.value = '';
         });
@@ -5180,10 +5242,12 @@
           if (!btn) return;
           const note = getSelectedNote();
           if (!note || note.is_trashed) return;
-          note.tags = (note.tags || []).filter(t => t !== btn.dataset.removeTag);
+          note.tags = (note.tags || []).filter(tag => tag !== btn.dataset.removeTag);
           note.updated_at = nowMs();
           saveNoteImmediate(note);
-          renderAll();
+          renderNoteTags(note);
+          renderSidebar();
+          renderNoteList();
         });
 
         // Markdown toolbar
@@ -5349,7 +5413,17 @@
             }
             tags = parsed;
           }
+          const parseFmTime = (val, fallback) => {
+            if (val === undefined || val === null || val === '') return fallback;
+            const num = Number(val);
+            if (Number.isFinite(num) && num > 0) return num;
+            const parsed = Date.parse(String(val));
+            return Number.isFinite(parsed) && parsed > 0 ? parsed : fallback;
+          };
           const now = nowMs();
+          const fileTs = (typeof file.lastModified === 'number' && file.lastModified > 0) ? file.lastModified : now;
+          const createdAt = parseFmTime(meta.created_at || meta.created || meta.date, fileTs);
+          const updatedAt = parseFmTime(meta.updated_at || meta.updated || meta.lastmod, fileTs);
           return {
             id: uid(),
             notebook_id: targetNb,
@@ -5360,8 +5434,8 @@
             is_pinned: meta.is_pinned === 'true',
             is_trashed: false,
             tags,
-            created_at: Number(meta.created_at) || now,
-            updated_at: Number(meta.updated_at) || now
+            created_at: createdAt,
+            updated_at: updatedAt
           };
         };
 

@@ -82,7 +82,7 @@ pub fn parse_zip_bytes(bytes: &[u8]) -> Result<WorkspaceSnapshot, String> {
                 manifest_index = Some(i);
                 break;
             }
-            if manifest_index.is_none() && name.ends_with("/manifest.json") {
+            if manifest_index.is_none() && (name.ends_with("/manifest.json") || name.ends_with("\\manifest.json")) {
                 manifest_index = Some(i);
             }
         }
