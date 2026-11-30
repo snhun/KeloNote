@@ -34,12 +34,6 @@ jobs:
           - label: Windows (x64)
             runner: windows-latest
             target: x86_64-pc-windows-msvc
-          - label: macOS (Apple Silicon)
-            runner: macos-latest
-            target: aarch64-apple-darwin
-          - label: macOS (Intel)
-            runner: macos-latest
-            target: x86_64-apple-darwin
           - label: Linux (x64)
             runner: ubuntu-22.04
             target: x86_64-unknown-linux-gnu
@@ -97,7 +91,7 @@ jobs:
         working-directory: src-tauri
         run: cargo test --lib
 
-      - name: 编译各平台安装包
+      - name: 编译桌面端安装包
         env:
           APPIMAGE_EXTRACT_AND_RUN: '1'
         run: npx --yes @tauri-apps/cli@2 build --target ${{ matrix.target }}
@@ -124,7 +118,7 @@ jobs:
         run: |
           mkdir -p dist-packages
           BUNDLE_DIR="src-tauri/target/${{ matrix.target }}/release/bundle"
-          find "$BUNDLE_DIR" -maxdepth 2 -type f \( -name "*.exe" -o -name "*.msi" -o -name "*.dmg" -o -name "*.deb" -o -name "*.AppImage" \) -exec cp -v {} dist-packages/ \;
+          find "$BUNDLE_DIR" -maxdepth 2 -type f \( -name "*.exe" -o -name "*.msi" -o -name "*.deb" -o -name "*.AppImage" \) -exec cp -v {} dist-packages/ \;
           ls -lh dist-packages/
 
       - name: 上传构建产物
@@ -134,9 +128,94 @@ jobs:
           path: dist-packages/*
           if-no-files-found: error
 
+  build-android:
+    name: 构建 Android (APK)
+    runs-on: ubuntu-22.04
+    steps:
+      - name: 检出代码
+        uses: actions/checkout@v6
+
+      - name: 同步版本号
+        id: sync_version
+        shell: bash
+        env:
+          RAW_VERSION: ${{ inputs.version }}
+        run: |
+          VERSION="${RAW_VERSION#v}"
+          if [[ ! "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.-]+)?$ ]]; then
+            echo "无效版本号: $RAW_VERSION（请使用如 1.0.0 格式）" >&2
+            exit 1
+          fi
+          export VERSION
+          node - << 'EOF'
+          const fs = require('fs');
+          const v = process.env.VERSION;
+          const confPath = 'src-tauri/tauri.conf.json';
+          const conf = JSON.parse(fs.readFileSync(confPath, 'utf8'));
+          conf.version = v;
+          fs.writeFileSync(confPath, JSON.stringify(conf, null, 2) + '\n');
+          const cargoPath = 'src-tauri/Cargo.toml';
+          const cargo = fs.readFileSync(cargoPath, 'utf8').replace(/^version\s*=\s*"[^"]+"/m, `version = "${v}"`);
+          fs.writeFileSync(cargoPath, cargo);
+          const uiPath = 'ui/index.html';
+          const ui = fs.readFileSync(uiPath, 'utf8').replace(/const APP_VERSION = '[^']+';/, `const APP_VERSION = '${v}';`);
+          fs.writeFileSync(uiPath, ui);
+          EOF
+          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
+
+      - name: 配置 Java 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: 配置 Android SDK 与 NDK
+        uses: android-actions/setup-android@v3
+
+      - name: 安装 Android NDK 与构建工具
+        run: |
+          sdkmanager "platforms;android-35" "build-tools;35.0.0" "ndk;27.2.12479018"
+          echo "NDK_HOME=$ANDROID_HOME/ndk/27.2.12479018" >> "$GITHUB_ENV"
+
+      - name: 配置 Rust Android 目标
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: aarch64-linux-android,armv7-linux-androideabi,x86_64-linux-android
+
+      - name: 缓存 Rust 依赖
+        uses: swatinem/rust-cache@v2
+        with:
+          workspaces: './src-tauri -> target'
+
+      - name: 初始化并编译 Android APK
+        run: |
+          npx --yes @tauri-apps/cli@2 android init --ci
+          npx --yes @tauri-apps/cli@2 icon src-tauri/icons/icon.png
+          npx --yes @tauri-apps/cli@2 android build --apk --target aarch64
+
+      - name: 收集 Android APK 产物
+        env:
+          VERSION: ${{ steps.sync_version.outputs.version }}
+        run: |
+          mkdir -p dist-packages
+          APK_FILE=$(find src-tauri/gen/android/app/build/outputs/apk -type f -name "*.apk" | head -n 1)
+          if [ -z "$APK_FILE" ]; then
+            echo "未找到编译生成的 Android APK 文件" >&2
+            exit 1
+          fi
+          cp -v "$APK_FILE" "dist-packages/KeloNote-v${VERSION}-android-arm64.apk"
+          ls -lh dist-packages/
+
+      - name: 上传 Android 构建产物
+        uses: actions/upload-artifact@v6
+        with:
+          name: kelonote-android-arm64
+          path: dist-packages/*
+          if-no-files-found: error
+
   release:
     name: 发布 GitHub Release
-    needs: build
+    needs: [build, build-android]
     if: ${{ inputs.publish_release }}
     runs-on: ubuntu-latest
     steps:
@@ -155,11 +234,11 @@ jobs:
           body: |
             ## KeloNote（柯洛笔记）简介
 
-            **KeloNote** 是一款基于 **Tauri 2.0 + Rust + SQLite (FTS5)** 构建的绿色便携、离线优先全平台 Markdown 笔记应用，专注原生高性能与低内存占用。
+            **KeloNote** 是一款基于 **Tauri 2.0 + Rust + SQLite (FTS5)** 构建的绿色便携、离线优先跨平台 Markdown 笔记应用，覆盖 **Windows、Linux 与 Android**，专注原生高性能与低内存占用。
 
             ### 核心特性
-            - **绿色免安装**：所有笔记数据库、主题与 WebDAV 配置以及 Windows WebView2 缓存均存放在程序同级 `data/` 目录内，重装系统或拷贝至 U 盘即可无缝打开使用。
-            - **全平台原生**：复用系统原生 WebView 与 Rust 核心，提供 Windows 绿色便携 ZIP 与安装包、macOS（Apple Silicon / Intel）及 Linux 安装包。
-            - **离线高效**：本地 SQLite WAL + FTS5 全文检索，支持多级笔记本、标签、待办清单、文档大纲与笔记内查找。
+            - **绿色免安装**：桌面端将所有笔记数据库、主题与 WebDAV 配置以及 Windows WebView2 缓存存放在程序同级 `data/` 目录内，重装系统或拷贝至 U 盘即可无缝打开使用。
+            - **跨平台原生**：复用系统原生 WebView 与 Rust 核心，提供 Windows 绿色便携 ZIP 与安装包、Linux（AppImage / deb）以及 Android APK 安装包。
+            - **离线高效**：本地 SQLite WAL + FTS5 全文检索，支持多级笔记本、标签、待办清单、文档大纲、笔记内查找与替换、右键/长按操作菜单与应用设置中心。
             - **双重备份**：内置 Deflate ZIP 压缩归档导出/无损恢复，以及标准 WebDAV（坚果云、Nextcloud、NAS 等）云端备份同步。
-            - **开源协议**：MIT License。
+            - **开源协议**：MIT License（Copyright (c) 2026 `snhun@qq.com`）。

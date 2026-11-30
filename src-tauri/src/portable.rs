@@ -4,7 +4,7 @@ use std::sync::Mutex;
 
 const MAX_SETTINGS_BYTES: usize = 1024 * 1024; // 1 MiB 配置文件体积上限
 
-/// 运行时绿色便携路径与配置状态（所有数据默认存放在程序同级 `data/` 目录内）
+/// 运行时绿色便携路径与配置状态（桌面端优先存放在程序同级 `data/` 目录，Android 使用应用私有数据目录）
 pub struct PortableState {
     pub data_dir: PathBuf,
     pub is_portable: bool,
@@ -84,7 +84,6 @@ impl PortableState {
     }
 }
 
-
 #[cfg(unix)]
 fn restrict_owner_only_permissions(path: &Path) {
     use std::os::unix::fs::PermissionsExt;
@@ -94,7 +93,8 @@ fn restrict_owner_only_permissions(path: &Path) {
 #[cfg(not(unix))]
 fn restrict_owner_only_permissions(_path: &Path) {}
 
-/// 解析程序所在便携根目录（兼容 Windows exe、macOS .app 包外层目录、Linux AppImage 同级目录）
+/// 解析程序所在便携根目录（兼容 Windows exe、Linux AppImage 同级目录；Android 不使用便携目录）
+#[cfg(not(target_os = "android"))]
 pub fn resolve_portable_base_dir() -> Option<PathBuf> {
     #[cfg(target_os = "linux")]
     if let Ok(appimage) = std::env::var("APPIMAGE") {
@@ -108,32 +108,7 @@ pub fn resolve_portable_base_dir() -> Option<PathBuf> {
 
     let exe = std::env::current_exe().ok()?;
     let exe_dir = exe.parent()?.to_path_buf();
-
-    #[cfg(target_os = "macos")]
-    {
-        // .../KeloNote.app/Contents/MacOS/kelonote -> 取 KeloNote.app 所在目录
-        if let Some(bundle_parent) = macos_app_bundle_parent(&exe_dir) {
-            return Some(bundle_parent);
-        }
-    }
-
     Some(exe_dir)
-}
-
-#[cfg(any(target_os = "macos", test))]
-fn macos_app_bundle_parent(exe_dir: &Path) -> Option<PathBuf> {
-    if exe_dir.file_name().and_then(|s| s.to_str()) != Some("MacOS") {
-        return None;
-    }
-    let contents = exe_dir.parent()?;
-    if contents.file_name().and_then(|s| s.to_str()) != Some("Contents") {
-        return None;
-    }
-    let app_bundle = contents.parent()?;
-    if app_bundle.extension().and_then(|s| s.to_str()) != Some("app") {
-        return None;
-    }
-    app_bundle.parent().map(Path::to_path_buf)
 }
 
 /// 探测指定目录是否可创建且可写入（使用进程 PID 隔离探测文件，避免多实例并发启动竞争）
@@ -150,8 +125,9 @@ pub fn is_dir_writable(dir: &Path) -> bool {
     }
 }
 
-/// 优先返回 `<程序目录>/data`；若程序目录只读则安全降级为系统应用数据目录
+/// 桌面端优先返回 `<程序目录>/data`；只读目录或 Android 平台直接使用系统应用私有数据目录
 pub fn resolve_data_dir(fallback_dir: PathBuf) -> (PathBuf, bool) {
+    #[cfg(not(target_os = "android"))]
     if let Some(base) = resolve_portable_base_dir() {
         let portable_data = base.join("data");
         if is_dir_writable(&portable_data) {
@@ -188,17 +164,6 @@ pub fn configure_portable_webview_env() {
 #[cfg(test)]
 mod tests {
     use super::*;
-
-    #[test]
-    fn test_macos_bundle_parent_detection() {
-        let p = Path::new("/Users/me/Portable/KeloNote.app/Contents/MacOS");
-        assert_eq!(
-            macos_app_bundle_parent(p),
-            Some(PathBuf::from("/Users/me/Portable"))
-        );
-        let non_bundle = Path::new("/Users/me/Portable/bin");
-        assert_eq!(macos_app_bundle_parent(non_bundle), None);
-    }
 
     #[test]
     fn test_settings_roundtrip_and_writable_probe() {

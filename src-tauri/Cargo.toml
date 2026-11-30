@@ -3,7 +3,7 @@ name = "kelonote"
 # 版本号由 GitHub Actions 手动发布工作流统一注入（默认 1.0.0）
 version = "1.0.0"
 description = "KeloNote（柯洛笔记）- 轻量级全平台原生 Markdown 笔记应用（SQLite FTS5 / WebDAV / ZIP 备份）"
-authors = ["KeloNote Contributors"]
+authors = ["snhun@qq.com"]
 license = "MIT"
 edition = "2021"
 

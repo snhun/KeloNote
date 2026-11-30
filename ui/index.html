@@ -2,9 +2,9 @@
 <html lang="zh-CN">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <title>KeloNote · 柯洛笔记 — 原生高性能跨平台 Markdown 笔记</title>
-  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0%25' stop-color='%2314b8a6'/%3E%3Cstop offset='55%25' stop-color='%230f766e'/%3E%3Cstop offset='100%25' stop-color='%230a4a46'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect x='3' y='3' width='58' height='58' rx='15' fill='url(%23g)'/%3E%3Crect x='29' y='44' width='6' height='9' rx='2.5' fill='%23e8fdf8'/%3E%3Cpolygon points='32,29 14,47 50,47' fill='%2376f2de'/%3E%3Cpolygon points='32,20 17,38 47,38' fill='%23cefcf2'/%3E%3Cpolygon points='32,11 20,28 44,28' fill='%23ffffff'/%3E%3C/svg%3E" />
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0%25' stop-color='%2312b9a0'/%3E%3Cstop offset='55%25' stop-color='%230d7a72'/%3E%3Cstop offset='100%25' stop-color='%23073b3a'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect x='3' y='3' width='58' height='58' rx='15' fill='url(%23g)'/%3E%3Cpath d='M17 14h21l9 9v27a3 3 0 0 1-3 3H17a3 3 0 0 1-3-3V17a3 3 0 0 1 3-3z' fill='%23ffffff'/%3E%3Cpath d='M38 14l9 9h-6a3 3 0 0 1-3-3v-6z' fill='%23a7f3e4'/%3E%3Crect x='20' y='22' width='3.2' height='22' rx='1.6' fill='%230d9488'/%3E%3Crect x='26' y='23' width='14' height='3.5' rx='1.75' fill='%230f766e'/%3E%3Crect x='26' y='31' width='16' height='3' rx='1.5' fill='%2394a3b8'/%3E%3Crect x='26' y='38.5' width='11' height='3' rx='1.5' fill='%23cbd5e1'/%3E%3C/svg%3E" />
   <style>
     :root {
       color-scheme: light;
@@ -59,7 +59,12 @@
       background: var(--bg-app); color: var(--text-main);
       -webkit-font-smoothing: antialiased;
     }
-    body { display: flex; flex-direction: column; }
+    body {
+      display: flex; flex-direction: column;
+      padding-top: env(safe-area-inset-top, 0px);
+      padding-bottom: env(safe-area-inset-bottom, 0px);
+    }
+    button, .nav-item, .note-card { touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
     .hidden { display: none !important; }
     .truncate { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
     .text-muted { color: var(--text-muted); }
@@ -143,7 +148,7 @@
     }
     .tag-pill:hover { opacity: 0.85; }
     .tag-pill.active { background: var(--accent); color: #ffffff; border-color: var(--accent); }
-    .sidebar-footer { padding: 10px; border-top: 1px solid var(--border); display: flex; flex-direction: column; gap: 6px; }
+
 
     /* Note List */
     .list-header { padding: 10px; border-bottom: 1px solid var(--border); display: flex; flex-direction: column; gap: 8px; }
@@ -184,13 +189,22 @@
     .editor-workspace { flex: 1; display: flex; flex-direction: column; min-height: 0; }
     .editor-header {
       padding: 10px 16px; border-bottom: 1px solid var(--border);
-      display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px;
+      display: flex; flex-direction: column; gap: 8px; background: var(--bg-editor);
+    }
+    .editor-title-row {
+      display: flex; align-items: center; justify-content: space-between; gap: 10px;
     }
     .title-input {
-      flex: 1; min-width: 180px; background: transparent; border: none; outline: none;
-      font-weight: 700; font-size: 16px; color: var(--text-main);
+      flex: 1; min-width: 140px; background: transparent; border: none; outline: none;
+      font-weight: 700; font-size: 17px; letter-spacing: -0.01em; color: var(--text-main);
     }
-    .header-actions { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+    .header-actions {
+      display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap;
+    }
+    .header-action-group {
+      display: inline-flex; align-items: center; gap: 5px; flex-wrap: wrap;
+    }
+    .toolbar-sep { width: 1px; height: 16px; background: var(--border); margin: 0 3px; flex-shrink: 0; }
     .segmented {
       display: inline-flex; border: 1px solid var(--border); border-radius: 8px; overflow: hidden;
     }
@@ -221,8 +235,8 @@
       width: 136px; color: var(--text-main);
     }
     .md-toolbar {
-      padding: 4px 12px; border-bottom: 1px solid var(--border);
-      display: flex; align-items: center; gap: 2px; flex-wrap: wrap;
+      padding: 5px 14px; border-bottom: 1px solid var(--border);
+      display: flex; align-items: center; gap: 3px; flex-wrap: wrap; background: var(--bg-list);
     }
     .split-area { flex: 1; display: flex; min-height: 0; overflow: hidden; position: relative; }
     .outline-pane {
@@ -453,8 +467,12 @@
       .pane-list { z-index: 25; }
       .pane-sidebar.mobile-hidden, .pane-list.mobile-hidden { display: none; }
     }
+    @media (hover: none) {
+      .nb-icon-btn { opacity: 0.78; }
+    }
     @media (max-width: 640px) {
       .modal-grid-2 { grid-template-columns: 1fr; }
+      .editor-textarea, .md-preview { padding: 14px 16px; }
     }
     button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible {
       outline: 2px solid var(--accent); outline-offset: 1px;
@@ -482,18 +500,18 @@
     </div>
     <div class="mobile-brand">
       <svg width="20" height="20" viewBox="0 0 64 64" aria-hidden="true">
-        <defs><linearGradient id="knGradMob" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#14b8a6"/><stop offset="55%" stop-color="#0f766e"/><stop offset="100%" stop-color="#0a4a46"/></linearGradient></defs>
+        <defs><linearGradient id="knGradMob" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#12b9a0"/><stop offset="55%" stop-color="#0d7a72"/><stop offset="100%" stop-color="#073b3a"/></linearGradient></defs>
         <rect x="3" y="3" width="58" height="58" rx="15" fill="url(#knGradMob)"/>
-        <rect x="29" y="44" width="6" height="9" rx="2.5" fill="#e8fdf8"/>
-        <polygon points="32,29 14,47 50,47" fill="#76f2de"/>
-        <polygon points="32,20 17,38 47,38" fill="#cefcf2"/>
-        <polygon points="32,11 20,28 44,28" fill="#ffffff"/>
+        <path d="M17 14h21l9 9v27a3 3 0 0 1-3 3H17a3 3 0 0 1-3-3V17a3 3 0 0 1 3-3z" fill="#ffffff"/>
+        <path d="M38 14l9 9h-6a3 3 0 0 1-3-3v-6z" fill="#a7f3e4"/>
+        <rect x="20" y="22" width="3.2" height="22" rx="1.6" fill="#0d9488"/>
+        <rect x="26" y="23" width="14" height="3.5" rx="1.75" fill="#0f766e"/>
+        <rect x="26" y="31" width="16" height="3" rx="1.5" fill="#94a3b8"/>
+        <rect x="26" y="38.5" width="11" height="3" rx="1.5" fill="#cbd5e1"/>
       </svg>
       <span>KeloNote</span>
     </div>
     <div class="mobile-header-group">
-      <button id="btnMobileZip" class="btn-secondary btn-sm">ZIP</button>
-      <button id="btnMobileWebdav" class="btn-secondary btn-sm">WebDAV</button>
       <button id="btnMobileSettings" class="btn-secondary btn-sm icon-btn" data-i18n-title="tip_settings" title="设置 (Ctrl/Cmd+,)" aria-label="设置"><svg class="ui-icon sm" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.85 1 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></button>
     </div>
   </header>
@@ -504,19 +522,21 @@
     <aside id="paneSidebar" class="pane-sidebar mobile-hidden">
       <div class="brand-bar">
         <div class="brand-info">
-          <svg width="28" height="28" viewBox="0 0 64 64" aria-hidden="true" style="flex-shrink:0;filter:drop-shadow(0 2px 4px rgba(15,118,110,0.22))">
+          <svg width="28" height="28" viewBox="0 0 64 64" aria-hidden="true" style="flex-shrink:0;filter:drop-shadow(0 2px 4px rgba(13,122,114,0.25))">
             <defs>
               <linearGradient id="knBrandGrad" x1="0" y1="0" x2="1" y2="1">
-                <stop offset="0%" stop-color="#14b8a6"/>
-                <stop offset="55%" stop-color="#0f766e"/>
-                <stop offset="100%" stop-color="#0a4a46"/>
+                <stop offset="0%" stop-color="#12b9a0"/>
+                <stop offset="55%" stop-color="#0d7a72"/>
+                <stop offset="100%" stop-color="#073b3a"/>
               </linearGradient>
             </defs>
             <rect x="3" y="3" width="58" height="58" rx="15" fill="url(#knBrandGrad)"/>
-            <rect x="29" y="44" width="6" height="9" rx="2.5" fill="#e8fdf8"/>
-            <polygon points="32,29 14,47 50,47" fill="#76f2de"/>
-            <polygon points="32,20 17,38 47,38" fill="#cefcf2"/>
-            <polygon points="32,11 20,28 44,28" fill="#ffffff"/>
+            <path d="M17 14h21l9 9v27a3 3 0 0 1-3 3H17a3 3 0 0 1-3-3V17a3 3 0 0 1 3-3z" fill="#ffffff"/>
+            <path d="M38 14l9 9h-6a3 3 0 0 1-3-3v-6z" fill="#a7f3e4"/>
+            <rect x="20" y="22" width="3.2" height="22" rx="1.6" fill="#0d9488"/>
+            <rect x="26" y="23" width="14" height="3.5" rx="1.75" fill="#0f766e"/>
+            <rect x="26" y="31" width="16" height="3" rx="1.5" fill="#94a3b8"/>
+            <rect x="26" y="38.5" width="11" height="3" rx="1.5" fill="#cbd5e1"/>
           </svg>
           <div style="min-width:0">
             <div class="brand-title truncate">KeloNote</div>
@@ -524,10 +544,8 @@
           </div>
         </div>
         <div style="display:flex;align-items:center;gap:2px;flex-shrink:0">
-          <button id="btnLangToggle" class="toolbar-btn" data-i18n-title="tip_lang_toggle" title="切换语言 / Switch Language" aria-label="切换语言" style="font-weight:600;font-size:11.5px">EN</button>
           <button id="btnThemeToggle" class="toolbar-btn icon-btn" data-i18n-title="tip_theme" title="切换深色/浅色主题" aria-label="切换深色/浅色主题"></button>
           <button id="btnSettings" class="toolbar-btn icon-btn" data-i18n-title="tip_settings" title="设置 (Ctrl/Cmd+,)" aria-label="设置"><svg class="ui-icon" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.85 1 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></button>
-          <button id="btnShortcuts" class="toolbar-btn icon-btn" data-i18n-title="tip_shortcuts" title="快捷键帮助 (Ctrl/Cmd+/)" aria-label="快捷键帮助"><svg class="ui-icon" viewBox="0 0 24 24"><rect x="2" y="5" width="20" height="14" rx="2"/><line x1="6" y1="9" x2="6.01" y2="9"/><line x1="10" y1="9" x2="10.01" y2="9"/><line x1="14" y1="9" x2="14.01" y2="9"/><line x1="18" y1="9" x2="18.01" y2="9"/><line x1="8" y1="15" x2="16" y2="15"/></svg></button>
         </div>
       </div>
 
@@ -551,10 +569,7 @@
         </div>
       </div>
 
-      <div class="sidebar-footer">
-        <button id="btnOpenZipModal" class="btn-secondary btn-full"><svg class="ui-icon sm" viewBox="0 0 24 24"><path d="M21 8v13H3V8"/><path d="M1 3h22v5H1z"/><path d="M10 12h4"/></svg><span data-i18n="btn_zip_backup">ZIP 压缩备份 / 恢复</span></button>
-        <button id="btnOpenWebdavModal" class="btn-primary btn-full"><svg class="ui-icon sm" viewBox="0 0 24 24"><path d="M17.5 19H9a7 7 0 1 1 6.71-9h1.79a4.5 4.5 0 1 1 0 9Z"/></svg><span data-i18n="btn_webdav_sync">WebDAV 云备份同步</span></button>
-      </div>
+
     </aside>
 
     <!-- Pane 2: Note List -->
@@ -586,12 +601,14 @@
     <!-- Pane 3: Editor & Live Preview -->
     <main class="pane-editor">
       <div id="emptyEditorState" class="hidden empty-state">
-        <svg width="46" height="46" viewBox="0 0 64 64" aria-hidden="true" style="margin-bottom:12px;filter:drop-shadow(0 6px 14px rgba(15,118,110,0.22))">
+        <svg width="48" height="48" viewBox="0 0 64 64" aria-hidden="true" style="margin-bottom:12px;filter:drop-shadow(0 6px 16px rgba(13,122,114,0.24))">
           <rect x="3" y="3" width="58" height="58" rx="15" fill="url(#knBrandGrad)"/>
-          <rect x="29" y="44" width="6" height="9" rx="2.5" fill="#e8fdf8"/>
-          <polygon points="32,29 14,47 50,47" fill="#76f2de"/>
-          <polygon points="32,20 17,38 47,38" fill="#cefcf2"/>
-          <polygon points="32,11 20,28 44,28" fill="#ffffff"/>
+          <path d="M17 14h21l9 9v27a3 3 0 0 1-3 3H17a3 3 0 0 1-3-3V17a3 3 0 0 1 3-3z" fill="#ffffff"/>
+          <path d="M38 14l9 9h-6a3 3 0 0 1-3-3v-6z" fill="#a7f3e4"/>
+          <rect x="20" y="22" width="3.2" height="22" rx="1.6" fill="#0d9488"/>
+          <rect x="26" y="23" width="14" height="3.5" rx="1.75" fill="#0f766e"/>
+          <rect x="26" y="31" width="16" height="3" rx="1.5" fill="#94a3b8"/>
+          <rect x="26" y="38.5" width="11" height="3" rx="1.5" fill="#cbd5e1"/>
         </svg>
         <h3 style="margin:0 0 6px;font-size:16px" data-i18n="empty_title">尚未选中笔记</h3>
         <p class="text-muted" style="margin:0 0 16px;font-size:12.5px" data-i18n="empty_desc">在左侧选择一篇笔记，或按快捷键快速创建。</p>
@@ -600,23 +617,27 @@
 
       <div id="editorWorkspace" class="editor-workspace">
         <div class="editor-header">
-          <input id="noteTitleInput" type="text" data-i18n-placeholder="ph_note_title" placeholder="输入笔记标题..." class="title-input" />
-          <div class="header-actions">
-            <select id="noteNotebookSelect" class="input-field compact auto" data-i18n-title="tip_notebook_sel" title="所属笔记本" aria-label="所属笔记本"></select>
-            <button id="btnToggleTodo" class="btn-secondary btn-sm" data-i18n-title="tip_toggle_todo" title="切换待办状态">☐ 设为待办</button>
-            <button id="btnTogglePin" class="btn-secondary btn-sm" data-i18n-title="tip_toggle_pin" title="星标置顶">☆ 置顶</button>
-            <div class="segmented" data-i18n-title="tip_view_mode" title="切换视图模式 (Ctrl/Cmd+E)">
+          <div class="editor-title-row">
+            <input id="noteTitleInput" type="text" data-i18n-placeholder="ph_note_title" placeholder="输入笔记标题..." class="title-input" />
+            <div class="segmented" data-i18n-title="tip_view_mode" title="切换视图模式 (Ctrl/Cmd+E)" style="flex-shrink:0">
               <button data-mode="edit" class="view-mode-btn" data-i18n="mode_edit">编辑</button>
               <button data-mode="split" class="view-mode-btn" data-i18n="mode_split">分栏</button>
               <button data-mode="preview" class="view-mode-btn" data-i18n="mode_preview">预览</button>
             </div>
-            <button id="btnToggleOutline" class="btn-secondary btn-sm icon-btn" data-i18n-title="tip_outline" title="切换大纲目录 (Ctrl/Cmd+Shift+O)"><svg class="ui-icon sm" viewBox="0 0 24 24"><line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/><line x1="3" y1="6" x2="3.01" y2="6"/><line x1="3" y1="12" x2="3.01" y2="12"/><line x1="3" y1="18" x2="3.01" y2="18"/></svg><span data-i18n="btn_outline">大纲</span></button>
-            <button id="btnDuplicateNote" class="btn-secondary btn-sm icon-btn" data-i18n-title="tip_duplicate" title="复制当前笔记"><svg class="ui-icon sm" viewBox="0 0 24 24"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg><span data-i18n="btn_duplicate">复制</span></button>
-            <button id="btnExportMd" class="btn-secondary btn-sm icon-btn" data-i18n-title="tip_export_md" title="导出当前笔记为 Markdown"><svg class="ui-icon sm" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg><span>.md</span></button>
-            <button id="btnPrintNote" class="btn-secondary btn-sm icon-btn" data-i18n-title="tip_print" title="打印或导出为 PDF" aria-label="打印或导出为 PDF"><svg class="ui-icon sm" viewBox="0 0 24 24"><polyline points="6 9 6 2 18 2 18 9"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/></svg></button>
-            <button id="btnTrashNote" class="btn-secondary btn-sm icon-btn" data-i18n-title="tip_trash" title="移至回收站" aria-label="移至回收站"><svg class="ui-icon sm" viewBox="0 0 24 24"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/><path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"/></svg></button>
-            <button id="btnRestoreNote" class="hidden btn-primary btn-sm" data-i18n="btn_restore">恢复</button>
-            <button id="btnPurgeNote" class="hidden btn-danger btn-sm" data-i18n="btn_purge">彻底删除</button>
+          </div>
+          <div class="header-actions">
+            <div class="header-action-group">
+              <select id="noteNotebookSelect" class="input-field compact auto" data-i18n-title="tip_notebook_sel" title="所属笔记本" aria-label="所属笔记本"></select>
+              <button id="btnToggleTodo" class="btn-secondary btn-sm" data-i18n-title="tip_toggle_todo" title="切换待办状态">☐ 设为待办</button>
+              <button id="btnTogglePin" class="btn-secondary btn-sm" data-i18n-title="tip_toggle_pin" title="星标置顶">☆ 置顶</button>
+            </div>
+            <div class="header-action-group">
+              <button id="btnToggleOutline" class="btn-secondary btn-sm icon-btn" data-i18n-title="tip_outline" title="切换大纲目录 (Ctrl/Cmd+Shift+O)"><svg class="ui-icon sm" viewBox="0 0 24 24"><line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/><line x1="3" y1="6" x2="3.01" y2="6"/><line x1="3" y1="12" x2="3.01" y2="12"/><line x1="3" y1="18" x2="3.01" y2="18"/></svg><span data-i18n="btn_outline">大纲</span></button>
+              <button id="btnNoteMore" class="btn-secondary btn-sm icon-btn" data-i18n-title="tip_note_more" title="更多操作" aria-label="更多操作"><svg class="ui-icon sm" viewBox="0 0 24 24"><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/><circle cx="5" cy="12" r="1"/></svg></button>
+              <button id="btnTrashNote" class="btn-secondary btn-sm icon-btn" data-i18n-title="tip_trash" title="移至回收站" aria-label="移至回收站"><svg class="ui-icon sm" viewBox="0 0 24 24"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/><path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"/></svg></button>
+              <button id="btnRestoreNote" class="hidden btn-primary btn-sm" data-i18n="btn_restore">恢复</button>
+              <button id="btnPurgeNote" class="hidden btn-danger btn-sm" data-i18n="btn_purge">彻底删除</button>
+            </div>
           </div>
         </div>
 
@@ -635,11 +656,14 @@
           <button data-md="italic" class="toolbar-btn" data-i18n-title="md_italic" title="斜体 (Ctrl/Cmd+I)"><i>I</i></button>
           <button data-md="strike" class="toolbar-btn" data-i18n-title="md_strike" title="删除线"><s>S</s></button>
           <button data-md="highlight" class="toolbar-btn" data-i18n="md_hl_btn" data-i18n-title="md_hl" title="高亮">==高亮==</button>
+          <span class="toolbar-sep"></span>
           <button data-md="h2" class="toolbar-btn" data-i18n-title="md_h2" title="二级标题">H2</button>
           <button data-md="h3" class="toolbar-btn" data-i18n-title="md_h3" title="三级标题">H3</button>
+          <span class="toolbar-sep"></span>
           <button data-md="code" class="toolbar-btn" data-i18n-title="md_code" title="行内代码">&lt;/&gt;</button>
           <button data-md="codeblock" class="toolbar-btn" data-i18n="md_codeblock" data-i18n-title="md_codeblock" title="代码块">代码块</button>
           <button data-md="quote" class="toolbar-btn" data-i18n="md_quote" data-i18n-title="md_quote" title="引用">引用</button>
+          <span class="toolbar-sep"></span>
           <button data-md="ul" class="toolbar-btn" data-i18n="md_ul" data-i18n-title="md_ul_tip" title="无序列表">• 列表</button>
           <button data-md="ol" class="toolbar-btn" data-i18n="md_ol" data-i18n-title="md_ol_tip" title="有序列表">1. 列表</button>
           <button data-md="task" class="toolbar-btn" data-i18n="md_task" data-i18n-title="md_task_tip" title="待办清单">☑ 清单</button>
@@ -751,10 +775,12 @@
           <input id="inputImportZip" type="file" accept=".zip" class="hidden" />
         </label>
       </div>
-      <label class="btn-secondary btn-full" style="cursor:pointer">
-        <svg class="ui-icon sm" viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg><span data-i18n="btn_import_md">导入单个 / 多个 Markdown (.md) 文件</span>
-        <input id="inputImportMd" type="file" accept=".md,.markdown,.txt" multiple class="hidden" />
-      </label>
+      <button id="btnImportMdUnified" type="button" class="btn-secondary btn-full">
+        <svg class="ui-icon sm" viewBox="0 0 24 24"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/></svg>
+        <span data-i18n="btn_import_md_unified">导入 Markdown 文件 / 文件夹</span>
+      </button>
+      <input id="inputImportMd" type="file" accept=".md,.markdown,.txt" multiple class="hidden" />
+      <input id="inputImportFolder" type="file" webkitdirectory directory multiple class="hidden" />
       <div id="zipLog" class="modal-box hidden"></div>
     </div>
   </div>
@@ -843,7 +869,7 @@
     <div class="drop-overlay-card">
       <div style="margin-bottom:10px;color:var(--accent)"><svg style="width:36px;height:36px" class="ui-icon" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg></div>
       <div style="font-weight:700;font-size:15px" data-i18n="drop_title">释放即可导入文件</div>
-      <div class="text-muted" style="font-size:12px;margin-top:4px" data-i18n="drop_desc">支持 .md / .markdown / .txt 笔记与 .zip 备份归档</div>
+      <div class="text-muted" style="font-size:12px;margin-top:4px" data-i18n="drop_desc">支持 .md 文件、文件夹（自动建目录树）与 .zip 备份归档</div>
     </div>
   </div>
 
@@ -904,6 +930,7 @@
         <div style="display:flex;gap:6px;flex-wrap:wrap">
           <button id="btnSettingsZip" type="button" class="btn-secondary btn-sm" data-i18n="btn_zip_backup">ZIP 压缩备份 / 恢复</button>
           <button id="btnSettingsWebdav" type="button" class="btn-secondary btn-sm" data-i18n="btn_webdav_sync">WebDAV 云备份同步</button>
+          <button id="btnSettingsShortcuts" type="button" class="btn-secondary btn-sm" data-i18n="btn_shortcuts_short">快捷键指南</button>
         </div>
         <button data-close-modal="modalSettings" type="button" class="btn-primary btn-sm" data-i18n="btn_got_it">知道了</button>
       </div>
@@ -935,8 +962,7 @@
           mob_list: '列表',
           tip_toggle_sidebar: '切换笔记本栏',
           tip_toggle_list: '切换笔记列表',
-          tip_lang_toggle: '切换为英文 (Switch to English)',
-          tip_shortcuts: '快捷键帮助 (Ctrl/Cmd+/)',
+          btn_shortcuts_short: '快捷键指南',
           tip_settings: '应用设置 (Ctrl/Cmd+,)',
           tip_theme: '切换深色/浅色主题',
           badge_portable: '绿色便携模式',
@@ -949,6 +975,7 @@
           no_tags: '暂无标签',
           btn_zip_backup: 'ZIP 压缩备份 / 恢复',
           btn_webdav_sync: 'WebDAV 云备份同步',
+          tip_note_more: '更多操作',
           nav_all: '全部笔记',
           nav_todo: '待办事项',
           nav_pinned: '星标置顶',
@@ -1054,7 +1081,9 @@
           modal_zip_desc: '将全部笔记本、标签与 Markdown 笔记（含 YAML Frontmatter 与 manifest.json）打包为标准 Deflate 压缩 .zip 归档，支持跨平台无损迁移。',
           btn_export_zip: '立即导出 ZIP 备份',
           btn_import_zip: '从 ZIP 归档恢复',
-          btn_import_md: '导入单个 / 多个 Markdown (.md) 文件',
+          btn_import_md_unified: '导入 Markdown 文件 / 文件夹',
+          pick_md_files: '选择单个 / 多个 .md 文件',
+          pick_md_folder: '选择文件夹（保留目录树）',
           zip_stat_nbs: '📚 笔记本数量：<strong>{n}</strong> 个',
           zip_stat_notes: '📝 笔记总数：<strong>{total}</strong> 篇（含 {active} 篇活跃笔记）',
           zip_stat_size: '💾 原始数据体积：<strong>{size}</strong>（导出启用 Deflate 压缩）',
@@ -1117,7 +1146,7 @@
           kbd_esc: '关闭当前弹窗',
           btn_got_it: '知道了',
           drop_title: '释放即可导入文件',
-          drop_desc: '支持 .md / .markdown / .txt 笔记与 .zip 备份归档',
+          drop_desc: '支持 .md 文件、文件夹（自动建目录树）与 .zip 备份归档',
           confirm_del_nb_title: '删除笔记本',
           confirm_del_nb_msg: '确定删除笔记本「{title}」吗？其中的笔记将自动迁移至默认笔记本，子笔记本将提升到上一级，不会丢失数据。',
           confirm_empty_trash_title: '清空回收站',
@@ -1183,6 +1212,9 @@
           busy_restoring: '恢复中...',
           zip_log_exported: '✅ 已导出 {name}（压缩后 {size}，体积压缩约 {ratio}%）',
           zip_log_md_imported: '✅ 已成功导入 {n} 篇 Markdown 笔记',
+          zip_log_folder_imported: '✅ 已导入文件夹：{nbs} 个目录笔记本，{n} 篇 Markdown 笔记',
+          toast_folder_imported: '已按目录树导入 {n} 篇笔记（新建 {nbs} 个笔记本）',
+          err_folder_empty: '所选文件夹中未找到 .md / .markdown / .txt 文件',
           zip_log_restored: '✅ 已从 {name} 恢复 {nbs} 个笔记本与 {notes} 篇笔记',
           err_zip_export: 'ZIP 导出失败: {err}',
           err_md_too_big: '已跳过超大文件 {name}（超过 16 MB）',
@@ -1213,8 +1245,7 @@
           mob_list: 'Notes',
           tip_toggle_sidebar: 'Toggle notebooks sidebar',
           tip_toggle_list: 'Toggle notes list',
-          tip_lang_toggle: '切换为中文 (Switch to Chinese)',
-          tip_shortcuts: 'Keyboard Shortcuts (Ctrl/Cmd+/)',
+          btn_shortcuts_short: 'Shortcuts',
           tip_settings: 'Settings (Ctrl/Cmd+,)',
           tip_theme: 'Toggle Light / Dark theme',
           badge_portable: 'Portable Mode',
@@ -1227,6 +1258,7 @@
           no_tags: 'No tags yet',
           btn_zip_backup: 'ZIP Backup / Restore',
           btn_webdav_sync: 'WebDAV Cloud Sync',
+          tip_note_more: 'More Actions',
           nav_all: 'All Notes',
           nav_todo: 'To-Dos',
           nav_pinned: 'Pinned',
@@ -1332,7 +1364,9 @@
           modal_zip_desc: 'Packages all notebooks, tags, and Markdown notes (with YAML Frontmatter & manifest.json) into a standard Deflate .zip archive for lossless migration.',
           btn_export_zip: 'Export ZIP Backup',
           btn_import_zip: 'Restore from ZIP',
-          btn_import_md: 'Import Markdown (.md) Files',
+          btn_import_md_unified: 'Import Markdown Files / Folder',
+          pick_md_files: 'Select .md File(s)',
+          pick_md_folder: 'Select Folder (Keep Tree)',
           zip_stat_nbs: '📚 Notebooks: <strong>{n}</strong>',
           zip_stat_notes: '📝 Notes: <strong>{total}</strong> ({active} active)',
           zip_stat_size: '💾 Workspace size: <strong>{size}</strong> (Deflate compressed on export)',
@@ -1395,7 +1429,7 @@
           kbd_esc: 'Close active modal or find bar',
           btn_got_it: 'Got it',
           drop_title: 'Drop files to import',
-          drop_desc: 'Supports .md / .markdown / .txt notes and .zip backup archives',
+          drop_desc: 'Supports .md files, folders (auto notebook tree), and .zip archives',
           confirm_del_nb_title: 'Delete Notebook',
           confirm_del_nb_msg: 'Delete notebook "{title}"? Its notes will be moved to the default notebook and sub-notebooks will be promoted.',
           confirm_empty_trash_title: 'Empty Trash',
@@ -1461,6 +1495,9 @@
           busy_restoring: 'Restoring...',
           zip_log_exported: '✅ Exported {name} ({size}, ~{ratio}% compressed)',
           zip_log_md_imported: '✅ Imported {n} Markdown note(s)',
+          zip_log_folder_imported: '✅ Imported folder: {nbs} notebook(s), {n} Markdown note(s)',
+          toast_folder_imported: 'Imported {n} note(s) across {nbs} folder notebook(s)',
+          err_folder_empty: 'No .md / .markdown / .txt files found in folder',
           zip_log_restored: '✅ Restored {nbs} notebook(s) and {notes} note(s) from {name}',
           err_zip_export: 'ZIP export failed: {err}',
           err_md_too_big: 'Skipped oversized file {name} (> 16 MB)',
@@ -1511,7 +1548,9 @@
         clipboard: '<path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/><rect x="8" y="2" width="8" height="4" rx="1"/>',
         eye: '<path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/>',
         eyeOff: '<path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94"/><path d="M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19"/><line x1="1" y1="1" x2="23" y2="23"/>',
-        chevronDown: '<polyline points="6 9 12 15 18 9"/>'
+        chevronDown: '<polyline points="6 9 12 15 18 9"/>',
+        printer: '<polyline points="6 9 6 2 18 2 18 9"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/>',
+        fileText: '<path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/>'
       };
       function svgIcon(name, cls = '') {
         const body = SVG_ICONS[name] || '';
@@ -1816,8 +1855,7 @@
           el.title = tip;
           if (el.hasAttribute('aria-label')) el.setAttribute('aria-label', tip);
         });
-        const langBtn = $('btnLangToggle');
-        if (langBtn) langBtn.textContent = state.lang === 'en' ? '中' : 'EN';
+
         syncRuntimeBadge();
         updateStorageStat();
         lastPreviewKey = { body: null, readOnly: null };
@@ -3366,14 +3404,7 @@
       function bindEvents() {
         syncRuntimeBadge();
 
-        // Language toggle (default zh, switchable to en)
-        $('btnLangToggle').addEventListener('click', () => {
-          state.lang = state.lang === 'zh' ? 'en' : 'zh';
-          try { localStorage.setItem(LANG_KEY, state.lang); } catch (_) {}
-          persistPortableSettings();
-          applyI18n();
-          showToast(t('toast_lang_switched'), 'success');
-        });
+
 
         // Theme toggle & Settings modal sync
         const syncThemeIcon = () => {
@@ -3394,7 +3425,7 @@
             const dirInfo = state.portableInfo && state.portableInfo.data_dir
               ? `<div class="truncate" title="${escapeHtml(state.portableInfo.data_dir)}">${escapeHtml(t('badge_data_dir_prefix'))}<code>${escapeHtml(state.portableInfo.data_dir)}</code></div>`
               : '';
-            about.innerHTML = `<div><strong>KeloNote v${escapeHtml(APP_VERSION)}</strong> · ${escapeHtml(modeLabel)} · ${escapeHtml(t('stat_storage', { size: fmtBytes(cachedWorkspaceBytes) }))}</div>${dirInfo}`;
+            about.innerHTML = `<div><strong>KeloNote v${escapeHtml(APP_VERSION)}</strong> · ${escapeHtml(modeLabel)} · ${escapeHtml(t('stat_storage', { size: fmtBytes(cachedWorkspaceBytes) }))}</div>${dirInfo}<div style="margin-top:2px">MIT License · snhun@qq.com</div>`;
           }
         };
         const setThemeMode = (mode) => {
@@ -3444,6 +3475,7 @@
         });
         $('btnSettingsZip').addEventListener('click', () => { closeModal('modalSettings'); openZipModal(); });
         $('btnSettingsWebdav').addEventListener('click', () => { closeModal('modalSettings'); renderWebdavModal(); });
+        $('btnSettingsShortcuts').addEventListener('click', () => { closeModal('modalSettings'); openModal('modalShortcuts'); });
         syncThemeIcon();
 
         // Mobile drawers
@@ -3457,8 +3489,7 @@
           paneList.classList.toggle('mobile-hidden');
           paneSidebar.classList.add('mobile-hidden');
         });
-        $('btnMobileZip').addEventListener('click', openZipModal);
-        $('btnMobileWebdav').addEventListener('click', renderWebdavModal);
+
 
         // Quick nav (no need to re-render editor when selected note didn't change)
         $('quickNavList').addEventListener('click', e => {
@@ -3846,7 +3877,7 @@
           renderSidebar();
           renderNoteList();
         });
-        $('btnDuplicateNote').addEventListener('click', () => {
+        const duplicateSelectedNote = () => {
           const src = getSelectedNote();
           if (!src) return;
           const now = nowMs();
@@ -3869,15 +3900,15 @@
           saveNoteImmediate(copy);
           renderAll();
           showToast(t('toast_duplicated'), 'success');
-        });
-        $('btnExportMd').addEventListener('click', () => {
+        };
+        const exportSelectedNoteMd = () => {
           const note = getSelectedNote();
           if (!note) return;
           const fname = `${sanitizeFilename(note.title)}.md`;
           triggerDownload(new Blob([formatNoteMarkdown(note)], { type: 'text/markdown;charset=utf-8' }), fname);
           showToast(t('toast_exported_md', { name: fname }), 'success');
-        });
-        $('btnPrintNote').addEventListener('click', () => {
+        };
+        const printSelectedNote = () => {
           const note = getSelectedNote();
           if (!note) return;
           if (state.viewMode === 'edit') {
@@ -3885,7 +3916,7 @@
             lastPreviewKey = { body: null, readOnly: null };
           }
           window.print();
-        });
+        };
         const toggleOutline = () => {
           state.showOutline = !state.showOutline;
           saveUiPrefs();
@@ -3917,7 +3948,7 @@
             ta.scrollTop = Math.max(0, approxLines * 24 - 40);
           }
         });
-        $('btnShortcuts').addEventListener('click', () => openModal('modalShortcuts'));
+
         $('btnTrashNote').addEventListener('click', () => {
           const note = getSelectedNote();
           if (!note || note.is_trashed) return;
@@ -4085,7 +4116,7 @@
         });
 
         // ZIP backup & restore
-        $('btnOpenZipModal').addEventListener('click', openZipModal);
+
         $('btnExportZip').addEventListener('click', () => withBusy($('btnExportZip'), t('busy_packing'), async () => {
           try {
             let zipBytes;
@@ -4151,6 +4182,49 @@
           return { meta, listTags, body: m[2].replace(/^\n+/, '') };
         };
 
+        const buildNoteFromMarkdownFile = async (file, targetNb) => {
+          if (file.size > 16 * 1024 * 1024) {
+            showToast(t('err_md_too_big', { name: file.name }), 'error');
+            return null;
+          }
+          const raw = await file.text();
+          const { meta, listTags, body } = parseFrontmatter(raw);
+          const fallbackTitle = file.name.replace(/\.(md|markdown|txt)$/i, '') || t('imported_note_fallback');
+          const title = meta.title || fallbackTitle;
+          let tags = [t('imported_tag')];
+          if (listTags !== null) {
+            tags = listTags;
+          } else if (typeof meta.tags === 'string' && meta.tags.startsWith('[') && meta.tags.endsWith(']')) {
+            let parsed = [];
+            try {
+              const j = JSON.parse(meta.tags);
+              if (Array.isArray(j)) parsed = j.map(x => String(x).trim()).filter(Boolean);
+            } catch (_) {
+              parsed = meta.tags.slice(1, -1).split(',')
+                .map(x => {
+                  const item = x.trim();
+                  return item.startsWith('"') && item.endsWith('"') ? unescapeYamlStr(item.slice(1, -1)) : item;
+                })
+                .filter(Boolean);
+            }
+            tags = parsed;
+          }
+          const now = nowMs();
+          return {
+            id: uid(),
+            notebook_id: targetNb,
+            title,
+            body,
+            is_todo: meta.is_todo === 'true',
+            todo_completed: meta.todo_completed === 'true',
+            is_pinned: meta.is_pinned === 'true',
+            is_trashed: false,
+            tags,
+            created_at: Number(meta.created_at) || now,
+            updated_at: Number(meta.updated_at) || now
+          };
+        };
+
         const importMarkdownFiles = async files => {
           if (!files.length) return;
           const targetNb = state.filterType === 'notebook' && state.filterValue
@@ -4158,46 +4232,8 @@
           if (!targetNb) return;
           const importedNotes = [];
           for (const file of files) {
-            if (file.size > 16 * 1024 * 1024) {
-              showToast(t('err_md_too_big', { name: file.name }), 'error');
-              continue;
-            }
-            const raw = await file.text();
-            const { meta, listTags, body } = parseFrontmatter(raw);
-            const fallbackTitle = file.name.replace(/\.(md|markdown|txt)$/i, '') || t('imported_note_fallback');
-            const title = meta.title || fallbackTitle;
-            let tags = [t('imported_tag')];
-            if (listTags !== null) {
-              tags = listTags;
-            } else if (typeof meta.tags === 'string' && meta.tags.startsWith('[') && meta.tags.endsWith(']')) {
-              let parsed = [];
-              try {
-                const j = JSON.parse(meta.tags);
-                if (Array.isArray(j)) parsed = j.map(x => String(x).trim()).filter(Boolean);
-              } catch (_) {
-                parsed = meta.tags.slice(1, -1).split(',')
-                  .map(x => {
-                    const item = x.trim();
-                    return item.startsWith('"') && item.endsWith('"') ? unescapeYamlStr(item.slice(1, -1)) : item;
-                  })
-                  .filter(Boolean);
-              }
-              tags = parsed;
-            }
-            const now = nowMs();
-            const note = {
-              id: uid(),
-              notebook_id: targetNb,
-              title,
-              body,
-              is_todo: meta.is_todo === 'true',
-              todo_completed: meta.todo_completed === 'true',
-              is_pinned: meta.is_pinned === 'true',
-              is_trashed: false,
-              tags,
-              created_at: Number(meta.created_at) || now,
-              updated_at: Number(meta.updated_at) || now
-            };
+            const note = await buildNoteFromMarkdownFile(file, targetNb);
+            if (!note) continue;
             state.notes.unshift(note);
             noteById.set(note.id, note);
             importedNotes.push(note);
@@ -4215,6 +4251,84 @@
           log.classList.remove('hidden');
           log.textContent = t('zip_log_md_imported', { n: importedNotes.length });
           showToast(t('toast_md_imported', { n: importedNotes.length }), 'success');
+        };
+
+        // Import folder & subfolders recursively, building nested notebooks matching the directory tree
+        const importMarkdownFolderItems = async (items, rootParentId = null) => {
+          const mdItems = items.filter(it => it && it.file && /\.(md|markdown|txt)$/i.test(it.file.name));
+          if (!mdItems.length) {
+            showToast(t('err_folder_empty'), 'error');
+            return;
+          }
+          const baseParentId = rootParentId !== null
+            ? rootParentId
+            : (state.filterType === 'notebook' && state.filterValue ? state.filterValue : null);
+
+          const ensureFolderNotebook = (parentId, dirTitle) => {
+            const existing = state.notebooks.find(nb => (nb.parent_id || null) === (parentId || null) && nb.title === dirTitle);
+            if (existing) return { nb: existing, created: false };
+            const now = nowMs();
+            const nb = {
+              id: uid(),
+              title: dirTitle,
+              parent_id: parentId || null,
+              icon: '📁',
+              created_at: now,
+              updated_at: now
+            };
+            state.notebooks.push(nb);
+            notebookById.set(nb.id, nb);
+            return { nb, created: true };
+          };
+
+          const createdNotebooks = [];
+          const importedNotes = [];
+          let firstRootNbId = null;
+
+          for (const item of mdItems) {
+            const rel = (item.relPath || item.file.webkitRelativePath || item.file.name).replace(/\\/g, '/');
+            const segs = rel.split('/').filter(Boolean);
+            const dirSegs = segs.slice(0, -1);
+            let parentId = baseParentId;
+            for (const dirName of dirSegs) {
+              const res = ensureFolderNotebook(parentId, dirName);
+              if (res.created) createdNotebooks.push(res.nb);
+              parentId = res.nb.id;
+              if (!firstRootNbId) firstRootNbId = res.nb.id;
+            }
+            const targetNbId = parentId || (state.notebooks[0] ? state.notebooks[0].id : null);
+            if (!targetNbId) continue;
+            const note = await buildNoteFromMarkdownFile(item.file, targetNbId);
+            if (!note) continue;
+            state.notes.unshift(note);
+            noteById.set(note.id, note);
+            importedNotes.push(note);
+            state.selectedNoteId = note.id;
+          }
+
+          if (!importedNotes.length) return;
+          if (createdNotebooks.length) notebooksVersion++;
+          if (firstRootNbId) {
+            state.filterType = 'notebook';
+            state.filterValue = firstRootNbId;
+          } else if (state.filterType === 'trash') {
+            state.filterType = 'all';
+            state.filterValue = null;
+          }
+
+          await persistImmediate(async () => {
+            for (const nb of createdNotebooks) {
+              await tauriInvoke('save_notebook', { notebook: nb });
+            }
+            await tauriInvoke('save_notes_batch', { notes: importedNotes });
+          });
+
+          renderAll();
+          updateZipStatsBox();
+          const log = $('zipLog');
+          log.classList.remove('hidden');
+          log.textContent = t('zip_log_folder_imported', { nbs: createdNotebooks.length, n: importedNotes.length });
+          showToast(t('toast_folder_imported', { nbs: createdNotebooks.length, n: importedNotes.length }), 'success');
         };
 
         const importZipFile = async file => {
@@ -4237,10 +4351,32 @@
           showToast(t('toast_zip_restored'), 'success');
         };
 
+        $('btnImportMdUnified').addEventListener('click', e => {
+          e.stopPropagation();
+          const rect = e.currentTarget.getBoundingClientRect();
+          showContextMenu(rect.left, rect.bottom + 4, [
+            { icon: 'fileText', label: t('pick_md_files'), onClick: () => $('inputImportMd').click() },
+            { icon: 'folder', label: t('pick_md_folder'), onClick: () => $('inputImportFolder').click() }
+          ]);
+        });
+
         $('inputImportMd').addEventListener('change', async e => {
           try { await importMarkdownFiles(Array.from(e.target.files || [])); }
           catch (err) { showToast(t('err_md_import', { err: err && err.message ? err.message : err }), 'error'); }
           finally { e.target.value = ''; }
+        });
+
+        $('inputImportFolder').addEventListener('change', async e => {
+          try {
+            const files = Array.from(e.target.files || []);
+            if (files.length) {
+              await importMarkdownFolderItems(files.map(file => ({ file, relPath: file.webkitRelativePath || file.name })));
+            }
+          } catch (err) {
+            showToast(t('err_md_import', { err: err && err.message ? err.message : err }), 'error');
+          } finally {
+            e.target.value = '';
+          }
         });
 
         $('inputImportZip').addEventListener('change', async e => {
@@ -4272,15 +4408,67 @@
         });
         window.addEventListener('dragend', resetDragOverlay);
         window.addEventListener('blur', resetDragOverlay);
+        const readEntryRecursive = (entry, prefix = '') => new Promise(resolve => {
+          if (!entry) { resolve([]); return; }
+          if (entry.isFile) {
+            entry.file(
+              file => resolve([{ file, relPath: prefix ? `${prefix}/${file.name}` : file.name }]),
+              () => resolve([])
+            );
+            return;
+          }
+          if (entry.isDirectory) {
+            const reader = entry.createReader();
+            const allEntries = [];
+            const readBatch = () => {
+              reader.readEntries(async batch => {
+                if (!batch.length) {
+                  const nested = [];
+                  const nextPrefix = prefix ? `${prefix}/${entry.name}` : entry.name;
+                  for (const child of allEntries) {
+                    const res = await readEntryRecursive(child, nextPrefix);
+                    for (const item of res) nested.push(item);
+                  }
+                  resolve(nested);
+                  return;
+                }
+                for (const b of batch) allEntries.push(b);
+                readBatch();
+              }, () => resolve([]));
+            };
+            readBatch();
+            return;
+          }
+          resolve([]);
+        });
+
         window.addEventListener('drop', async e => {
           dragDepth = 0;
           dropOverlay.classList.add('hidden');
-          const files = Array.from((e.dataTransfer && e.dataTransfer.files) || []);
-          if (!files.length) return;
+          const dt = e.dataTransfer;
+          if (!dt) return;
           e.preventDefault();
-          const zipFile = files.find(f => /\.zip$/i.test(f.name));
-          const mdFiles = files.filter(f => /\.(md|markdown|txt)$/i.test(f.name));
           try {
+            const dtItems = Array.from(dt.items || []);
+            const entries = dtItems.map(it => typeof it.webkitGetAsEntry === 'function' ? it.webkitGetAsEntry() : null).filter(Boolean);
+            const hasDir = entries.some(ent => ent.isDirectory);
+            if (hasDir) {
+              const collected = [];
+              for (const ent of entries) {
+                const res = await readEntryRecursive(ent, '');
+                for (const item of res) collected.push(item);
+              }
+              const zipItem = collected.find(it => /\.zip$/i.test(it.file.name));
+              const folderMdItems = collected.filter(it => /\.(md|markdown|txt)$/i.test(it.file.name));
+              if (zipItem) await importZipFile(zipItem.file);
+              if (folderMdItems.length) await importMarkdownFolderItems(folderMdItems);
+              if (!zipItem && !folderMdItems.length) showToast(t('err_drop_type'), 'error');
+              return;
+            }
+            const files = Array.from(dt.files || []);
+            if (!files.length) return;
+            const zipFile = files.find(f => /\.zip$/i.test(f.name));
+            const mdFiles = files.filter(f => /\.(md|markdown|txt)$/i.test(f.name));
             if (zipFile) await importZipFile(zipFile);
             if (mdFiles.length) await importMarkdownFiles(mdFiles);
             if (!zipFile && !mdFiles.length) showToast(t('err_drop_type'), 'error');
@@ -4290,7 +4478,7 @@
         });
 
         // WebDAV modal
-        $('btnOpenWebdavModal').addEventListener('click', renderWebdavModal);
+
         $('btnToggleWdPass').addEventListener('click', () => {
           const input = $('wdPass');
           const showing = input.type === 'password';
@@ -4680,6 +4868,49 @@
           $('newNbParent').value = parentId || '';
         };
 
+        // Android / touch long-press (~520ms) triggers the same context menu as right-click
+        const bindLongPressContext = (container, selector) => {
+          let lpTimer = null;
+          let startX = 0;
+          let startY = 0;
+          const cancel = () => { if (lpTimer) { clearTimeout(lpTimer); lpTimer = null; } };
+          container.addEventListener('touchstart', e => {
+            if (!e.touches || e.touches.length !== 1) return;
+            const target = e.target.closest(selector);
+            if (!target) return;
+            const touch = e.touches[0];
+            startX = touch.clientX;
+            startY = touch.clientY;
+            cancel();
+            lpTimer = setTimeout(() => {
+              lpTimer = null;
+              target.dispatchEvent(new MouseEvent('contextmenu', {
+                bubbles: true, cancelable: true, clientX: startX, clientY: startY
+              }));
+            }, 520);
+          }, { passive: true });
+          container.addEventListener('touchmove', e => {
+            if (!lpTimer || !e.touches || !e.touches.length) return;
+            if (Math.hypot(e.touches[0].clientX - startX, e.touches[0].clientY - startY) > 10) cancel();
+          }, { passive: true });
+          container.addEventListener('touchend', cancel, { passive: true });
+          container.addEventListener('touchcancel', cancel, { passive: true });
+        };
+        bindLongPressContext(noteListEl, '[data-note-id]');
+        bindLongPressContext($('notebookList'), '[data-nb-id]');
+
+        $('btnNoteMore').addEventListener('click', e => {
+          e.stopPropagation();
+          const note = getSelectedNote();
+          if (!note) return;
+          const rect = e.currentTarget.getBoundingClientRect();
+          showContextMenu(rect.right - 180, rect.bottom + 4, [
+            { icon: 'copy', label: t('tip_duplicate'), onClick: duplicateSelectedNote },
+            { icon: 'download', label: t('ctx_export_md'), onClick: exportSelectedNoteMd },
+            { icon: 'printer', label: t('tip_print'), onClick: printSelectedNote }
+          ]);
+        });
+
         // Right-click on Note Cards
         noteListEl.addEventListener('contextmenu', e => {
           const card = e.target.closest('[data-note-id]');
@@ -4703,8 +4934,9 @@
             showContextMenu(e.clientX, e.clientY, [
               { icon: 'star', label: note.is_pinned ? t('ctx_unpin') : t('ctx_pin'), onClick: () => $('btnTogglePin').click() },
               { icon: 'checkSquare', label: t('tip_toggle_todo'), onClick: () => $('btnToggleTodo').click() },
-              { icon: 'copy', label: t('tip_duplicate'), onClick: () => $('btnDuplicateNote').click() },
-              { icon: 'download', label: t('ctx_export_md'), onClick: () => $('btnExportMd').click() },
+              { icon: 'copy', label: t('tip_duplicate'), onClick: duplicateSelectedNote },
+              { icon: 'download', label: t('ctx_export_md'), onClick: exportSelectedNoteMd },
+              { icon: 'printer', label: t('tip_print'), onClick: printSelectedNote },
               { sep: true },
               { icon: 'trash', label: t('ctx_move_trash'), danger: true, onClick: () => $('btnTrashNote').click() }
             ]);
