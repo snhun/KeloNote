@@ -169,13 +169,22 @@ jobs:
           distribution: temurin
           java-version: '17'
 
-      - name: 配置 Android SDK 与 NDK
-        uses: android-actions/setup-android@v3
-
-      - name: 安装 Android NDK 与构建工具
+      - name: 安装 Android SDK 组件与 NDK
+        shell: bash
         run: |
-          sdkmanager "platforms;android-35" "build-tools;35.0.0" "ndk;27.2.12479018"
-          echo "NDK_HOME=$ANDROID_HOME/ndk/27.2.12479018" >> "$GITHUB_ENV"
+          ANDROID_ROOT="${ANDROID_HOME:-/usr/local/lib/android/sdk}"
+          SDKMANAGER=$(find "$ANDROID_ROOT/cmdline-tools" -type f -name sdkmanager | sort -V | tail -n 1)
+          if [ -z "$SDKMANAGER" ]; then
+            echo "未找到预装的 sdkmanager" >&2
+            exit 1
+          fi
+          echo "Using sdkmanager: $SDKMANAGER"
+          yes | "$SDKMANAGER" --sdk_root="$ANDROID_ROOT" --licenses >/dev/null 2>&1 || true
+          "$SDKMANAGER" --sdk_root="$ANDROID_ROOT" "platforms;android-35" "build-tools;35.0.0" "ndk;27.2.12479018"
+          echo "ANDROID_HOME=$ANDROID_ROOT" >> "$GITHUB_ENV"
+          echo "ANDROID_SDK_ROOT=$ANDROID_ROOT" >> "$GITHUB_ENV"
+          echo "NDK_HOME=$ANDROID_ROOT/ndk/27.2.12479018" >> "$GITHUB_ENV"
+          echo "ANDROID_NDK_HOME=$ANDROID_ROOT/ndk/27.2.12479018" >> "$GITHUB_ENV"
 
       - name: 配置 Rust Android 目标
         uses: dtolnay/rust-toolchain@stable
@@ -193,7 +202,8 @@ jobs:
           npx --yes @tauri-apps/cli@2 icon src-tauri/icons/icon.png
           npx --yes @tauri-apps/cli@2 android build --apk --target aarch64
 
-      - name: 收集 Android APK 产物
+      - name: 签名并收集 Android APK 产物
+        shell: bash
         env:
           VERSION: ${{ steps.sync_version.outputs.version }}
         run: |
@@ -203,7 +213,21 @@ jobs:
             echo "未找到编译生成的 Android APK 文件" >&2
             exit 1
           fi
-          cp -v "$APK_FILE" "dist-packages/KeloNote-v${VERSION}-android-arm64.apk"
+          OUT_APK="dist-packages/KeloNote-v${VERSION}-android-arm64.apk"
+          BUILD_TOOLS="$ANDROID_HOME/build-tools/35.0.0"
+          if [[ "$APK_FILE" == *unsigned*.apk ]]; then
+            keytool -genkeypair -v -keystore /tmp/kelonote-release.keystore \
+              -alias kelonote -keyalg RSA -keysize 2048 -validity 10000 \
+              -storepass kelonote123 -keypass kelonote123 \
+              -dname "CN=KeloNote, O=KeloNote, C=CN"
+            "$BUILD_TOOLS/zipalign" -f -p 4 "$APK_FILE" /tmp/kelonote-aligned.apk
+            "$BUILD_TOOLS/apksigner" sign --ks /tmp/kelonote-release.keystore \
+              --ks-key-alias kelonote --ks-pass pass:kelonote123 --key-pass pass:kelonote123 \
+              --out "$OUT_APK" /tmp/kelonote-aligned.apk
+            "$BUILD_TOOLS/apksigner" verify "$OUT_APK"
+          else
+            cp -v "$APK_FILE" "$OUT_APK"
+          fi
           ls -lh dist-packages/
 
       - name: 上传 Android 构建产物
