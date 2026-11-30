@@ -1,5 +1,6 @@
 use crate::models::PortableInfo;
 use std::path::{Path, PathBuf};
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::Mutex;
 
 const MAX_SETTINGS_BYTES: usize = 1024 * 1024; // 1 MiB 配置文件体积上限
@@ -9,15 +10,28 @@ pub struct PortableState {
     pub data_dir: PathBuf,
     pub is_portable: bool,
     settings_lock: Mutex<()>,
+    close_to_tray: AtomicBool,
 }
 
 impl PortableState {
     pub fn new(data_dir: PathBuf, is_portable: bool) -> Self {
-        Self {
+        let state = Self {
             data_dir,
             is_portable,
             settings_lock: Mutex::new(()),
+            close_to_tray: AtomicBool::new(false),
+        };
+        if let Ok(raw) = state.load_settings() {
+            if let Ok(val) = serde_json::from_str::<serde_json::Value>(&raw) {
+                let enabled = val
+                    .get("prefs")
+                    .and_then(|p| p.get("closeToTray"))
+                    .and_then(|v| v.as_bool())
+                    .unwrap_or(false);
+                state.close_to_tray.store(enabled, Ordering::Relaxed);
+            }
         }
+        state
     }
 
     pub fn info(&self) -> PortableInfo {
@@ -25,6 +39,14 @@ impl PortableState {
             data_dir: self.data_dir.to_string_lossy().into_owned(),
             is_portable: self.is_portable,
         }
+    }
+
+    pub fn close_to_tray(&self) -> bool {
+        self.close_to_tray.load(Ordering::Relaxed)
+    }
+
+    pub fn set_close_to_tray(&self, enabled: bool) {
+        self.close_to_tray.store(enabled, Ordering::Relaxed);
     }
 
     pub fn db_path(&self) -> PathBuf {
@@ -56,9 +78,16 @@ impl PortableState {
         if json_str.len() > MAX_SETTINGS_BYTES {
             return Err("配置文件体积超过安全限制 (1 MB)".to_string());
         }
-        // 校验 JSON 合法性，防止损坏配置文件
-        serde_json::from_str::<serde_json::Value>(json_str)
+        // 校验 JSON 合法性，防止损坏配置文件，并同步运行时托盘关闭策略
+        let parsed = serde_json::from_str::<serde_json::Value>(json_str)
             .map_err(|e| format!("配置 JSON 格式无效: {e}"))?;
+        if let Some(enabled) = parsed
+            .get("prefs")
+            .and_then(|p| p.get("closeToTray"))
+            .and_then(|v| v.as_bool())
+        {
+            self.close_to_tray.store(enabled, Ordering::Relaxed);
+        }
 
         let _guard = self
             .settings_lock
@@ -166,7 +195,7 @@ mod tests {
     use super::*;
 
     #[test]
-    fn test_settings_roundtrip_and_writable_probe() {
+    fn test_settings_roundtrip_and_close_to_tray() {
         let dir = std::env::temp_dir().join(format!(
             "kelonote_portable_test_{}",
             std::process::id()
@@ -175,11 +204,16 @@ mod tests {
         assert!(is_dir_writable(&dir));
         let state = PortableState::new(dir.clone(), true);
         assert_eq!(state.load_settings().unwrap(), "{}");
+        assert!(!state.close_to_tray());
         assert!(state.save_settings("not json").is_err());
 
-        let sample = r#"{"theme":"dark","prefs":{"viewMode":"split"}}"#;
+        let sample = r#"{"theme":"dark","prefs":{"viewMode":"split","closeToTray":true}}"#;
         state.save_settings(sample).unwrap();
         assert_eq!(state.load_settings().unwrap(), sample);
+        assert!(state.close_to_tray());
+
+        let reloaded = PortableState::new(dir.clone(), true);
+        assert!(reloaded.close_to_tray());
         let _ = std::fs::remove_dir_all(&dir);
     }
 }

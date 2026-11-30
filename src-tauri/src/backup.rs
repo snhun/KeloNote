@@ -91,7 +91,14 @@ pub fn parse_zip_bytes(bytes: &[u8]) -> Result<WorkspaceSnapshot, String> {
     if json_str.len() as u64 > MAX_MANIFEST_BYTES {
         return Err("manifest.json 解压后体积超过安全限制 (64 MB)".to_string());
     }
-    serde_json::from_str::<WorkspaceSnapshot>(&json_str)
+    let raw_val: serde_json::Value = serde_json::from_str(&json_str)
+        .map_err(|e| format!("manifest.json 格式无效: {e}"))?;
+    let has_valid_arrays = raw_val.get("notebooks").and_then(|v| v.as_array()).is_some()
+        && raw_val.get("notes").and_then(|v| v.as_array()).is_some();
+    if !has_valid_arrays {
+        return Err("manifest.json 缺少有效的 notebooks 或 notes 数据，不是有效的 KeloNote 备份".to_string());
+    }
+    serde_json::from_value::<WorkspaceSnapshot>(raw_val)
         .map_err(|e| format!("manifest.json 格式无效: {e}"))
 }
 

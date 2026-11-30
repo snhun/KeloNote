@@ -14,9 +14,9 @@
 - **绿色软件与无感迁移**：桌面端默认将全部数据保存在程序同级 `data/` 目录（含 `kelonote.sqlite3` 笔记数据库、`settings.json` 主题/界面/WebDAV 配置及 Windows `webview2/` 缓存），不污染系统盘与注册表；重装系统、更换电脑或拷贝至 U 盘后直接双击即可无缝继续使用。若安装在只读系统目录或运行于 Android 平台，则自动使用系统应用私有目录确保稳定运行。
 - **跨平台原生与低占用**：复用操作系统原生 WebView，Rust 核心编译为原生机器码，提供 Windows 绿色免安装 ZIP 与安装包、Linux（AppImage / deb）以及 Android（arm64 APK）。
 - **离线优先与高速检索**：本地 SQLite WAL 模式存储，内置 FTS5 全文索引，支持多级嵌套笔记本、标签筛选、待办事项（To-Do）、星标置顶与回收站一键撤销。
-- **实时分栏 Markdown 编辑器**：支持编辑 / 分栏 / 预览三模式切换、文档大纲跳转、笔记内查找与替换（`Ctrl+F` / `Ctrl+H`）、多行缩进、交互式待办复选框、右键/长按操作菜单、应用设置中心（字号/行距/主题/语言，快捷键 `Ctrl+,`）以及中/英双语即时切换（默认中文）。
+- **四模式 Markdown 编辑器与大纲**：支持编辑 / 分栏 / **所见即所得（WYSIWYG）** / 预览四模式切换、GFM Callout 提示框、滚动联动文档大纲、笔记内查找与替换（`Ctrl+F` / `Ctrl+H`）、多行缩进、交互式待办复选框、右键/长按操作菜单、桌面系统托盘与「关闭时最小化到托盘」、应用设置中心（字号/行距/主题/语言/托盘，快捷键 `Ctrl+,`）以及中/英双语即时切换。
 - **Android 移动端适配**：支持安全区（异形屏/状态栏）自适应、触控零延迟交互、侧边栏/列表抽屉切换以及长按呼出操作菜单。
-- **ZIP 压缩备份与恢复**：内置 Deflate 压缩打包 `manifest.json` 及带 YAML Frontmatter 的 `notes/*.md`，支持拖放导入与无损迁移。
+- **多级目录树与 ZIP 备份恢复**：支持目录树层级引导线与多维度排序，支持单/多 `.md` 文件及文件夹（含子文件夹）按目录树自动导入；内置 Deflate 压缩打包 `manifest.json` 与 `notes/*.md`，支持无损迁移。
 - **WebDAV 云端备份同步**：原生支持坚果云（Nutstore）、Nextcloud、群晖 NAS、Alist 等标准 WebDAV 服务。
 
 ### 桌面端绿色目录结构
@@ -47,9 +47,9 @@ KeloNote/
 - **True Portable / Green Mode**: On desktop, stores all notes (`data/kelonote.sqlite3`), app preferences & WebDAV settings (`data/settings.json`), and Windows WebView2 profile (`data/webview2/`) inside a `data/` folder right next to the application (`KeloNote.exe` or `.AppImage`). Automatically uses the OS private app-data directory when installed in a read-only location or running on Android.
 - **Cross-Platform Native & Lightweight**: Uses the OS-native WebView with a compiled Rust core, shipping a ready-to-run Windows portable ZIP alongside Windows/Linux installers and an Android APK.
 - **Offline-First & Fast Search**: Local SQLite WAL storage with FTS5 full-text search, nested notebooks, tags, to-dos, pinned notes, and trash management.
-- **Live Split Markdown Editor**: Supports Edit / Split / Preview modes, document outline navigation, in-note find & replace (`Ctrl+F` / `Ctrl+H`), multi-line indentation, interactive task checkboxes, right-click / long-press context menus, an App Settings center (font size, line height, theme & language via `Ctrl+,`), and instant Chinese / English UI switching (defaults to Chinese).
+- **4-Mode Markdown Editor & Outline**: Supports Edit / Split / **WYSIWYG** / Preview modes, GFM Callout blocks, scroll-spy document outline, in-note find & replace (`Ctrl+F` / `Ctrl+H`), multi-line indentation, interactive task checkboxes, right-click / long-press context menus, desktop system tray with Close-to-Tray option, App Settings (`Ctrl+,`), and instant Chinese / English UI switching.
 - **Android Touch Ready**: Safe-area inset support, fast touch response, responsive drawer navigation, and long-press context menus.
-- **ZIP Compressed Backup & Restore**: Exports Deflate-compressed `.zip` archives containing `manifest.json` and YAML-frontmatter `notes/*.md` files for lossless backup and migration.
+- **Nested Folder Import & ZIP Backup**: Supports directory tree guide lines, multi-mode tree sorting, recursive folder/subfolder Markdown import into nested notebooks, and Deflate-compressed `.zip` archives for lossless backup and migration.
 - **WebDAV Cloud Backup**: Native Rust WebDAV client compatible with Nutstore, Nextcloud, Synology NAS, Alist, and other standard WebDAV servers.
 
 ### Manual Build & Release via GitHub Actions

@@ -136,6 +136,14 @@ pub fn test_connection(cfg: &WebDavConfig) -> Result<String, String> {
     if resp.status().is_success() || code == 207 {
         Ok(format!("连接成功 (HTTP {code})"))
     } else if code == 404 {
+        let has_remote_dir = cfg
+            .remote_dir
+            .split('/')
+            .map(str::trim)
+            .any(|s| !s.is_empty() && s != ".");
+        if !has_remote_dir {
+            return Err(format_http_error("连接 WebDAV", code));
+        }
         ensure_remote_dir(http, cfg, true)?;
         Ok("连接成功，已自动创建远程备份目录".to_string())
     } else {

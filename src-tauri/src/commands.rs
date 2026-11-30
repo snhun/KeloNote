@@ -28,6 +28,11 @@ pub fn save_app_settings(
 }
 
 #[tauri::command]
+pub fn set_close_to_tray(portable: State<'_, PortableState>, enabled: bool) {
+    portable.set_close_to_tray(enabled);
+}
+
+#[tauri::command]
 pub fn get_workspace(db: State<'_, Database>) -> Result<WorkspaceSnapshot, String> {
     db.export_snapshot()
 }
