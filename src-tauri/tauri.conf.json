@@ -2,7 +2,7 @@
   "$schema": "https://schema.tauri.app/config/2",
   "productName": "KeloNote",
   "version": "1.0.0",
-  "identifier": "app.kelonote.native",
+  "identifier": "app.kelonote.notes",
   "build": {
     "frontendDist": "../ui"
   },
