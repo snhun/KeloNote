@@ -69,6 +69,7 @@
       padding-top: env(safe-area-inset-top, 0px);
       padding-bottom: env(safe-area-inset-bottom, 0px);
     }
+    button, input, select, textarea { font-family: inherit; }
     button, .nav-item, .note-card { touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
     .hidden { display: none !important; }
     .truncate { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -88,7 +89,7 @@
     }
     .win-btn:hover { background: var(--bg-hover); color: var(--text-main); }
     .win-btn.win-close:hover { background: #e11d48; color: #ffffff; }
-    .win-btn svg { width: 11.5px; height: 11.5px; stroke: currentColor; fill: none; stroke-width: 1.75; stroke-linecap: round; stroke-linejoin: round; }
+    .win-btn svg { display: block; width: 11.5px; height: 11.5px; stroke: currentColor; fill: none; stroke-width: 1.75; stroke-linecap: round; stroke-linejoin: round; }
     body.is-android .win-controls { display: none; }
     body.is-android .editor-title-row { padding-right: 0; }
     .brand-info > * { pointer-events: none; }
@@ -115,7 +116,7 @@
     .ui-icon {
       width: 15.5px; height: 15.5px; stroke: currentColor; fill: none;
       stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round;
-      flex-shrink: 0; display: inline-block; vertical-align: -2px;
+      flex-shrink: 0; display: block;
     }
     .ui-icon.sm { width: 14px; height: 14px; }
     .ui-icon.lg { width: 18px; height: 18px; }
@@ -150,40 +151,20 @@
     }
     .nav-item:hover { background: var(--bg-hover); }
     .nav-item.active { background: var(--bg-active); color: var(--accent); font-weight: 600; }
-    .nb-tree-item { position: relative; padding-top: 5.5px; padding-bottom: 5.5px; }
-    .nb-tree-item[data-depth="0"] { margin-top: 2px; }
+    .nb-node { display: flex; flex-direction: column; }
+    .nb-tree-item { padding: 5px 8px 5px 6px; border-radius: 7px; }
     .nb-tree-item[data-depth="0"] .nb-title-text { font-weight: 600; font-size: 13px; color: var(--text-main); }
     .nb-tree-item[data-depth="1"] .nb-title-text { font-weight: 500; font-size: 12.5px; color: var(--text-main); }
-    .nb-tree-item[data-depth]:not([data-depth="0"]):not([data-depth="1"]) .nb-title-text { font-size: 12px; color: var(--text-muted); }
-    .nb-tree-item:hover .nb-title-text, .nb-tree-item.active .nb-title-text { color: inherit; }
-    .nb-guides {
-      position: absolute; top: 0; bottom: 0; left: 0; pointer-events: none;
+    .nb-tree-item[data-depth]:not([data-depth="0"]):not([data-depth="1"]) .nb-title-text { font-size: 12.5px; color: var(--text-main); opacity: 0.88; }
+    .nb-tree-item:hover .nb-title-text, .nb-tree-item.active .nb-title-text { color: inherit; opacity: 1; }
+    .nb-children {
+      margin-left: 13.5px; padding-left: 10px;
+      border-left: 1px solid var(--tree-guide);
+      display: flex; flex-direction: column; gap: 2px;
+      margin-top: 2px; margin-bottom: 2px;
+      transition: border-color 0.15s;
     }
-    .nb-guide-line {
-      position: absolute; top: -2px; bottom: -2px; width: 1px; background: var(--tree-guide);
-    }
-    .nb-guide-branch {
-      position: absolute; top: -2px; bottom: -2px; width: 1px; background: var(--tree-guide);
-    }
-    .nb-guide-branch::after {
-      content: ''; position: absolute; top: 50%; left: 0; width: 11px; height: 1px; background: var(--tree-guide);
-    }
-    .nb-guide-elbow {
-      position: absolute; top: -2px; height: calc(50% + 2px); width: 1px; background: var(--tree-guide);
-    }
-    .nb-guide-elbow::after {
-      content: ''; position: absolute; bottom: 0; left: 0; width: 11px; height: 1px; background: var(--tree-guide);
-    }
-    .nb-tree-item:hover .nb-guide-branch,
-    .nb-tree-item:hover .nb-guide-branch::after,
-    .nb-tree-item:hover .nb-guide-elbow,
-    .nb-tree-item:hover .nb-guide-elbow::after,
-    .nb-tree-item.active .nb-guide-branch,
-    .nb-tree-item.active .nb-guide-branch::after,
-    .nb-tree-item.active .nb-guide-elbow,
-    .nb-tree-item.active .nb-guide-elbow::after {
-      background: var(--accent); opacity: 0.55;
-    }
+    .nb-children:hover { border-left-color: var(--border-strong); }
     .nb-label-wrap { display: flex; align-items: center; gap: 5px; min-width: 0; flex: 1; }
     .nb-caret {
       border: none; background: transparent; color: var(--text-muted); cursor: pointer;
@@ -229,8 +210,10 @@
     .list-controls { display: flex; align-items: center; gap: 6px; }
     .search-wrap { position: relative; flex: 1; }
     .search-clear {
-      position: absolute; right: 6px; top: 50%; transform: translateY(-50%);
-      border: none; background: transparent; color: var(--text-muted); cursor: pointer; font-size: 12px; padding: 2px 4px;
+      position: absolute; right: 4px; top: 50%; transform: translateY(-50%);
+      width: 22px; height: 22px; padding: 0; border-radius: 5px;
+      display: inline-flex; align-items: center; justify-content: center;
+      border: none; background: transparent; color: var(--text-muted); cursor: pointer; font-size: 12px; line-height: 1;
     }
     .note-list { flex: 1; overflow-y: auto; padding: 6px; display: flex; flex-direction: column; gap: 3px; }
     .note-list-empty {
@@ -301,8 +284,8 @@
     .editor-top-tools .btn-icon-tool {
       height: 28px; min-width: 28px; padding: 0 7px; border-radius: 7px;
       border: 1px solid var(--border); background: var(--bg-surface); color: var(--text-muted);
-      display: inline-flex; align-items: center; justify-content: center; gap: 4px;
-      font-size: 12px; font-weight: 500; cursor: pointer;
+      display: inline-flex; align-items: center; justify-content: center; gap: 5px;
+      font-size: 12px; font-weight: 500; line-height: 1; white-space: nowrap; cursor: pointer;
       transition: background 0.12s, color 0.12s, border-color 0.12s;
     }
     .editor-top-tools .btn-icon-tool:hover { background: var(--bg-hover); color: var(--text-main); border-color: var(--border-strong); }
@@ -317,7 +300,9 @@
       background: var(--bg-app); padding: 2px; gap: 2px;
     }
     .view-mode-btn {
-      padding: 3px 10px; font-size: 12px; border: none; border-radius: 6px; background: transparent;
+      display: inline-flex; align-items: center; justify-content: center;
+      min-height: 22px; padding: 3px 10px; font-size: 12px; line-height: 1; white-space: nowrap;
+      border: none; border-radius: 6px; background: transparent;
       color: var(--text-muted); cursor: pointer; transition: background 0.12s, color 0.12s;
     }
     .view-mode-btn:hover { color: var(--text-main); background: var(--bg-hover); }
@@ -336,7 +321,8 @@
       border-radius: 999px; font-size: 11px; background: var(--badge-bg);
     }
     .note-tag-chip button {
-      border: none; background: transparent; color: inherit; cursor: pointer; font-weight: 700; padding: 0 2px;
+      display: inline-flex; align-items: center; justify-content: center;
+      border: none; background: transparent; color: inherit; cursor: pointer; font-weight: 700; line-height: 1; padding: 0 2px;
     }
     .note-tag-chip button:hover { color: var(--danger); }
     .tag-add-input {
@@ -349,7 +335,7 @@
     }
     .md-toolbar .toolbar-btn {
       display: inline-flex; align-items: center; justify-content: center; gap: 4px;
-      min-height: 26px; padding: 3px 7px; border-radius: 6px; font-size: 12px;
+      min-height: 26px; min-width: 26px; padding: 3px 7px; border-radius: 6px; font-size: 12px; line-height: 1;
     }
     .md-toolbar .toolbar-btn:hover { background: var(--bg-hover); color: var(--text-main); }
     .md-toolbar .toolbar-btn:active { background: var(--bg-active); color: var(--accent); }
@@ -364,36 +350,47 @@
       font-size: 12px; font-weight: 600; color: var(--text-muted);
     }
     .outline-list { flex: 1; overflow-y: auto; padding: 8px; display: flex; flex-direction: column; gap: 2px; }
-    .outline-item {
-      position: relative; border: none; background: transparent; text-align: left; width: 100%;
-      padding: 5px 8px; border-radius: 7px; font-size: 12px; color: var(--text-muted);
-      cursor: pointer; display: flex; align-items: center; gap: 6px;
-      border-left: 2px solid transparent; transition: background 0.12s, color 0.12s, border-color 0.12s;
+    .outline-node { display: flex; flex-direction: column; }
+    .outline-row {
+      display: flex; align-items: center; gap: 5px; width: 100%;
+      padding: 4.5px 8px 4.5px 6px; border-radius: 7px; cursor: pointer;
+      font-size: 12.5px; color: var(--text-main);
+      transition: background 0.12s, color 0.12s;
     }
-    .outline-item[data-rel-depth="0"] { color: var(--text-main); font-weight: 600; font-size: 12.5px; margin-top: 2px; }
-    .outline-item[data-rel-depth="1"] { color: var(--text-main); font-weight: 500; font-size: 12px; }
-    .outline-item[data-rel-depth="2"] { font-size: 11.5px; color: var(--text-muted); }
-    .outline-item[data-rel-depth="3"],
-    .outline-item[data-rel-depth="4"],
-    .outline-item[data-rel-depth="5"] { font-size: 11px; color: var(--text-muted); opacity: 0.9; }
-    .outline-guides { position: absolute; top: 0; bottom: 0; left: 0; pointer-events: none; }
-    .outline-guide-line {
-      position: absolute; top: -2px; bottom: -2px; width: 1px; background: var(--tree-guide);
-    }
-    .outline-guide-tick {
-      position: absolute; top: 50%; width: 10px; height: 1px; background: var(--tree-guide);
-    }
-    .outline-item:hover { background: var(--bg-hover); color: var(--text-main); opacity: 1; }
-    .outline-item.active {
+    .outline-row[data-rel-depth="0"] { font-weight: 600; font-size: 13px; }
+    .outline-row[data-rel-depth="1"] { font-weight: 500; font-size: 12.5px; }
+    .outline-row[data-rel-depth="2"] { font-size: 12px; color: var(--text-main); opacity: 0.9; }
+    .outline-row[data-rel-depth="3"],
+    .outline-row[data-rel-depth="4"],
+    .outline-row[data-rel-depth="5"] { font-size: 11.5px; color: var(--text-muted); }
+    .outline-row:hover { background: var(--bg-hover); color: var(--text-main); opacity: 1; }
+    .outline-row.active {
       background: var(--bg-active); color: var(--accent); font-weight: 600; opacity: 1;
-      border-left-color: var(--accent);
     }
-    .outline-lvl {
-      font-size: 9.5px; font-weight: 700; opacity: 0.62; flex-shrink: 0;
-      font-family: ui-monospace, SFMono-Regular, Menlo, monospace; width: 18px;
-      background: var(--badge-bg); border-radius: 4px; text-align: center; padding: 1px 0;
+    .outline-caret {
+      border: none; background: transparent; color: var(--text-muted); cursor: pointer;
+      padding: 0; line-height: 1; flex-shrink: 0; width: 16px; height: 16px;
+      display: inline-flex; align-items: center; justify-content: center; border-radius: 4px;
+      transition: background 0.12s, color 0.12s;
     }
-    .outline-item.active .outline-lvl { background: rgba(37, 99, 235, 0.16); color: var(--accent); opacity: 1; }
+    .outline-caret:hover { color: var(--text-main); background: var(--bg-hover); }
+    .outline-caret-spacer { width: 16px; height: 16px; flex-shrink: 0; display: inline-block; }
+    .outline-diamond {
+      width: 16px; height: 16px; flex-shrink: 0;
+      display: inline-flex; align-items: center; justify-content: center;
+    }
+    .outline-diamond::before {
+      content: ''; width: 5px; height: 5px; transform: rotate(45deg);
+      background: var(--accent); border-radius: 1px; opacity: 0.85;
+    }
+    .outline-children {
+      margin-left: 13.5px; padding-left: 10px;
+      border-left: 1px solid var(--tree-guide);
+      display: flex; flex-direction: column; gap: 2px;
+      margin-top: 2px; margin-bottom: 2px;
+      transition: border-color 0.15s;
+    }
+    .outline-children:hover { border-left-color: var(--border-strong); }
     .outline-text { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; flex: 1; min-width: 0; }
     .drop-overlay {
       position: fixed; inset: 0; z-index: 80; background: rgba(37, 99, 235, 0.14);
@@ -437,6 +434,7 @@
     .editor-active-line {
       position: absolute; left: 0; right: 0; top: 0; pointer-events: none; z-index: 0;
       background: var(--bg-active); opacity: 0.48; border-left: 2px solid var(--accent);
+      will-change: transform;
     }
     .editor-textarea {
       position: relative; z-index: 1;
@@ -458,7 +456,7 @@
     .lp-block {
       display: flex; align-items: stretch; gap: 12px;
       border-radius: 6px; padding: 2px 8px 2px 0; margin: 1px 0;
-      transition: background 0.1s;
+      contain: layout style; transition: background 0.1s;
     }
     .lp-block:not(.editing):hover { background: var(--bg-hover); }
     .lp-block.editing {
@@ -474,14 +472,10 @@
       display: flex; flex-direction: column; justify-content: flex-start;
     }
     .lp-gutter-line {
-      line-height: var(--editor-line-height-px); box-sizing: border-box;
+      min-height: var(--editor-line-height-px); line-height: var(--editor-line-height-px); box-sizing: border-box;
     }
-    .lp-block:not(.editing) .lp-gutter {
-      justify-content: space-between;
-    }
-    .lp-block:not(.editing) .lp-gutter-line {
-      line-height: 1.45; font-size: calc(var(--editor-font-size) * 0.78);
-    }
+    .lp-block.lp-blank { padding-top: 0; padding-bottom: 0; margin: 0; }
+    .lp-blank-line { height: var(--editor-line-height-px); line-height: var(--editor-line-height-px); }
     .lp-block.editing .lp-gutter { color: var(--accent); font-weight: 700; opacity: 1; }
     .lp-content { flex: 1; min-width: 0; }
     .lp-content > :first-child { margin-top: 0; }
@@ -544,6 +538,7 @@
     .code-block-wrap { position: relative; margin: 1em 0; border-radius: 10px; overflow: hidden; border: 1px solid var(--border); background: var(--code-bg); }
     .code-copy-btn {
       position: absolute; top: 8px; right: 8px; padding: 3px 9px; border-radius: 6px;
+      display: inline-flex; align-items: center; justify-content: center; line-height: 1.2;
       border: 1px solid var(--border); background: var(--bg-surface); color: var(--text-muted);
       font-size: 11px; font-weight: 500; cursor: pointer; transition: color 0.12s, border-color 0.12s;
     }
@@ -584,7 +579,9 @@
 
     /* Buttons & Inputs */
     .toolbar-btn {
-      padding: 4px 8px; border-radius: 6px; font-size: 12px; font-weight: 500;
+      display: inline-flex; align-items: center; justify-content: center; gap: 4px;
+      min-width: 26px; min-height: 26px; padding: 4px 8px; border-radius: 6px;
+      font-size: 12px; font-weight: 500; line-height: 1; white-space: nowrap;
       color: var(--text-muted); transition: background-color 0.12s, color 0.12s; cursor: pointer; border: none; background: transparent;
     }
     .toolbar-btn:hover { background: var(--bg-hover); color: var(--text-main); }
@@ -598,31 +595,32 @@
     .input-with-btn { position: relative; display: flex; align-items: center; }
     .input-with-btn .input-field { padding-right: 34px; }
     .input-eye-btn {
-      position: absolute; right: 6px; border: none; background: transparent;
-      color: var(--text-muted); cursor: pointer; font-size: 13px; padding: 2px 4px;
+      position: absolute; right: 5px; width: 24px; height: 24px; padding: 0; border-radius: 5px;
+      display: inline-flex; align-items: center; justify-content: center;
+      border: none; background: transparent; color: var(--text-muted); cursor: pointer; font-size: 13px; line-height: 1;
     }
     .icon-picker { display: flex; flex-wrap: wrap; gap: 6px; }
     .icon-opt {
-      width: 32px; height: 32px; border-radius: 8px; border: 1px solid var(--border);
-      background: var(--bg-app); cursor: pointer; font-size: 15px; display: inline-flex;
-      align-items: center; justify-content: center;
+      width: 32px; height: 32px; padding: 0; border-radius: 8px; border: 1px solid var(--border);
+      background: var(--bg-app); cursor: pointer; font-size: 15px; line-height: 1;
+      display: inline-flex; align-items: center; justify-content: center;
     }
     .icon-opt.active { border-color: var(--accent); background: var(--bg-active); }
     .btn-primary {
       background: var(--accent); color: #ffffff; border: none; padding: 7px 13px;
-      border-radius: 8px; font-size: 12.5px; font-weight: 600; cursor: pointer;
+      border-radius: 8px; font-size: 12.5px; font-weight: 600; line-height: 1.2; text-align: center; white-space: nowrap; cursor: pointer;
       display: inline-flex; align-items: center; justify-content: center; gap: 6px;
     }
     .btn-primary:hover { background: var(--accent-hover); }
     .btn-secondary {
       background: var(--bg-hover); color: var(--text-main); border: 1px solid var(--border);
-      padding: 7px 12px; border-radius: 8px; font-size: 12.5px; font-weight: 500; cursor: pointer;
+      padding: 7px 12px; border-radius: 8px; font-size: 12.5px; font-weight: 500; line-height: 1.2; text-align: center; white-space: nowrap; cursor: pointer;
       display: inline-flex; align-items: center; justify-content: center; gap: 6px;
     }
     .btn-secondary:hover { opacity: 0.88; }
     .btn-danger {
       background: var(--danger); color: #ffffff; border: none; padding: 7px 12px;
-      border-radius: 8px; font-size: 12.5px; font-weight: 600; cursor: pointer;
+      border-radius: 8px; font-size: 12.5px; font-weight: 600; line-height: 1.2; text-align: center; white-space: nowrap; cursor: pointer;
       display: inline-flex; align-items: center; justify-content: center; gap: 6px;
     }
     .btn-danger:hover { background: var(--danger-hover); }
@@ -713,8 +711,9 @@
       display: flex; align-items: center; gap: 10px; pointer-events: auto;
     }
     .toast-action {
+      display: inline-flex; align-items: center; justify-content: center; line-height: 1.2;
       border: 1px solid rgba(255, 255, 255, 0.45); background: rgba(255, 255, 255, 0.16);
-      color: #ffffff; border-radius: 6px; padding: 2px 8px; font-size: 11.5px; font-weight: 600;
+      color: #ffffff; border-radius: 6px; padding: 3px 8px; font-size: 11.5px; font-weight: 600;
       cursor: pointer; flex-shrink: 0;
     }
     .toast-action:hover { background: rgba(255, 255, 255, 0.28); }
@@ -740,6 +739,7 @@
       .modal-grid-2 { grid-template-columns: 1fr; }
       .editor-gutter { padding: 14px 6px 65vh 4px; }
       .editor-textarea, .md-preview { padding: 14px 16px; }
+      #btnToggleOutline { padding: 0; width: 28px; }
       #btnToggleOutline span { display: none; }
     }
     button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible {
@@ -994,7 +994,6 @@
           <div class="status-group">
             <span id="statChars">0 字符</span>
             <span id="statLines">0 行</span>
-            <span id="statStorage">本地占用 0 KB</span>
           </div>
           <div class="status-group">
             <span id="statUpdated">已自动保存</span>
@@ -2310,6 +2309,7 @@
         }
         return count;
       }
+      const countLines = str => (str ? countNewlinesBefore(str, str.length) + 1 : 1);
 
       function applyThemeMode(mode) {
         state.themeMode = ['light', 'dark', 'system'].includes(mode) ? mode : 'light';
@@ -2375,7 +2375,6 @@
 
         syncRuntimeBadge();
         if (typeof syncWinMaxIconRef === 'function') syncWinMaxIconRef();
-        updateStorageStat();
         lastPreviewKey = { body: null, readOnly: null };
         lastWysiwygKey = { body: null, readOnly: null };
         renderAll();
@@ -2468,12 +2467,21 @@
         return bytes;
       }
 
-      function updateStorageStat() {
-        const statEl = $('statStorage');
-        if (statEl) statEl.textContent = t('stat_storage', { size: fmtBytes(cachedWorkspaceBytes) });
+      async function refreshStorageBytes() {
+        if (IS_TAURI) {
+          try {
+            const dbBytes = await tauriInvoke('get_db_size');
+            cachedWorkspaceBytes = (typeof dbBytes === 'number' && dbBytes > 0) ? dbBytes : estimateWorkspaceBytes();
+          } catch (_) {
+            cachedWorkspaceBytes = estimateWorkspaceBytes();
+          }
+        } else {
+          cachedWorkspaceBytes = estimateWorkspaceBytes();
+        }
+        return cachedWorkspaceBytes;
       }
 
-      function flushPersistNow(skipSizeRefresh = false) {
+      function flushPersistNow() {
         if (typeof flushWysiwygPending === 'function') flushWysiwygPending();
         if (saveTimer) { clearTimeout(saveTimer); saveTimer = null; }
         const run = async () => {
@@ -2496,15 +2504,6 @@
                 showToast(t('err_autosave', { err }), 'error');
               }
             }
-            if (!skipSizeRefresh) {
-              try {
-                const dbBytes = await tauriInvoke('get_db_size');
-                cachedWorkspaceBytes = (typeof dbBytes === 'number' && dbBytes > 0) ? dbBytes : estimateWorkspaceBytes();
-              } catch (_) {
-                cachedWorkspaceBytes = estimateWorkspaceBytes();
-              }
-              updateStorageStat();
-            }
           } else if (workspaceDirty || pendingNotes.size || cachedWorkspaceBytes === 0) {
             pendingNotes.clear();
             const serialized = JSON.stringify({ notebooks: state.notebooks, notes: state.notes });
@@ -2515,7 +2514,6 @@
             } catch (_) {
               showToast(t('err_ls_full'), 'error');
             }
-            updateStorageStat();
           }
           const sel = getSelectedNote();
           if (sel && $('statUpdated') && !pendingNotes.has(sel.id) && (IS_TAURI || !workspaceDirty)) {
@@ -2553,14 +2551,11 @@
       function persistImmediate(tauriAction) {
         workspaceDirty = true;
         const hasAction = IS_TAURI && typeof tauriAction === 'function';
-        flushPersistNow(hasAction);
+        flushPersistNow();
         if (hasAction) {
           const runAction = async () => {
             try {
               await tauriAction();
-              const dbBytes = await tauriInvoke('get_db_size').catch(() => 0);
-              cachedWorkspaceBytes = (typeof dbBytes === 'number' && dbBytes > 0) ? dbBytes : estimateWorkspaceBytes();
-              updateStorageStat();
             } catch (err) {
               showToast(t('err_db_sync', { err }), 'error');
             }
@@ -2629,48 +2624,48 @@
           applyLoadedPrefs(JSON.parse(localStorage.getItem(PREFS_KEY) || '{}'));
         } catch (_) {}
 
-        if (IS_TAURI) {
-          try {
-            const pInfo = await tauriInvoke('get_portable_info');
-            if (pInfo && typeof pInfo.data_dir === 'string') {
-              state.portableInfo = pInfo;
-              syncRuntimeBadge();
-            }
-          } catch (_) {}
-          try {
-            const rawCfg = await tauriInvoke('load_app_settings');
-            const parsed = JSON.parse(rawCfg || '{}');
-            const hasPortableCfg = parsed && (parsed.lang || parsed.theme || parsed.prefs || parsed.webdavConfig);
-            if (hasPortableCfg) {
-              if (parsed.lang === 'en' || parsed.lang === 'zh') state.lang = parsed.lang;
-              if (parsed.theme) applyThemeMode(parsed.theme);
-              if (parsed.prefs) applyLoadedPrefs(parsed.prefs);
-              if (parsed.webdavConfig && typeof parsed.webdavConfig === 'object') {
-                state.webdavConfig = Object.assign(state.webdavConfig, parsed.webdavConfig);
-              }
-            } else {
-              // 首次以绿色模式启动时，将已有偏好写入 data/settings.json，重装系统不丢失
-              persistPortableSettings();
-            }
-            try { localStorage.removeItem(WEBDAV_KEY); } catch (_) {}
-          } catch (_) {}
-        }
-        applyTypographyPrefs();
-        $('btnThemeToggle').innerHTML = document.documentElement.classList.contains('dark') ? svgIcon('sun') : svgIcon('moon');
-
         let loaded = false;
         if (IS_TAURI) {
-          try {
-            const snap = await tauriInvoke('get_workspace');
+          const [pInfoRes, cfgRes, snapRes] = await Promise.allSettled([
+            tauriInvoke('get_portable_info'),
+            tauriInvoke('load_app_settings'),
+            tauriInvoke('get_workspace')
+          ]);
+          if (pInfoRes.status === 'fulfilled' && pInfoRes.value && typeof pInfoRes.value.data_dir === 'string') {
+            state.portableInfo = pInfoRes.value;
+            syncRuntimeBadge();
+          }
+          if (cfgRes.status === 'fulfilled') {
+            try {
+              const parsed = JSON.parse(cfgRes.value || '{}');
+              const hasPortableCfg = parsed && (parsed.lang || parsed.theme || parsed.prefs || parsed.webdavConfig);
+              if (hasPortableCfg) {
+                if (parsed.lang === 'en' || parsed.lang === 'zh') state.lang = parsed.lang;
+                if (parsed.theme) applyThemeMode(parsed.theme);
+                if (parsed.prefs) applyLoadedPrefs(parsed.prefs);
+                if (parsed.webdavConfig && typeof parsed.webdavConfig === 'object') {
+                  state.webdavConfig = Object.assign(state.webdavConfig, parsed.webdavConfig);
+                }
+              } else {
+                // 首次以绿色模式启动时，将已有偏好写入 data/settings.json，重装系统不丢失
+                persistPortableSettings();
+              }
+              try { localStorage.removeItem(WEBDAV_KEY); } catch (_) {}
+            } catch (_) {}
+          }
+          if (snapRes.status === 'fulfilled') {
+            const snap = snapRes.value;
             if (snap && Array.isArray(snap.notebooks) && snap.notebooks.length) {
               state.notebooks = snap.notebooks;
               state.notes = snap.notes || [];
               loaded = true;
             }
-          } catch (err) {
-            showToast(t('err_db_load', { err }), 'error');
+          } else {
+            showToast(t('err_db_load', { err: snapRes.reason }), 'error');
           }
         }
+        applyTypographyPrefs();
+        $('btnThemeToggle').innerHTML = document.documentElement.classList.contains('dark') ? svgIcon('sun') : svgIcon('moon');
 
         if (!loaded) {
           try {
@@ -3501,54 +3496,41 @@
             }
           }
         };
-        const renderBranch = (pid, depth, ancestorHasNext = []) => {
+        const renderBranch = (pid, depth) => {
           const siblings = (childrenMap.get(pid) || []).filter(nb => !visitedNb.has(nb.id));
-          return siblings.map((nb, sIdx) => {
+          return siblings.map(nb => {
             if (visitedNb.has(nb.id)) return '';
             visitedNb.add(nb.id);
-            const isLast = sIdx === siblings.length - 1;
             const isActive = state.filterType === 'notebook' && state.filterValue === nb.id;
             const hasKids = (childrenMap.get(nb.id) || []).length > 0;
             const isCollapsed = hasKids && state.collapsedNotebooks.has(nb.id);
             if (isCollapsed) markSubtreeHidden(nb.id);
-            const visDepth = Math.min(depth, 6);
-            const indentStep = 22;
-            const pad = 10 + visDepth * indentStep;
-            let guidesHtml = '';
-            if (visDepth > 0) {
-              const lines = [];
-              for (let g = 0; g < visDepth - 1; g++) {
-                if (ancestorHasNext[g]) {
-                  lines.push(`<span class="nb-guide-line" style="left:${17 + g * indentStep}px"></span>`);
-                }
-              }
-              const connCls = isLast ? 'nb-guide-elbow' : 'nb-guide-branch';
-              lines.push(`<span class="${connCls}" style="left:${17 + (visDepth - 1) * indentStep}px"></span>`);
-              guidesHtml = `<span class="nb-guides" aria-hidden="true">${lines.join('')}</span>`;
-            }
+            const visDepth = Math.min(depth, 7);
             const displayCount = isCollapsed ? (subtreeTotals.get(nb.id) || 0) : (nbCounts.get(nb.id) || 0);
             const escId = escapeHtml(nb.id);
-            const nextAncestors = depth < 7 ? [...ancestorHasNext, !isLast] : ancestorHasNext;
+            const customIcon = (nb.icon && nb.icon !== '📁') ? `<span>${escapeHtml(nb.icon)}</span>` : '';
+            const kidsHtml = (hasKids && !isCollapsed) ? `<div class="nb-children">${renderBranch(nb.id, depth + 1)}</div>` : '';
             return `
-              <div class="nav-item nb-tree-item ${isActive ? 'active' : ''}" data-depth="${visDepth}" style="padding-left:${pad}px" data-nb-id="${escId}">
-                ${guidesHtml}
-                <div class="nb-label-wrap">
-                  ${hasKids
-                    ? `<button type="button" class="nb-caret" data-toggle-nb="${escId}" title="${escapeHtml(isCollapsed ? t('tip_expand_nb') : t('tip_collapse_nb'))}" aria-label="${escapeHtml(isCollapsed ? t('tip_expand_nb') : t('tip_collapse_nb'))}">${svgIcon(isCollapsed ? 'chevronRight' : 'chevronDown', 'sm')}</button>`
-                    : '<span class="nb-caret-spacer" aria-hidden="true"></span>'}
-                  <span class="nav-label truncate">${(!nb.icon || nb.icon === '📁') ? svgIcon('folder', 'sm') : `<span>${escapeHtml(nb.icon)}</span>`}<span class="nb-title-text truncate">${escapeHtml(nb.title)}</span></span>
+              <div class="nb-node">
+                <div class="nav-item nb-tree-item ${isActive ? 'active' : ''}" data-depth="${visDepth}" data-nb-id="${escId}">
+                  <div class="nb-label-wrap">
+                    ${hasKids
+                      ? `<button type="button" class="nb-caret" data-toggle-nb="${escId}" title="${escapeHtml(isCollapsed ? t('tip_expand_nb') : t('tip_collapse_nb'))}" aria-label="${escapeHtml(isCollapsed ? t('tip_expand_nb') : t('tip_collapse_nb'))}">${svgIcon(isCollapsed ? 'chevronRight' : 'chevronDown', 'sm')}</button>`
+                      : '<span class="nb-caret-spacer" aria-hidden="true"></span>'}
+                    <span class="nav-label truncate">${customIcon}<span class="nb-title-text truncate">${escapeHtml(nb.title)}</span></span>
+                  </div>
+                  <div class="nb-actions">
+                    <span class="badge-count">${displayCount}</span>
+                  </div>
                 </div>
-                <div class="nb-actions">
-                  <span class="badge-count">${displayCount}</span>
-                </div>
+                ${kidsHtml}
               </div>
-              ${isCollapsed ? '' : renderBranch(nb.id, depth + 1, nextAncestors)}
             `;
           }).join('');
         };
-        let nbHtml = renderBranch(null, 0, []);
+        let nbHtml = renderBranch(null, 0);
         for (const nb of state.notebooks) {
-          if (!visitedNb.has(nb.id)) nbHtml += renderBranch(nb.parent_id, 0, []);
+          if (!visitedNb.has(nb.id)) nbHtml += renderBranch(nb.parent_id, 0);
         }
         $('notebookList').innerHTML = nbHtml;
 
@@ -3778,6 +3760,7 @@
       function renderEditor() {
         if (previewTimer) { clearTimeout(previewTimer); previewTimer = null; }
         if (previewRaf) { cancelAnimationFrame(previewRaf); previewRaf = null; }
+        if (gutterTimer) { clearTimeout(gutterTimer); gutterTimer = null; }
         const note = getSelectedNote();
         $('emptyEditorState').classList.toggle('hidden', Boolean(note));
         $('editorWorkspace').classList.toggle('hidden', !note);
@@ -3839,6 +3822,7 @@
           lastWysiwygKey = { body: null, readOnly: null };
           activeEditorLineIdx = 0;
           activeOutlineIdx = 0;
+          collapsedOutlineIdxs.clear();
           $('noteBodyInput').scrollTop = 0;
           $('previewPane').scrollTop = 0;
           $('wysiwygPane').scrollTop = 0;
@@ -3846,8 +3830,12 @@
 
         renderPreviewAndStats(note);
         if (typeof updateEditorGutter === 'function') {
+          const prevW = $('noteBodyInput') ? $('noteBodyInput').clientWidth : 0;
           updateEditorGutter(true);
-          requestAnimationFrame(() => updateEditorGutter(true));
+          requestAnimationFrame(() => {
+            const ta = $('noteBodyInput');
+            if (ta && ta.clientWidth !== prevW) updateEditorGutter(true);
+          });
         }
         if (typeof syncFindBarOnNoteChange === 'function') syncFindBarOnNoteChange(true);
       }
@@ -3904,12 +3892,13 @@
       }
 
       let activeOutlineIdx = 0;
+      const collapsedOutlineIdxs = new Set();
       function setActiveOutlineItem(idx) {
         activeOutlineIdx = idx;
         if (!state.showOutline) return;
         const list = $('outlineList');
         if (!list) return;
-        const prev = list.querySelector('.outline-item.active');
+        const prev = list.querySelector('.outline-row.active');
         if (prev) prev.classList.remove('active');
         const next = list.querySelector(`[data-jump-heading="${idx}"]`);
         if (next) {
@@ -3924,6 +3913,21 @@
         $('btnToggleOutline').setAttribute('aria-pressed', String(Boolean(state.showOutline)));
       }
 
+      function buildOutlineTree(headings) {
+        const roots = [];
+        const stack = [];
+        for (const h of headings) {
+          const node = { h, children: [] };
+          while (stack.length && stack[stack.length - 1].h.level >= h.level) {
+            stack.pop();
+          }
+          if (stack.length) stack[stack.length - 1].children.push(node);
+          else roots.push(node);
+          stack.push(node);
+        }
+        return roots;
+      }
+
       let lastOutlineSig = '';
       function renderOutline(headings, force = false) {
         currentHeadings = headings || [];
@@ -3931,7 +3935,8 @@
         if (cntEl) cntEl.textContent = String(currentHeadings.length);
         if (!state.showOutline) return;
         const list = $('outlineList');
-        const sig = `${state.lang}|${currentHeadings.map(h => `${h.level}:${h.text}`).join('\u0001')}`;
+        const collapseSig = collapsedOutlineIdxs.size ? Array.from(collapsedOutlineIdxs).sort((a, b) => a - b).join(',') : '';
+        const sig = `${state.lang}|${collapseSig}|${currentHeadings.map(h => `${h.level}:${h.text}`).join('\u0001')}`;
         if (!force && sig === lastOutlineSig) {
           if (currentHeadings.length && activeOutlineIdx >= currentHeadings.length) {
             setActiveOutlineItem(0);
@@ -3944,23 +3949,22 @@
           return;
         }
         if (activeOutlineIdx >= currentHeadings.length) activeOutlineIdx = 0;
-        const minLevel = currentHeadings.reduce((m, h) => Math.min(m, h.level), 6);
-        const step = 18;
-        list.innerHTML = currentHeadings.map(h => {
-          const relDepth = Math.min(Math.max(0, h.level - minLevel), 5);
-          const pad = 10 + relDepth * step;
-          let guidesHtml = '';
-          if (relDepth > 0) {
-            const gParts = [];
-            for (let g = 0; g < relDepth; g++) {
-              gParts.push(`<span class="outline-guide-line" style="left:${13 + g * step}px"></span>`);
-            }
-            gParts.push(`<span class="outline-guide-tick" style="left:${13 + (relDepth - 1) * step}px"></span>`);
-            guidesHtml = `<span class="outline-guides" aria-hidden="true">${gParts.join('')}</span>`;
-          }
+        const tree = buildOutlineTree(currentHeadings);
+        const renderNodes = (nodes, depth) => nodes.map(node => {
+          const h = node.h;
+          const hasKids = node.children.length > 0;
+          const isCollapsed = hasKids && collapsedOutlineIdxs.has(h.idx);
+          const relDepth = Math.min(depth, 5);
           const activeCls = h.idx === activeOutlineIdx ? ' active' : '';
-          return `<button type="button" class="outline-item${activeCls}" data-rel-depth="${relDepth}" data-jump-heading="${h.idx}" style="padding-left:${pad}px" title="${escapeHtml(h.text)}">${guidesHtml}<span class="outline-lvl">H${h.level}</span><span class="outline-text">${escapeHtml(h.text)}</span></button>`;
+          const leadHtml = hasKids
+            ? `<button type="button" class="outline-caret" data-toggle-outline="${h.idx}" aria-label="${escapeHtml(isCollapsed ? t('tip_expand_nb') : t('tip_collapse_nb'))}">${svgIcon(isCollapsed ? 'chevronRight' : 'chevronDown', 'sm')}</button>`
+            : (relDepth >= 2
+                ? '<span class="outline-diamond" aria-hidden="true"></span>'
+                : '<span class="outline-caret-spacer" aria-hidden="true"></span>');
+          const kidsHtml = (hasKids && !isCollapsed) ? `<div class="outline-children">${renderNodes(node.children, depth + 1)}</div>` : '';
+          return `<div class="outline-node"><div class="outline-row${activeCls}" role="button" tabindex="0" data-rel-depth="${relDepth}" data-jump-heading="${h.idx}" title="H${h.level} · ${escapeHtml(h.text)}">${leadHtml}<span class="outline-text">${escapeHtml(h.text)}</span></div>${kidsHtml}</div>`;
         }).join('');
+        list.innerHTML = renderNodes(tree, 0);
       }
 
       function getNoteMetrics(note) {
@@ -4027,10 +4031,13 @@
 
       function measureWrappedLineHeights(ta, lines, baseLineH, padLeft, padRight, st) {
         const heights = new Array(lines.length);
+        const contentW = Math.max(40, ta.clientWidth - padLeft - padRight);
+        // Ultra-conservative lower bound: even all-wide CJK/emoji cannot wrap below this character count
+        const minWrapChars = Math.max(6, Math.floor(contentW / (state.editorFontSize * 1.18)) - 2);
         const nonEmptyIdxs = [];
         for (let i = 0; i < lines.length; i++) {
           heights[i] = baseLineH;
-          if (lines[i].length > 0) nonEmptyIdxs.push(i);
+          if (lines[i].length >= minWrapChars) nonEmptyIdxs.push(i);
         }
         if (!nonEmptyIdxs.length) return heights;
         const mirror = getEditorMirror();
@@ -4101,7 +4108,7 @@
         const height = m.heights[lineIdx] !== undefined ? m.heights[lineIdx] : baseLineH;
         hl.style.transform = `translateY(${top}px)`;
         hl.style.height = `${height}px`;
-        gutter.scrollTop = ta.scrollTop;
+        if (gutter.scrollTop !== ta.scrollTop) gutter.scrollTop = ta.scrollTop;
       }
 
       function updateEditorActiveLinePosition() {
@@ -4128,7 +4135,21 @@
       }
 
       let gutterRaf = null;
+      let gutterTimer = null;
       function scheduleEditorGutterUpdate() {
+        const ta = $('noteBodyInput');
+        const curLines = ta ? countLines(ta.value) : 0;
+        const sameLineCount = curLines === editorLineMetrics.heights.length;
+        if (sameLineCount && editorLineMetrics.key.includes('|w')) {
+          // Wrapped document with unchanged line count: coalesce rapid keystrokes smoothly
+          if (gutterTimer) clearTimeout(gutterTimer);
+          gutterTimer = setTimeout(() => {
+            gutterTimer = null;
+            updateEditorGutter(false);
+          }, 90);
+          return;
+        }
+        if (gutterTimer) { clearTimeout(gutterTimer); gutterTimer = null; }
         if (gutterRaf) return;
         gutterRaf = requestAnimationFrame(() => {
           gutterRaf = null;
@@ -4137,10 +4158,12 @@
       }
 
       function updateEditorGutter(force = false) {
+        if (gutterTimer) { clearTimeout(gutterTimer); gutterTimer = null; }
         const ta = $('noteBodyInput');
         const gutter = $('editorGutter');
         if (!ta || !gutter || state.viewMode === 'wysiwyg') return;
         const prevKey = editorLineMetrics.key;
+        const prevHeights = editorLineMetrics.heights;
         if (force) editorLineMetrics.key = '';
         const m = computeEditorLineMetrics(ta);
         gutter.style.paddingTop = (m.padTop || 20) + 'px';
@@ -4149,11 +4172,22 @@
           updateEditorActiveLinePosition();
           return;
         }
-        if (!force && prevKey === m.key && gutter.childElementCount === m.heights.length) {
+        const lineCount = m.heights.length;
+        if (!force && prevKey === m.key && gutter.childElementCount === lineCount) {
           updateEditorActiveLinePosition();
           return;
         }
-        const lineCount = m.heights.length;
+        // Fast path: same line count -> patch only changed heights in-place without rebuilding DOM!
+        if (gutter.childElementCount === lineCount) {
+          const children = gutter.children;
+          for (let i = 0; i < lineCount; i++) {
+            if (prevHeights[i] !== m.heights[i]) {
+              children[i].style.height = m.heights[i] + 'px';
+            }
+          }
+          updateEditorActiveLinePosition();
+          return;
+        }
         const digits = String(lineCount).length;
         gutter.style.width = Math.max(44, 24 + digits * 8) + 'px';
         const curLine = countNewlinesBefore(ta.value || '', ta.selectionStart || 0);
@@ -4169,12 +4203,16 @@
       // --- Live Preview WYSIWYG Block Engine (Active block shows MD source + live rendered preview) ---
       function splitMarkdownBlocks(md) {
         const norm = (md || '').replace(/\r\n?/g, '\n');
-        if (!norm.trim()) return [{ raw: '', startLine: 1 }];
+        if (norm === '') return [{ raw: '', startLine: 1 }];
         const lines = norm.split('\n');
         const blocks = [];
         let i = 0;
         while (i < lines.length) {
-          if (lines[i].trim() === '') { i++; continue; }
+          if (lines[i].trim() === '') {
+            blocks.push({ raw: lines[i], startLine: i + 1 });
+            i++;
+            continue;
+          }
           const fence = matchFenceStart(lines[i]);
           if (fence) {
             const start = i++;
@@ -4233,8 +4271,8 @@
         let curLine = 1;
         for (let i = 0; i < lpBlocks.length; i++) {
           lpBlocks[i].startLine = curLine;
-          const cnt = (lpBlocks[i].raw || '').split('\n').length;
-          curLine += cnt + 1;
+          const cnt = countLines(lpBlocks[i].raw);
+          curLine += cnt;
         }
       }
 
@@ -4275,7 +4313,7 @@
       function commitLpBlocksToNote(immediate = false, skipSchedule = false) {
         const note = getSelectedNote();
         if (!note || note.is_trashed || note.id !== lastRenderedNoteId) return;
-        const nextBody = lpBlocks.map(b => b.raw).filter((r, idx, arr) => r.trim() !== '' || arr.length === 1).join('\n\n');
+        const nextBody = lpBlocks.map(b => b.raw).join('\n');
         if (nextBody === note.body) return;
         note.body = nextBody;
         note.updated_at = nowMs();
@@ -4306,18 +4344,23 @@
         lpActiveIdx = focusIdx;
         if (lpBlocks.some(b => !b.startLine)) computeLpBlockStartLines();
         const lastBlk = lpBlocks[lpBlocks.length - 1];
-        const maxLine = lastBlk ? ((lastBlk.startLine || 1) + (lastBlk.raw || '').split('\n').length - 1) : 1;
+        const maxLine = lastBlk ? ((lastBlk.startLine || 1) + countLines(lastBlk.raw) - 1) : 1;
         const digits = String(Math.max(1, maxLine)).length;
         wy.style.setProperty('--lp-gutter-width', Math.max(42, 22 + digits * 8) + 'px');
         const parts = lpBlocks.map((blk, idx) => {
           const startLine = blk.startLine || 1;
-          const lineCnt = (blk.raw || '').split('\n').length;
+          const lineCnt = countLines(blk.raw);
           if (idx === lpActiveIdx && !readOnly) {
             return `<div class="lp-block editing" data-lp-idx="${idx}"><div class="lp-gutter" data-lp-gutter="${idx}" aria-hidden="true">${renderLpGutterHtml(startLine, lineCnt)}</div><div class="lp-content"><textarea class="lp-raw-input" data-lp-input="${idx}" rows="1" placeholder="${escapeHtml(t('lp_placeholder'))}">${escapeHtml(blk.raw)}</textarea></div></div>`;
           }
-          const html = blk.raw.trim()
-            ? renderMarkdown(blk.raw, readOnly)
-            : `<p class="text-muted">${escapeHtml(t('lp_placeholder'))}</p>`;
+          if (!blk.raw.trim()) {
+            const isOnlyEmpty = lpBlocks.length === 1 && !blk.raw;
+            const emptyHtml = isOnlyEmpty
+              ? `<p class="text-muted">${escapeHtml(t('lp_placeholder'))}</p>`
+              : '<div class="lp-blank-line" aria-hidden="true">&nbsp;</div>';
+            return `<div class="lp-block${isOnlyEmpty ? '' : ' lp-blank'}" data-lp-idx="${idx}"><div class="lp-gutter" data-lp-gutter="${idx}" aria-hidden="true">${renderLpGutterHtml(startLine, lineCnt)}</div><div class="lp-content">${emptyHtml}</div></div>`;
+          }
+          const html = renderMarkdown(blk.raw, readOnly);
           return `<div class="lp-block" data-lp-idx="${idx}"><div class="lp-gutter" data-lp-gutter="${idx}" aria-hidden="true">${renderLpGutterHtml(startLine, lineCnt)}</div><div class="lp-content">${html}</div></div>`;
         });
         parts.push('<div class="lp-tail-pad" data-lp-tail="1"></div>');
@@ -4362,16 +4405,16 @@
         if (previewTimer) { clearTimeout(previewTimer); previewTimer = null; }
         if (previewRaf) { cancelAnimationFrame(previewRaf); previewRaf = null; }
         const bodyLen = (note.body || '').length;
-        const flush = () => {
-          renderPreviewAndStats(note);
-          updateActiveCardInPlace(note);
-          if (typeof syncFindBarOnNoteChange === 'function') syncFindBarOnNoteChange(true);
-        };
-        if (bodyLen >= 8000) {
-          previewTimer = setTimeout(() => { previewTimer = null; flush(); }, 120);
-        } else {
-          previewRaf = requestAnimationFrame(() => { previewRaf = null; flush(); });
-        }
+        const delay = bodyLen >= 12000 ? 220 : (bodyLen >= 2000 ? 110 : 45);
+        previewTimer = setTimeout(() => {
+          previewTimer = null;
+          previewRaf = requestAnimationFrame(() => {
+            previewRaf = null;
+            renderPreviewAndStats(note);
+            updateActiveCardInPlace(note);
+            if (typeof syncFindBarOnNoteChange === 'function') syncFindBarOnNoteChange(true);
+          });
+        }, delay);
       }
 
       function renderAll() {
@@ -4605,6 +4648,9 @@
         updateZipStatsBox();
         $('zipLog').classList.add('hidden');
         openModal('modalZip');
+        refreshStorageBytes().then(() => {
+          if (!$('modalZip').classList.contains('hidden')) updateZipStatsBox();
+        });
       }
 
       function renderWebdavModal() {
@@ -4709,7 +4755,7 @@
             try {
               if (IS_TAURI) {
                 const flushPromise = Promise.allSettled([
-                  flushPersistNow(true),
+                  flushPersistNow(),
                   flushPortableSettingsNow()
                 ]);
                 await Promise.race([flushPromise, new Promise(r => setTimeout(r, 1200))]);
@@ -4789,6 +4835,9 @@
         const openSettingsModal = () => {
           syncSettingsModalState();
           openModal('modalSettings');
+          refreshStorageBytes().then(() => {
+            if (!$('modalSettings').classList.contains('hidden')) syncSettingsModalState();
+          });
         };
         $('btnThemeToggle').addEventListener('click', () => {
           setThemeMode(document.documentElement.classList.contains('dark') ? 'light' : 'dark');
@@ -5590,26 +5639,30 @@
           const ta = e.target.closest('textarea[data-lp-input]');
           if (!ta) return;
           const idx = Number(ta.dataset.lpInput);
+          const prevTaH = ta.style.height;
           autoSizeLpTextarea(ta);
+          const taHeightChanged = ta.style.height !== prevTaH;
           if (lpBlocks[idx]) {
-            const prevLines = (lpBlocks[idx].raw || '').split('\n').length;
+            const prevLines = countLines(lpBlocks[idx].raw);
             lpBlocks[idx].raw = ta.value;
-            const nextLines = ta.value.split('\n').length;
+            const nextLines = countLines(ta.value);
             if (nextLines !== prevLines) {
               computeLpBlockStartLines();
               const lastBlk = lpBlocks[lpBlocks.length - 1];
-              const maxLine = lastBlk ? ((lastBlk.startLine || 1) + (lastBlk.raw || '').split('\n').length - 1) : 1;
+              const maxLine = lastBlk ? ((lastBlk.startLine || 1) + countLines(lastBlk.raw) - 1) : 1;
               const digits = String(Math.max(1, maxLine)).length;
               wyPaneEl.style.setProperty('--lp-gutter-width', Math.max(42, 22 + digits * 8) + 'px');
               for (let j = idx + 1; j < lpBlocks.length; j++) {
                 const subGutter = wyPaneEl.querySelector(`[data-lp-gutter="${j}"]`);
                 if (subGutter) {
-                  const subCnt = (lpBlocks[j].raw || '').split('\n').length;
+                  const subCnt = countLines(lpBlocks[j].raw);
                   subGutter.innerHTML = renderLpGutterHtml(lpBlocks[j].startLine || 1, subCnt);
                 }
               }
             }
-            syncLpActiveGutter(ta, idx);
+            if (nextLines !== prevLines || taHeightChanged) {
+              syncLpActiveGutter(ta, idx);
+            }
           }
           if (wysiwygComposing) return;
           if (wysiwygSyncTimer) clearTimeout(wysiwygSyncTimer);
@@ -5677,17 +5730,34 @@
           if (e.key === 'Enter' && !e.shiftKey && !e.ctrlKey && !e.metaKey) {
             const val = ta.value;
             const s = ta.selectionStart;
+            const endSel = ta.selectionEnd;
             const isFence = /^(`{3,}|~{3,})/.test(val.trim());
             const isHeading = /^(#{1,6})\s+/.test(val.trim()) && !val.includes('\n');
-            if (!isFence && (isHeading || (s === val.length && val.endsWith('\n')))) {
+            if (!isFence && val === '') {
               e.preventDefault();
-              const endSel = ta.selectionEnd;
-              const nextRaw = (isHeading && endSel < val.length) ? val.slice(endSel).trimStart() : '';
-              lpBlocks[idx].raw = (isHeading && s < val.length) ? val.slice(0, s).trimEnd() : val.replace(/\n+$/, '');
+              lpBlocks.splice(idx + 1, 0, { raw: '' });
+              computeLpBlockStartLines();
+              commitLpBlocksToNote(false);
+              renderLivePreviewBlocks(note, idx + 1, 0);
+              return;
+            }
+            if (!isFence && isHeading) {
+              e.preventDefault();
+              const nextRaw = endSel < val.length ? val.slice(endSel).trimStart() : '';
+              lpBlocks[idx].raw = s < val.length ? val.slice(0, s).trimEnd() : val;
               lpBlocks.splice(idx + 1, 0, { raw: nextRaw });
               computeLpBlockStartLines();
               commitLpBlocksToNote(false);
               renderLivePreviewBlocks(note, idx + 1, 0);
+              return;
+            }
+            if (!isFence && s === val.length && endSel === val.length && val.endsWith('\n')) {
+              e.preventDefault();
+              lpBlocks[idx].raw = val.replace(/\n+$/, '');
+              lpBlocks.splice(idx + 1, 0, { raw: '' }, { raw: '' });
+              computeLpBlockStartLines();
+              commitLpBlocksToNote(false);
+              renderLivePreviewBlocks(note, idx + 2, 0);
               return;
             }
             if (!isFence) handleMarkdownEnter(ta, e);
@@ -5767,7 +5837,24 @@
           });
         }, { passive: true });
 
+        $('outlineList').addEventListener('keydown', e => {
+          if (e.key !== 'Enter' && e.key !== ' ') return;
+          const row = e.target.closest('.outline-row[data-jump-heading]');
+          if (row && !e.target.closest('[data-toggle-outline]')) {
+            e.preventDefault();
+            row.click();
+          }
+        });
         $('outlineList').addEventListener('click', e => {
+          const toggleBtn = e.target.closest('[data-toggle-outline]');
+          if (toggleBtn) {
+            e.stopPropagation();
+            const hIdx = Number(toggleBtn.dataset.toggleOutline);
+            if (collapsedOutlineIdxs.has(hIdx)) collapsedOutlineIdxs.delete(hIdx);
+            else collapsedOutlineIdxs.add(hIdx);
+            renderOutline(currentHeadings, true);
+            return;
+          }
           const btn = e.target.closest('[data-jump-heading]');
           if (!btn) return;
           const idx = Number(btn.dataset.jumpHeading);
