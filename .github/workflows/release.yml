@@ -107,8 +107,6 @@ jobs:
           New-Item -ItemType Directory -Force -Path "$stage/data" | Out-Null
           Set-Content -Path "$stage/data/README-PORTABLE.txt" -Value "KeloNote portable data directory (kelonote.sqlite3, settings.json, webview2/)." -Encoding UTF8
           Copy-Item "src-tauri/target/${{ matrix.target }}/release/kelonote.exe" "$stage/KeloNote.exe"
-          Copy-Item "README.md" "$stage/README.md"
-          Copy-Item "LICENSE" "$stage/LICENSE"
           $zipPath = "dist-packages/KeloNote-v$env:VERSION-windows-x64-portable.zip"
           Compress-Archive -Path $stage -DestinationPath $zipPath -Force
           Get-Item $zipPath
@@ -189,7 +187,7 @@ jobs:
       - name: 配置 Rust Android 目标
         uses: dtolnay/rust-toolchain@stable
         with:
-          targets: aarch64-linux-android,armv7-linux-androideabi,x86_64-linux-android
+          targets: aarch64-linux-android
 
       - name: 缓存 Rust 依赖
         uses: swatinem/rust-cache@v2

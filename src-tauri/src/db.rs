@@ -72,10 +72,10 @@ impl Database {
         total
     }
 
-    /// 主动优化查询计划并刷盘 WAL，供应用退出前或 Drop 时调用
+    /// 主动优化查询计划并刷盘截断 WAL，确保绿色便携模式下主数据库文件自包含
     pub fn checkpoint(&self) {
         if let Ok(conn) = self.conn.lock() {
-            let _ = conn.execute_batch("PRAGMA optimize; PRAGMA wal_checkpoint(PASSIVE);");
+            let _ = conn.execute_batch("PRAGMA optimize; PRAGMA wal_checkpoint(TRUNCATE);");
         }
     }
 
@@ -216,23 +216,6 @@ impl Database {
                 "SELECT id, notebook_id, title, body, is_todo, todo_completed,
                         is_pinned, is_trashed, tags_json, created_at, updated_at
                  FROM notes ORDER BY is_pinned DESC, updated_at DESC",
-            )
-            .map_err(|e| e.to_string())?;
-        let rows = stmt
-            .query_map([], Self::map_note_row)
-            .map_err(|e| e.to_string())?;
-        rows.collect::<Result<Vec<_>, _>>()
-            .map_err(|e| e.to_string())
-    }
-
-    fn list_active_notes_conn(conn: &Connection) -> Result<Vec<Note>, String> {
-        let mut stmt = conn
-            .prepare_cached(
-                "SELECT id, notebook_id, title, body, is_todo, todo_completed,
-                        is_pinned, is_trashed, tags_json, created_at, updated_at
-                 FROM notes
-                 WHERE is_trashed = 0
-                 ORDER BY is_pinned DESC, updated_at DESC",
             )
             .map_err(|e| e.to_string())?;
         let rows = stmt
@@ -589,82 +572,18 @@ impl Database {
         )
     }
 
-    fn select_anchor_pattern(tokens: &[&str]) -> String {
+    /// 选择可安全用于 SQLite LIKE 预过滤的锚点词（SQLite LIKE 仅对 ASCII 大小写不敏感，
+    /// 若词含带大小写的非 ASCII 字母则跳过该词，避免如 Ü/ü、É/é 漏检；CJK 无大小写可安全预过滤）
+    fn select_anchor_pattern(tokens: &[&str]) -> Option<String> {
         let anchor_token = tokens
             .iter()
-            .max_by_key(|t| t.chars().count())
-            .copied()
-            .unwrap_or(tokens[0]);
-        format!("%{}%", Self::escape_like(anchor_token))
-    }
-
-    /// 优先使用 FTS5 索引进行高速检索（支持多词 AND），CJK 子串或特殊字符安全降级为转义 LIKE
-    pub fn search_notes(&self, query: &str) -> Result<Vec<Note>, String> {
-        let q = query.trim();
-        let conn = self.lock()?;
-        if q.is_empty() {
-            return Self::list_active_notes_conn(&conn);
-        }
-
-        let tokens: Vec<&str> = q.split_whitespace().collect();
-        if let Some(fts_query) = Self::build_fts_query(&tokens) {
-
-            let fts_result = (|| -> Result<Vec<Note>, rusqlite::Error> {
-                let mut stmt = conn.prepare_cached(
-                    "SELECT n.id, n.notebook_id, n.title, n.body, n.is_todo, n.todo_completed,
-                            n.is_pinned, n.is_trashed, n.tags_json, n.created_at, n.updated_at
-                     FROM notes n
-                     INNER JOIN notes_fts f ON f.rowid = n.rowid
-                     WHERE n.is_trashed = 0 AND notes_fts MATCH ?1
-                     ORDER BY n.is_pinned DESC, n.updated_at DESC",
-                )?;
-                let rows = stmt.query_map(params![fts_query], Self::map_note_row)?;
-                rows.collect()
-            })();
-
-            if let Ok(notes) = fts_result {
-                if !notes.is_empty() {
-                    return Ok(notes);
-                }
-            }
-        }
-
-        // 兜底：选取最具区分度的最长词进行 SQL LIKE 预过滤，再按需懒转换小写精确多词 AND 过滤
-        let anchor_pattern = Self::select_anchor_pattern(&tokens);
-        let mut stmt = conn
-            .prepare_cached(
-                "SELECT id, notebook_id, title, body, is_todo, todo_completed,
-                        is_pinned, is_trashed, tags_json, created_at, updated_at
-                 FROM notes
-                 WHERE is_trashed = 0 AND (
-                    title LIKE ?1 ESCAPE '\\'
-                    OR body LIKE ?1 ESCAPE '\\'
-                    OR tags_json LIKE ?1 ESCAPE '\\'
-                 )
-                 ORDER BY is_pinned DESC, updated_at DESC",
-            )
-            .map_err(|e| e.to_string())?;
-        let rows = stmt
-            .query_map(params![anchor_pattern], Self::map_note_row)
-            .map_err(|e| e.to_string())?;
-        let mut notes = rows
-            .collect::<Result<Vec<_>, _>>()
-            .map_err(|e| e.to_string())?;
-
-        let lower_tokens: Vec<String> = tokens.iter().map(|t| t.to_lowercase()).collect();
-        notes.retain(|n| {
-            let title_l = n.title.to_lowercase();
-            let tags_l = n.tags.join(" ").to_lowercase();
-            let mut body_l: Option<String> = None;
-            lower_tokens.iter().all(|t| {
-                if title_l.contains(t) || tags_l.contains(t) {
-                    return true;
-                }
-                let bl = body_l.get_or_insert_with(|| n.body.to_lowercase());
-                bl.contains(t)
+            .filter(|t| {
+                !t.chars()
+                    .any(|c| !c.is_ascii() && (c.is_uppercase() || c.is_lowercase()))
             })
-        });
-        Ok(notes)
+            .max_by_key(|t| t.chars().count())
+            .copied()?;
+        Some(format!("%{}%", Self::escape_like(anchor_token)))
     }
 
     /// 轻量级全文检索：仅返回匹配的笔记 ID 列表，供前端大库检索零正文 IPC 传输使用
@@ -703,41 +622,58 @@ impl Database {
             }
         }
 
-        let anchor_pattern = Self::select_anchor_pattern(&tokens);
         let lower_tokens: Vec<String> = tokens.iter().map(|t| t.to_lowercase()).collect();
-        let mut stmt = conn
-            .prepare_cached(
-                "SELECT id, title, body, tags_json
-                 FROM notes
-                 WHERE is_trashed = 0 AND (
-                    title LIKE ?1 ESCAPE '\\'
-                    OR body LIKE ?1 ESCAPE '\\'
-                    OR tags_json LIKE ?1 ESCAPE '\\'
-                 )
-                 ORDER BY is_pinned DESC, updated_at DESC",
-            )
-            .map_err(|e| e.to_string())?;
-        let mut rows = stmt.query(params![anchor_pattern]).map_err(|e| e.to_string())?;
         let mut matched_ids = Vec::new();
-        while let Some(row) = rows.next().map_err(|e| e.to_string())? {
-            let id: String = row.get(0).map_err(|e| e.to_string())?;
-            let title: String = row.get(1).map_err(|e| e.to_string())?;
-            let body: String = row.get(2).map_err(|e| e.to_string())?;
-            let tags_raw: String = row.get(3).map_err(|e| e.to_string())?;
-            let tags: Vec<String> = serde_json::from_str(&tags_raw).unwrap_or_default();
-            let title_l = title.to_lowercase();
-            let tags_l = tags.join(" ").to_lowercase();
-            let mut body_l: Option<String> = None;
-            let matched = lower_tokens.iter().all(|t| {
-                if title_l.contains(t) || tags_l.contains(t) {
-                    return true;
+        let mut collect_matches = |rows: &mut rusqlite::Rows<'_>| -> Result<(), String> {
+            while let Some(row) = rows.next().map_err(|e| e.to_string())? {
+                let id: String = row.get(0).map_err(|e| e.to_string())?;
+                let title: String = row.get(1).map_err(|e| e.to_string())?;
+                let body: String = row.get(2).map_err(|e| e.to_string())?;
+                let tags_raw: String = row.get(3).map_err(|e| e.to_string())?;
+                let tags: Vec<String> = serde_json::from_str(&tags_raw).unwrap_or_default();
+                let title_l = title.to_lowercase();
+                let tags_l = tags.join(" ").to_lowercase();
+                let mut body_l: Option<String> = None;
+                let matched = lower_tokens.iter().all(|t| {
+                    if title_l.contains(t) || tags_l.contains(t) {
+                        return true;
+                    }
+                    let bl = body_l.get_or_insert_with(|| body.to_lowercase());
+                    bl.contains(t)
+                });
+                if matched {
+                    matched_ids.push(id);
                 }
-                let bl = body_l.get_or_insert_with(|| body.to_lowercase());
-                bl.contains(t)
-            });
-            if matched {
-                matched_ids.push(id);
             }
+            Ok(())
+        };
+
+        if let Some(anchor_pattern) = Self::select_anchor_pattern(&tokens) {
+            let mut stmt = conn
+                .prepare_cached(
+                    "SELECT id, title, body, tags_json
+                     FROM notes
+                     WHERE is_trashed = 0 AND (
+                        title LIKE ?1 ESCAPE '\\'
+                        OR body LIKE ?1 ESCAPE '\\'
+                        OR tags_json LIKE ?1 ESCAPE '\\'
+                     )
+                     ORDER BY is_pinned DESC, updated_at DESC",
+                )
+                .map_err(|e| e.to_string())?;
+            let mut rows = stmt.query(params![anchor_pattern]).map_err(|e| e.to_string())?;
+            collect_matches(&mut rows)?;
+        } else {
+            let mut stmt = conn
+                .prepare_cached(
+                    "SELECT id, title, body, tags_json
+                     FROM notes
+                     WHERE is_trashed = 0
+                     ORDER BY is_pinned DESC, updated_at DESC",
+                )
+                .map_err(|e| e.to_string())?;
+            let mut rows = stmt.query([]).map_err(|e| e.to_string())?;
+            collect_matches(&mut rows)?;
         }
         Ok(matched_ids)
     }
@@ -952,43 +888,47 @@ mod tests {
         .unwrap();
 
         // 空查询不应返回回收站笔记
-        let all_active = db.search_notes("").unwrap();
+        let all_active = db.search_note_ids("").unwrap();
         assert_eq!(all_active.len(), 2);
-        assert!(all_active.iter().all(|n| !n.is_trashed));
+        assert!(!all_active.contains(&"n-trash".to_string()));
 
         // 多词 ASCII FTS5 检索
-        let r1 = db.search_notes("tauri sqlite").unwrap();
-        assert_eq!(r1.len(), 1);
-        assert_eq!(r1[0].id, "n1");
+        let r1 = db.search_note_ids("tauri sqlite").unwrap();
+        assert_eq!(r1, vec!["n1"]);
 
         // 更新笔记后，旧关键词应不再命中，新关键词应命中
         let mut updated_n1 = sample_note("n1", "nb-1", "Rust Performance", "Zero overhead");
         db.upsert_note(&updated_n1).unwrap();
-        assert!(db.search_notes("tauri").unwrap().is_empty());
-        assert_eq!(db.search_notes("overhead").unwrap().len(), 1);
+        assert!(db.search_note_ids("tauri").unwrap().is_empty());
+        assert_eq!(db.search_note_ids("overhead").unwrap(), vec!["n1"]);
 
-        // 仅更新元数据（置顶）跳过 FTS 重建后，检索仍保持准确
+        // 仅更新元数据（置顶）跳过 FTS 重建后，检索仍保持准确且置顶状态已持久化
         updated_n1.is_pinned = true;
         db.upsert_note(&updated_n1).unwrap();
-        let pinned_res = db.search_notes("overhead").unwrap();
-        assert_eq!(pinned_res.len(), 1);
-        assert!(pinned_res[0].is_pinned);
+        assert_eq!(db.search_note_ids("overhead").unwrap(), vec!["n1"]);
+        let snap_pinned = db.export_snapshot().unwrap();
+        assert!(snap_pinned.notes.iter().find(|n| n.id == "n1").unwrap().is_pinned);
 
         // 中文子串检索
-        let r2 = db.search_notes("全文检索").unwrap();
-        assert_eq!(r2.len(), 1);
-        assert_eq!(r2[0].id, "n2");
+        let r2 = db.search_note_ids("全文检索").unwrap();
+        assert_eq!(r2, vec!["n2"]);
 
         // 特殊字符 % 不应匹配所有笔记
         db.upsert_note(&sample_note("n3", "nb-1", "Discount", "Save 50% now"))
             .unwrap();
-        let r3 = db.search_notes("50%").unwrap();
-        assert_eq!(r3.len(), 1);
-        assert_eq!(r3[0].id, "n3");
+        let r3 = db.search_note_ids("50%").unwrap();
+        assert_eq!(r3, vec!["n3"]);
+
+        // 带大小写的非 ASCII Unicode 检索不应受 SQLite LIKE 大小写敏感限制影响
+        db.upsert_note(&sample_note("n4", "nb-1", "Übung", "Café résumé"))
+            .unwrap();
+        assert_eq!(db.search_note_ids("übung").unwrap(), vec!["n4"]);
+        assert_eq!(db.search_note_ids("CAFÉ").unwrap(), vec!["n4"]);
+        db.delete_note_permanently("n4").unwrap();
 
         // 彻底删除后 FTS 索引应同步清理
         db.delete_note_permanently("n1").unwrap();
-        assert!(db.search_notes("overhead").unwrap().is_empty());
+        assert!(db.search_note_ids("overhead").unwrap().is_empty());
 
         // 清空回收站应删除 trashed 笔记并返回正确计数
         assert_eq!(db.empty_trash().unwrap(), 1);

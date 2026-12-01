@@ -1,5 +1,9 @@
 use crate::models::{Note, Notebook, WorkspaceSnapshot};
 use serde::Deserialize;
+use std::collections::HashSet;
+use std::io::{Cursor, Read, Write};
+use zip::write::SimpleFileOptions;
+use zip::{CompressionMethod, ZipArchive, ZipWriter};
 
 #[derive(Deserialize)]
 struct RawBackupSnapshot {
@@ -10,10 +14,6 @@ struct RawBackupSnapshot {
     notebooks: Vec<Notebook>,
     notes: Vec<Note>,
 }
-use std::collections::HashSet;
-use std::io::{Cursor, Read, Write};
-use zip::write::SimpleFileOptions;
-use zip::{CompressionMethod, ZipArchive, ZipWriter};
 
 const MAX_ZIP_BYTES: usize = 80 * 1024 * 1024; // 80 MiB 原始 ZIP 体积上限（与前端/WebDAV 一致）
 const MAX_MANIFEST_BYTES: u64 = 64 * 1024 * 1024; // 64 MiB 防解压炸弹上限
@@ -70,19 +70,20 @@ pub fn parse_zip_bytes(bytes: &[u8]) -> Result<WorkspaceSnapshot, String> {
         return Err("ZIP 归档包含过多文件条目，超过安全限制".to_string());
     }
 
-    // 优先匹配根目录 manifest.json，兼容单层子目录下的 manifest.json
+    // 优先匹配根目录 manifest.json，兼容子目录下的 manifest.json（仅读取中央目录名，零解压器分配）
     let mut manifest_index: Option<usize> = None;
     for i in 0..archive.len() {
-        if let Ok(f) = archive.by_index(i) {
-            if f.is_dir() {
+        if let Some(name) = archive.name_for_index(i) {
+            if name.ends_with('/') || name.ends_with('\\') {
                 continue;
             }
-            let name = f.name();
             if name == "manifest.json" {
                 manifest_index = Some(i);
                 break;
             }
-            if manifest_index.is_none() && (name.ends_with("/manifest.json") || name.ends_with("\\manifest.json")) {
+            if manifest_index.is_none()
+                && (name.ends_with("/manifest.json") || name.ends_with("\\manifest.json"))
+            {
                 manifest_index = Some(i);
             }
         }

@@ -48,6 +48,8 @@ fn format_http_error(action: &str, code: u16) -> String {
         404 => format!("{action}失败 (HTTP 404)：远程路径或文件不存在"),
         405 => format!("{action}失败 (HTTP 405)：服务端不支持 WebDAV 方法，请确认地址正确"),
         409 => format!("{action}失败 (HTTP 409)：父级目录不存在或存在冲突"),
+        429 => format!("{action}失败 (HTTP 429)：请求过于频繁，请稍后重试"),
+        503 => format!("{action}失败 (HTTP 503)：远程服务暂时不可用，请稍后重试"),
         507 => format!("{action}失败 (HTTP 507)：远程存储空间不足"),
         _ => format!("{action}返回错误状态码: HTTP {code}"),
     }
@@ -137,7 +139,7 @@ pub fn test_connection(cfg: &WebDavConfig) -> Result<String, String> {
         .map_err(|e| format!("连接 WebDAV 失败: {e}"))?;
 
     let code = resp.status().as_u16();
-    if resp.status().is_success() || code == 207 {
+    if resp.status().is_success() {
         Ok(format!("连接成功 (HTTP {code})"))
     } else if code == 404 {
         let has_remote_dir = cfg
@@ -177,7 +179,7 @@ fn ensure_remote_dir(http: &Client, cfg: &WebDavConfig, skip_probe: bool) -> Res
             .send()
         {
             let code = resp.status().as_u16();
-            if resp.status().is_success() || code == 207 {
+            if resp.status().is_success() {
                 return Ok(());
             }
             if code == 401 || code == 403 {
@@ -216,7 +218,7 @@ pub fn delete_zip(cfg: &WebDavConfig, filename: &str) -> Result<(), String> {
         .send()
         .map_err(|e| format!("删除远程备份失败: {e}"))?;
     let code = resp.status().as_u16();
-    if resp.status().is_success() || code == 204 || code == 404 {
+    if resp.status().is_success() || code == 404 {
         Ok(())
     } else {
         Err(format_http_error("删除远程备份", code))
@@ -237,7 +239,7 @@ pub fn upload_zip(cfg: &WebDavConfig, filename: &str, data: Vec<u8>) -> Result<S
         .map_err(|e| format!("WebDAV 上传失败: {e}"))?;
 
     let code = resp.status().as_u16();
-    if resp.status().is_success() || code == 201 || code == 204 {
+    if resp.status().is_success() {
         Ok(file_url)
     } else {
         Err(format_http_error("上传 WebDAV 备份", code))
@@ -260,7 +262,7 @@ pub fn list_backups(cfg: &WebDavConfig) -> Result<Vec<RemoteBackupEntry>, String
     if code == 404 {
         return Ok(Vec::new());
     }
-    if !(resp.status().is_success() || code == 207) {
+    if !resp.status().is_success() {
         return Err(format_http_error("读取远程备份列表", code));
     }
     let mut xml_bytes = Vec::with_capacity(
@@ -423,12 +425,13 @@ fn percent_decode(input: &str) -> String {
 }
 
 fn percent_encode_segment(input: &str) -> String {
+    use std::fmt::Write as _;
     let mut out = String::with_capacity(input.len());
     for b in input.bytes() {
         if b.is_ascii_alphanumeric() || matches!(b, b'-' | b'_' | b'.' | b'~') {
             out.push(b as char);
         } else {
-            out.push_str(&format!("%{:02X}", b));
+            let _ = write!(out, "%{:02X}", b);
         }
     }
     out

@@ -84,16 +84,13 @@ impl PortableState {
         if json_str.len() > MAX_SETTINGS_BYTES {
             return Err("配置文件体积超过安全限制 (1 MB)".to_string());
         }
-        // 校验 JSON 合法性，防止损坏配置文件，并同步运行时托盘关闭策略
+        // 校验 JSON 合法性，防止损坏配置文件
         let parsed = serde_json::from_str::<serde_json::Value>(json_str)
             .map_err(|e| format!("配置 JSON 格式无效: {e}"))?;
-        if let Some(enabled) = parsed
+        let next_close_to_tray = parsed
             .get("prefs")
             .and_then(|p| p.get("closeToTray"))
-            .and_then(|v| v.as_bool())
-        {
-            self.close_to_tray.store(enabled, Ordering::Relaxed);
-        }
+            .and_then(|v| v.as_bool());
 
         let _guard = self
             .settings_lock
@@ -104,8 +101,10 @@ impl PortableState {
 
         let path = self.settings_path();
         let tmp_path = path.with_extension(format!("json.{}.tmp", std::process::id()));
-        std::fs::write(&tmp_path, json_str.as_bytes())
-            .map_err(|e| format!("写入临时配置文件失败: {e}"))?;
+        if let Err(e) = std::fs::write(&tmp_path, json_str.as_bytes()) {
+            let _ = std::fs::remove_file(&tmp_path);
+            return Err(format!("写入临时配置文件失败: {e}"));
+        }
         restrict_owner_only_permissions(&tmp_path);
         if std::fs::rename(&tmp_path, &path).is_err() {
             // Windows 下目标文件存在时 rename 可能失败，降级为直接覆写并清理临时文件
@@ -114,6 +113,9 @@ impl PortableState {
             let _ = std::fs::remove_file(&tmp_path);
             write_res?;
             restrict_owner_only_permissions(&path);
+        }
+        if let Some(enabled) = next_close_to_tray {
+            self.close_to_tray.store(enabled, Ordering::Relaxed);
         }
         Ok(())
     }

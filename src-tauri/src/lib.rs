@@ -100,7 +100,6 @@ pub fn run() {
             commands::save_notes_batch,
             commands::delete_note_permanently,
             commands::empty_trash,
-            commands::search_notes,
             commands::search_note_ids,
             commands::export_zip_archive,
             commands::import_zip_archive,
@@ -114,8 +113,14 @@ pub fn run() {
     #[cfg(desktop)]
     let builder = builder.on_window_event(|window, event| {
         if let tauri::WindowEvent::CloseRequested { api, .. } = event {
-            let portable = window.state::<PortableState>();
-            if portable.close_to_tray() {
+            let close_to_tray = window
+                .try_state::<PortableState>()
+                .map(|p| p.close_to_tray())
+                .unwrap_or(false);
+            if let Some(db) = window.try_state::<Database>() {
+                db.checkpoint();
+            }
+            if close_to_tray {
                 api.prevent_close();
                 let _ = window.hide();
             }

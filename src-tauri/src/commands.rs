@@ -94,11 +94,6 @@ pub fn empty_trash(db: State<'_, Database>) -> Result<usize, String> {
 }
 
 #[tauri::command]
-pub fn search_notes(db: State<'_, Database>, query: String) -> Result<Vec<Note>, String> {
-    db.search_notes(&query)
-}
-
-#[tauri::command]
 pub fn search_note_ids(db: State<'_, Database>, query: String) -> Result<Vec<String>, String> {
     db.search_note_ids(&query)
 }
