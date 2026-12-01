@@ -200,6 +200,29 @@ jobs:
       - name: 初始化并编译 Android APK
         run: |
           tauri android init --ci
+          # 修复全局 npm 安装 @tauri-apps/cli 无 package.json 时 BuildTask.kt 生成 node 执行 tauri 导致 MODULE_NOT_FOUND 的问题
+          node - << 'EOF'
+          const fs = require('fs');
+          const path = require('path');
+          function walk(dir) {
+            for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+              const p = path.join(dir, entry.name);
+              if (entry.isDirectory()) walk(p);
+              else if (entry.name === 'BuildTask.kt') {
+                const src = fs.readFileSync(p, 'utf8');
+                const patched = src.replace(
+                  /val executable = """(?:[^"]*\/)?node"""/g,
+                  'val executable = """env"""'
+                );
+                if (patched !== src) {
+                  fs.writeFileSync(p, patched);
+                  console.log('Patched BuildTask.kt executable -> env:', p);
+                }
+              }
+            }
+          }
+          walk('src-tauri/gen/android/buildSrc');
+          EOF
           tauri icon src-tauri/icons/icon.png
           tauri android build --apk --target aarch64
 

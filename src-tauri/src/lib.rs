@@ -65,15 +65,15 @@ pub fn run() {
     // 绿色便携模式：在 WebView2 初始化前将其缓存/配置目录重定向至程序同级 data/webview2
     portable::configure_portable_webview_env();
 
-    let mut builder = tauri::Builder::default();
-
     // 桌面端单实例保护（必须作为首个插件注册）：重复启动时自动唤起并聚焦已有后台/托盘窗口
     #[cfg(desktop)]
-    {
-        builder = builder.plugin(tauri_plugin_single_instance::init(|app, _args, _cwd| {
+    let builder = tauri::Builder::default().plugin(tauri_plugin_single_instance::init(
+        |app, _args, _cwd| {
             show_main_window(app);
-        }));
-    }
+        },
+    ));
+    #[cfg(not(desktop))]
+    let builder = tauri::Builder::default();
 
     let builder = builder
         .setup(|app| {
