@@ -94,7 +94,7 @@ jobs:
       - name: 编译桌面端安装包
         env:
           APPIMAGE_EXTRACT_AND_RUN: '1'
-        run: npx --yes @tauri-apps/cli@2 build --target ${{ matrix.target }}
+        run: npx --yes @tauri-apps/cli@2.12.2 build --target ${{ matrix.target }}
 
       - name: 打包 Windows 绿色免安装便携版
         if: matrix.runner == 'windows-latest'
@@ -195,7 +195,7 @@ jobs:
           workspaces: './src-tauri -> target'
 
       - name: 安装 Tauri CLI
-        run: npm install -g @tauri-apps/cli@2
+        run: npm install -g @tauri-apps/cli@2.12.2
 
       - name: 初始化并编译 Android APK
         run: |
