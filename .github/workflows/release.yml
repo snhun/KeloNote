@@ -194,16 +194,14 @@ jobs:
         with:
           workspaces: './src-tauri -> target'
 
-      - name: 安装 cargo-tauri CLI
-        uses: taiki-e/install-action@v2
-        with:
-          tool: cargo-tauri
+      - name: 安装 Tauri CLI
+        run: npm install -g @tauri-apps/cli@2
 
       - name: 初始化并编译 Android APK
         run: |
-          cargo tauri android init --ci
-          cargo tauri icon src-tauri/icons/icon.png
-          cargo tauri android build --apk --target aarch64
+          tauri android init --ci
+          tauri icon src-tauri/icons/icon.png
+          tauri android build --apk --target aarch64
 
       - name: 签名并收集 Android APK 产物
         shell: bash
