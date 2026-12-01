@@ -158,8 +158,13 @@ impl Database {
                 let title: String = row.get(1).map_err(|e| e.to_string())?;
                 let body: String = row.get(2).map_err(|e| e.to_string())?;
                 let tags_raw: String = row.get(3).map_err(|e| e.to_string())?;
-                let tags: Vec<String> = serde_json::from_str(&tags_raw).unwrap_or_default();
-                let tags_joined = tags.join(" ");
+                let tags_joined = if tags_raw == "[]" || tags_raw.is_empty() {
+                    String::new()
+                } else {
+                    serde_json::from_str::<Vec<String>>(&tags_raw)
+                        .unwrap_or_default()
+                        .join(" ")
+                };
                 fts_stmt
                     .execute(params![rowid, title, body, tags_joined])
                     .map_err(|e| e.to_string())?;
@@ -602,7 +607,7 @@ impl Database {
             return rows.collect::<Result<Vec<_>, _>>().map_err(|e| e.to_string());
         }
 
-        let tokens: Vec<&str> = q.split_whitespace().collect();
+        let tokens: Vec<&str> = q.split_whitespace().take(16).collect();
         if let Some(fts_query) = Self::build_fts_query(&tokens) {
             let fts_result = (|| -> Result<Vec<String>, rusqlite::Error> {
                 let mut stmt = conn.prepare_cached(
@@ -630,9 +635,15 @@ impl Database {
                 let title: String = row.get(1).map_err(|e| e.to_string())?;
                 let body: String = row.get(2).map_err(|e| e.to_string())?;
                 let tags_raw: String = row.get(3).map_err(|e| e.to_string())?;
-                let tags: Vec<String> = serde_json::from_str(&tags_raw).unwrap_or_default();
                 let title_l = title.to_lowercase();
-                let tags_l = tags.join(" ").to_lowercase();
+                let tags_l = if tags_raw == "[]" || tags_raw.is_empty() {
+                    String::new()
+                } else {
+                    serde_json::from_str::<Vec<String>>(&tags_raw)
+                        .unwrap_or_default()
+                        .join(" ")
+                        .to_lowercase()
+                };
                 let mut body_l: Option<String> = None;
                 let matched = lower_tokens.iter().all(|t| {
                     if title_l.contains(t) || tags_l.contains(t) {
@@ -777,7 +788,11 @@ impl Database {
 
     fn map_note_row(row: &rusqlite::Row<'_>) -> rusqlite::Result<Note> {
         let tags_raw: String = row.get(8)?;
-        let tags: Vec<String> = serde_json::from_str(&tags_raw).unwrap_or_default();
+        let tags: Vec<String> = if tags_raw == "[]" || tags_raw.is_empty() {
+            Vec::new()
+        } else {
+            serde_json::from_str(&tags_raw).unwrap_or_default()
+        };
         Ok(Note {
             id: row.get(0)?,
             notebook_id: row.get(1)?,

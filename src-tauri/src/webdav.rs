@@ -310,11 +310,37 @@ pub fn download_zip(cfg: &WebDavConfig, filename: &str) -> Result<Vec<u8>, Strin
     Ok(buf)
 }
 
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum DavTag {
+    Other,
+    Response,
+    Href,
+    ContentLength,
+    LastModified,
+    Collection,
+}
+
+fn classify_dav_tag(name: &[u8]) -> DavTag {
+    if name.eq_ignore_ascii_case(b"response") {
+        DavTag::Response
+    } else if name.eq_ignore_ascii_case(b"href") {
+        DavTag::Href
+    } else if name.eq_ignore_ascii_case(b"getcontentlength") {
+        DavTag::ContentLength
+    } else if name.eq_ignore_ascii_case(b"getlastmodified") {
+        DavTag::LastModified
+    } else if name.eq_ignore_ascii_case(b"collection") {
+        DavTag::Collection
+    } else {
+        DavTag::Other
+    }
+}
+
 fn parse_propfind_zip_entries(xml: &str) -> Vec<RemoteBackupEntry> {
     let mut reader = Reader::from_str(xml);
     let mut entries = Vec::new();
     let mut seen_names = HashSet::new();
-    let mut current_tag = String::new();
+    let mut current_tag = DavTag::Other;
     let mut text_buf = String::new();
     let mut href = String::new();
     let mut size: Option<u64> = None;
@@ -325,57 +351,67 @@ fn parse_propfind_zip_entries(xml: &str) -> Vec<RemoteBackupEntry> {
     loop {
         match reader.read_event() {
             Ok(Event::Start(e)) => {
-                let local = String::from_utf8_lossy(e.local_name().as_ref()).to_lowercase();
-                if local == "response" {
+                let tag = classify_dav_tag(e.local_name().as_ref());
+                if tag == DavTag::Response {
                     in_response = true;
                     href.clear();
                     size = None;
                     modified = None;
                     is_collection = false;
-                } else if in_response && local == "collection" {
+                } else if in_response && tag == DavTag::Collection {
                     is_collection = true;
                 }
-                current_tag = local;
+                current_tag = tag;
                 text_buf.clear();
             }
             Ok(Event::Empty(e)) if in_response => {
-                let local = String::from_utf8_lossy(e.local_name().as_ref()).to_lowercase();
-                if local == "collection" {
+                if classify_dav_tag(e.local_name().as_ref()) == DavTag::Collection {
                     is_collection = true;
                 }
             }
             Ok(Event::Text(t)) if in_response => {
-                if let Ok(unescaped) = t.unescape() {
-                    text_buf.push_str(&unescaped);
+                if matches!(
+                    current_tag,
+                    DavTag::Href | DavTag::ContentLength | DavTag::LastModified
+                ) {
+                    if let Ok(unescaped) = t.unescape() {
+                        text_buf.push_str(&unescaped);
+                    }
                 }
             }
             Ok(Event::CData(c)) if in_response => {
-                text_buf.push_str(&String::from_utf8_lossy(c.as_ref()));
+                if matches!(
+                    current_tag,
+                    DavTag::Href | DavTag::ContentLength | DavTag::LastModified
+                ) {
+                    text_buf.push_str(&String::from_utf8_lossy(c.as_ref()));
+                }
             }
             Ok(Event::End(e)) => {
-                let local = String::from_utf8_lossy(e.local_name().as_ref()).to_lowercase();
+                let tag = classify_dav_tag(e.local_name().as_ref());
                 if in_response {
-                    if current_tag == local {
+                    if current_tag == tag {
                         let val = text_buf.trim();
                         if !val.is_empty() {
-                            match local.as_str() {
-                                "href" => href = val.to_string(),
-                                "getcontentlength" => {
+                            match tag {
+                                DavTag::Href => href = val.to_string(),
+                                DavTag::ContentLength => {
                                     if let Ok(parsed) = val.parse::<u64>() {
                                         size = Some(parsed);
                                     }
                                 }
-                                "getlastmodified" => modified = Some(val.to_string()),
+                                DavTag::LastModified => modified = Some(val.to_string()),
                                 _ => {}
                             }
                         }
                     }
-                    if local == "response" {
+                    if tag == DavTag::Response {
                         if !is_collection {
                             let href_no_query = href.split(['?', '#']).next().unwrap_or(&href);
-                            if !href_no_query.ends_with('/')
-                                && href_no_query.to_lowercase().ends_with(".zip")
-                            {
+                            let is_zip = href_no_query.len() >= 4
+                                && href_no_query.as_bytes()[href_no_query.len() - 4..]
+                                    .eq_ignore_ascii_case(b".zip");
+                            if !href_no_query.ends_with('/') && is_zip {
                                 let raw_name =
                                     href_no_query.rsplit('/').next().unwrap_or(href_no_query);
                                 let name = percent_decode(raw_name);
@@ -394,7 +430,7 @@ fn parse_propfind_zip_entries(xml: &str) -> Vec<RemoteBackupEntry> {
                         in_response = false;
                     }
                 }
-                current_tag.clear();
+                current_tag = DavTag::Other;
                 text_buf.clear();
             }
             Ok(Event::Eof) | Err(_) => break,

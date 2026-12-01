@@ -35,6 +35,7 @@ pub fn create_zip_bytes(snapshot: &WorkspaceSnapshot) -> Result<Vec<u8>, String>
             .map_err(|e| format!("写入 ZIP 失败: {e}"))?;
         zip.write_all(manifest_json.as_bytes())
             .map_err(|e| format!("写入 ZIP 失败: {e}"))?;
+        drop(manifest_json);
 
         let mut used_paths = HashSet::with_capacity(snapshot.notes.len());
         for (idx, note) in snapshot.notes.iter().enumerate() {
