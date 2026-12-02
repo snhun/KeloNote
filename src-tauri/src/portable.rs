@@ -77,6 +77,11 @@ impl PortableState {
         if content.trim().is_empty() {
             return Ok("{}".to_string());
         }
+        // 校验本地配置 JSON 合法性，若意外损坏则安全降级为空对象避免启动异常
+        if serde_json::from_str::<serde_json::Value>(&content).is_err() {
+            eprintln!("检测到 settings.json 格式损坏，已安全降级为默认配置");
+            return Ok("{}".to_string());
+        }
         Ok(content)
     }
 

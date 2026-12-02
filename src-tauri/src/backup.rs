@@ -170,7 +170,7 @@ fn format_note_as_markdown(note: &Note) -> String {
         tags_yaml,
         note.created_at,
         note.updated_at,
-        note.body
+        note.body.trim_end_matches(['\r', '\n'])
     )
 }
 
@@ -192,9 +192,14 @@ fn sanitize_filename(name: &str) -> String {
     if trimmed.is_empty() {
         return "untitled".to_string();
     }
-    let upper = trimmed.to_ascii_uppercase();
+    let stem_upper = trimmed
+        .split('.')
+        .next()
+        .unwrap_or("")
+        .trim_end()
+        .to_ascii_uppercase();
     if matches!(
-        upper.as_str(),
+        stem_upper.as_str(),
         "CON"
             | "PRN"
             | "AUX"
@@ -231,6 +236,7 @@ mod tests {
     #[test]
     fn test_zip_roundtrip_and_sanitize() {
         assert_eq!(sanitize_filename("CON"), "_CON");
+        assert_eq!(sanitize_filename("CON.txt"), "_CON.txt");
         assert_eq!(sanitize_filename("a/b:c*d?\n"), "a_b_c_d__");
         assert_eq!(sanitize_filename("   ... "), "untitled");
         assert_eq!(sanitize_id_fragment("../../evil", 3), "evil");

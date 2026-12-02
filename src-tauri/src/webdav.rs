@@ -394,7 +394,11 @@ fn parse_propfind_zip_entries(xml: &str) -> Vec<RemoteBackupEntry> {
                         let val = text_buf.trim();
                         if !val.is_empty() {
                             match tag {
-                                DavTag::Href => href = val.to_string(),
+                                DavTag::Href => {
+                                    if href.is_empty() {
+                                        href = val.to_string();
+                                    }
+                                }
                                 DavTag::ContentLength => {
                                     if let Ok(parsed) = val.parse::<u64>() {
                                         size = Some(parsed);
@@ -537,6 +541,7 @@ mod tests {
                 <d:resourcetype/>
                 <d:getcontentlength>4096</d:getcontentlength>
                 <d:getlastmodified>Mon, 30 Nov 2026 06:00:00 GMT</d:getlastmodified>
+                <d:lockdiscovery><d:activelock><d:locktoken><d:href>opaquelocktoken:12345</d:href></d:locktoken></d:activelock></d:lockdiscovery>
               </d:prop>
             </d:propstat>
           </d:response>

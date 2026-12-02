@@ -1,11 +1,12 @@
 use crate::models::{Note, Notebook, WorkspaceSnapshot};
 use chrono::Utc;
 use rusqlite::{params, Connection};
+use std::borrow::Cow;
 use std::collections::{HashMap, HashSet};
 use std::path::{Path, PathBuf};
 use std::sync::{Mutex, MutexGuard};
 
-const SCHEMA_VERSION: i64 = 3;
+const SCHEMA_VERSION: i64 = 4;
 
 pub struct Database {
     conn: Mutex<Connection>,
@@ -75,7 +76,7 @@ impl Database {
     /// 主动优化查询计划并刷盘截断 WAL，确保绿色便携模式下主数据库文件自包含
     pub fn checkpoint(&self) {
         if let Ok(conn) = self.conn.lock() {
-            let _ = conn.execute_batch("PRAGMA optimize; PRAGMA wal_checkpoint(TRUNCATE);");
+            let _ = conn.execute_batch("PRAGMA optimize; PRAGMA incremental_vacuum(100); PRAGMA wal_checkpoint(TRUNCATE);");
         }
     }
 
@@ -92,6 +93,19 @@ impl Database {
             .unwrap_or(0);
 
         if current_version >= SCHEMA_VERSION {
+            return Ok(());
+        }
+
+        // v3 -> v4 轻量增量迁移：仅补充父级笔记本索引，无需重建 FTS5 全文表
+        if current_version == 3 {
+            let tx = conn
+                .transaction()
+                .map_err(|e| format!("开启迁移事务失败: {e}"))?;
+            tx.execute_batch("CREATE INDEX IF NOT EXISTS idx_notebooks_parent ON notebooks(parent_id);")
+                .map_err(|e| format!("数据库迁移失败: {e}"))?;
+            tx.pragma_update(None, "user_version", SCHEMA_VERSION)
+                .map_err(|e| format!("更新数据库版本号失败: {e}"))?;
+            tx.commit().map_err(|e| format!("提交迁移事务失败: {e}"))?;
             return Ok(());
         }
 
@@ -129,6 +143,7 @@ impl Database {
                 FOREIGN KEY (notebook_id) REFERENCES notebooks(id) ON DELETE CASCADE
             );
 
+            CREATE INDEX IF NOT EXISTS idx_notebooks_parent ON notebooks(parent_id);
             CREATE INDEX IF NOT EXISTS idx_notes_notebook ON notes(notebook_id);
             CREATE INDEX IF NOT EXISTS idx_notes_updated ON notes(is_trashed, is_pinned DESC, updated_at DESC);
 
@@ -165,8 +180,9 @@ impl Database {
                         .unwrap_or_default()
                         .join(" ")
                 };
+                let body_for_fts = Self::strip_inline_data_images(&body);
                 fts_stmt
-                    .execute(params![rowid, title, body, tags_joined])
+                    .execute(params![rowid, title, body_for_fts.as_ref(), tags_joined])
                     .map_err(|e| e.to_string())?;
             }
         }
@@ -228,6 +244,52 @@ impl Database {
             .map_err(|e| e.to_string())?;
         rows.collect::<Result<Vec<_>, _>>()
             .map_err(|e| e.to_string())
+    }
+
+    /// 剔除正文中的内联 Base64 图片载荷，避免污染 FTS5 倒排索引、膨胀数据库体积或导致检索误命中
+    fn strip_inline_data_images(input: &str) -> Cow<'_, str> {
+        if !input.contains("data:image/") {
+            return Cow::Borrowed(input);
+        }
+        let mut out = String::with_capacity(input.len().min(4096));
+        let mut rest = input;
+        while let Some(pos) = rest.find("data:image/") {
+            out.push_str(&rest[..pos]);
+            let after = &rest[pos..];
+            let mime_start = "data:image/".len();
+            let matched_end = after[mime_start..].find(";base64,").and_then(|rel_b64| {
+                if rel_b64 == 0 || rel_b64 > 32 {
+                    return None;
+                }
+                let mime_bytes = &after.as_bytes()[mime_start..mime_start + rel_b64];
+                if !mime_bytes
+                    .iter()
+                    .all(|b| b.is_ascii_alphanumeric() || matches!(b, b'.' | b'+' | b'-'))
+                {
+                    return None;
+                }
+                let payload_start = mime_start + rel_b64 + ";base64,".len();
+                let bytes = after.as_bytes();
+                let mut end = payload_start;
+                while end < bytes.len() {
+                    let b = bytes[end];
+                    if b.is_ascii_alphanumeric() || matches!(b, b'+' | b'/' | b'=') {
+                        end += 1;
+                    } else {
+                        break;
+                    }
+                }
+                Some(end)
+            });
+            if let Some(end) = matched_end {
+                rest = &after[end..];
+            } else {
+                out.push_str("data:image/");
+                rest = &after[mime_start..];
+            }
+        }
+        out.push_str(rest);
+        Cow::Owned(out)
     }
 
     /// 清理并去重标签（保留原始顺序）
@@ -441,16 +503,32 @@ impl Database {
         let clean_tags = Self::normalize_tags(&note.tags);
         let tags_json = serde_json::to_string(&clean_tags).unwrap_or_else(|_| "[]".into());
 
-        // 若记录已存在且仅变更元数据（置顶/待办/回收站/笔记本），跳过 FTS5 重建以降低磁盘与 CPU 开销
+        // 确保外键目标笔记本存在：若延迟自动保存与删除笔记本发生竞态，自动回退至首个有效笔记本防止保存失败
+        let resolved_nb_id: String = {
+            let mut nb_check = conn.prepare_cached(
+                "SELECT EXISTS(SELECT 1 FROM notebooks WHERE id = ?1)",
+            )?;
+            let exists: bool = nb_check.query_row(params![note.notebook_id], |row| row.get(0))?;
+            if exists {
+                note.notebook_id.clone()
+            } else {
+                let mut fallback_stmt =
+                    conn.prepare_cached("SELECT id FROM notebooks ORDER BY created_at ASC LIMIT 1")?;
+                match fallback_stmt.query_row([], |row| row.get::<_, String>(0)) {
+                    Ok(fid) => fid,
+                    Err(rusqlite::Error::QueryReturnedNoRows) => note.notebook_id.clone(),
+                    Err(e) => return Err(e),
+                }
+            }
+        };
+
+        // 在 SQLite 内部零拷贝比对文本字段，避免高频自动保存时将整篇正文拷贝到 Rust 堆内存
         let existing_text_unchanged: bool = {
             let mut check = conn.prepare_cached(
-                "SELECT title, body, tags_json FROM notes WHERE id = ?1",
+                "SELECT (title = ?2 AND body = ?3 AND tags_json = ?4) FROM notes WHERE id = ?1",
             )?;
-            match check.query_row(params![note.id], |row| {
-                let t: String = row.get(0)?;
-                let b: String = row.get(1)?;
-                let tj: String = row.get(2)?;
-                Ok(t == note.title && b == note.body && tj == tags_json)
+            match check.query_row(params![note.id, note.title, note.body, tags_json], |row| {
+                Ok(row.get::<_, i32>(0)? != 0)
             }) {
                 Ok(same) => same,
                 Err(rusqlite::Error::QueryReturnedNoRows) => false,
@@ -479,7 +557,7 @@ impl Database {
             stmt.query_row(
                 params![
                     note.id,
-                    note.notebook_id,
+                    resolved_nb_id,
                     note.title,
                     note.body,
                     note.is_todo as i32,
@@ -504,7 +582,8 @@ impl Database {
                 let mut ins_fts = conn.prepare_cached(
                     "INSERT INTO notes_fts (rowid, title, body, tags) VALUES (?1, ?2, ?3, ?4)",
                 )?;
-                ins_fts.execute(params![rowid, note.title, note.body, tags_joined])?;
+                let body_for_fts = Self::strip_inline_data_images(&note.body);
+                ins_fts.execute(params![rowid, note.title, body_for_fts.as_ref(), tags_joined])?;
             }
         }
         Ok(())
@@ -649,7 +728,9 @@ impl Database {
                     if title_l.contains(t) || tags_l.contains(t) {
                         return true;
                     }
-                    let bl = body_l.get_or_insert_with(|| body.to_lowercase());
+                    let bl = body_l.get_or_insert_with(|| {
+                        Self::strip_inline_data_images(&body).to_lowercase()
+                    });
                     bl.contains(t)
                 });
                 if matched {
@@ -1000,6 +1081,33 @@ mod tests {
         .unwrap();
         assert_eq!(db.search_note_ids("sqlite fts5").unwrap(), vec!["n1"]);
         assert_eq!(db.search_note_ids("轻量级").unwrap(), vec!["n2"]);
+
+        // 延迟保存与删除笔记本竞态时，缺失的 notebook_id 应自动回退至首个有效笔记本而非触发外键失败
+        let race_note = sample_note("n-race", "nb-deleted", "Race Safe", "Fallback test");
+        db.upsert_note(&race_note).unwrap();
+        let snap2 = db.export_snapshot().unwrap();
+        let saved_race = snap2.notes.iter().find(|n| n.id == "n-race").unwrap();
+        assert!(saved_race.notebook_id == "nb-root" || saved_race.notebook_id == "nb-child");
+
+        // Base64 内联图片不应污染 FTS5 索引或触发检索误命中
+        assert_eq!(
+            Database::strip_inline_data_images("plain text").as_ref(),
+            "plain text"
+        );
+        assert_eq!(
+            Database::strip_inline_data_images("hi ![img](data:image/webp;base64,UklGRh4AAABXRUJQ==) end").as_ref(),
+            "hi ![img]() end"
+        );
+        db.upsert_note(&sample_note(
+            "n-img",
+            "nb-root",
+            "Screenshot Note",
+            "Diagram ![shot](data:image/webp;base64,UklGRh4AAABXRUJQVlA4TBE=)",
+        ))
+        .unwrap();
+        assert_eq!(db.search_note_ids("diagram").unwrap(), vec!["n-img"]);
+        assert!(db.search_note_ids("uklgrh4").unwrap().is_empty());
+
         db.checkpoint();
     }
 }
