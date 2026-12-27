@@ -127,12 +127,14 @@ pub fn run() {
                 .try_state::<PortableState>()
                 .map(|p| p.close_to_tray())
                 .unwrap_or(false);
-            if let Some(db) = window.try_state::<Database>() {
-                db.checkpoint();
-            }
             if close_to_tray {
+                if let Some(db) = window.try_state::<Database>() {
+                    db.checkpoint_passive();
+                }
                 api.prevent_close();
                 let _ = window.hide();
+            } else if let Some(db) = window.try_state::<Database>() {
+                db.checkpoint();
             }
         }
     });

@@ -1,4 +1,5 @@
 use crate::models::PortableInfo;
+use std::io::Write;
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::Mutex;
@@ -106,15 +107,26 @@ impl PortableState {
 
         let path = self.settings_path();
         let tmp_path = path.with_extension(format!("json.{}.tmp", std::process::id()));
-        if let Err(e) = std::fs::write(&tmp_path, json_str.as_bytes()) {
+        let write_tmp = (|| -> std::io::Result<()> {
+            let mut f = std::fs::File::create(&tmp_path)?;
+            f.write_all(json_str.as_bytes())?;
+            f.sync_all()?;
+            Ok(())
+        })();
+        if let Err(e) = write_tmp {
             let _ = std::fs::remove_file(&tmp_path);
             return Err(format!("写入临时配置文件失败: {e}"));
         }
         restrict_owner_only_permissions(&tmp_path);
         if std::fs::rename(&tmp_path, &path).is_err() {
-            // Windows 下目标文件存在时 rename 可能失败，降级为直接覆写并清理临时文件
-            let write_res = std::fs::write(&path, json_str.as_bytes())
-                .map_err(|e| format!("保存配置文件失败: {e}"));
+            // Windows 下目标文件存在时 rename 可能失败，降级为直接覆写+刷盘并清理临时文件
+            let write_res = (|| -> std::io::Result<()> {
+                let mut f = std::fs::File::create(&path)?;
+                f.write_all(json_str.as_bytes())?;
+                f.sync_all()?;
+                Ok(())
+            })()
+            .map_err(|e| format!("保存配置文件失败: {e}"));
             let _ = std::fs::remove_file(&tmp_path);
             write_res?;
             restrict_owner_only_permissions(&path);

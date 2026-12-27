@@ -314,6 +314,8 @@ pub fn download_zip(cfg: &WebDavConfig, filename: &str) -> Result<Vec<u8>, Strin
 enum DavTag {
     Other,
     Response,
+    Propstat,
+    Status,
     Href,
     ContentLength,
     LastModified,
@@ -323,6 +325,10 @@ enum DavTag {
 fn classify_dav_tag(name: &[u8]) -> DavTag {
     if name.eq_ignore_ascii_case(b"response") {
         DavTag::Response
+    } else if name.eq_ignore_ascii_case(b"propstat") {
+        DavTag::Propstat
+    } else if name.eq_ignore_ascii_case(b"status") {
+        DavTag::Status
     } else if name.eq_ignore_ascii_case(b"href") {
         DavTag::Href
     } else if name.eq_ignore_ascii_case(b"getcontentlength") {
@@ -336,6 +342,20 @@ fn classify_dav_tag(name: &[u8]) -> DavTag {
     }
 }
 
+fn is_propstat_status_ok(status_text: &str) -> bool {
+    let trimmed = status_text.trim();
+    if trimmed.is_empty() {
+        return true;
+    }
+    // RFC 4918: e.g. "HTTP/1.1 200 OK" -> second whitespace-separated token is the 3-digit status code
+    trimmed
+        .split_whitespace()
+        .nth(1)
+        .and_then(|code| code.parse::<u16>().ok())
+        .map(|code| (200..300).contains(&code))
+        .unwrap_or(true)
+}
+
 fn parse_propfind_zip_entries(xml: &str) -> Vec<RemoteBackupEntry> {
     let mut reader = Reader::from_str(xml);
     let mut entries = Vec::new();
@@ -347,6 +367,12 @@ fn parse_propfind_zip_entries(xml: &str) -> Vec<RemoteBackupEntry> {
     let mut modified: Option<String> = None;
     let mut is_collection = false;
     let mut in_response = false;
+    // RFC 4918 <propstat> 局部缓冲，防止 404 propstat 中的空/占位属性覆盖 200 OK 属性
+    let mut in_propstat = false;
+    let mut ps_status_ok = true;
+    let mut ps_size: Option<u64> = None;
+    let mut ps_modified: Option<String> = None;
+    let mut ps_collection = false;
 
     loop {
         match reader.read_event() {
@@ -354,25 +380,40 @@ fn parse_propfind_zip_entries(xml: &str) -> Vec<RemoteBackupEntry> {
                 let tag = classify_dav_tag(e.local_name().as_ref());
                 if tag == DavTag::Response {
                     in_response = true;
+                    in_propstat = false;
                     href.clear();
                     size = None;
                     modified = None;
                     is_collection = false;
+                } else if in_response && tag == DavTag::Propstat {
+                    in_propstat = true;
+                    ps_status_ok = true;
+                    ps_size = None;
+                    ps_modified = None;
+                    ps_collection = false;
                 } else if in_response && tag == DavTag::Collection {
-                    is_collection = true;
+                    if in_propstat {
+                        ps_collection = true;
+                    } else {
+                        is_collection = true;
+                    }
                 }
                 current_tag = tag;
                 text_buf.clear();
             }
             Ok(Event::Empty(e)) if in_response => {
                 if classify_dav_tag(e.local_name().as_ref()) == DavTag::Collection {
-                    is_collection = true;
+                    if in_propstat {
+                        ps_collection = true;
+                    } else {
+                        is_collection = true;
+                    }
                 }
             }
             Ok(Event::Text(t)) if in_response => {
                 if matches!(
                     current_tag,
-                    DavTag::Href | DavTag::ContentLength | DavTag::LastModified
+                    DavTag::Href | DavTag::ContentLength | DavTag::LastModified | DavTag::Status
                 ) {
                     if let Ok(unescaped) = t.unescape() {
                         text_buf.push_str(&unescaped);
@@ -382,7 +423,7 @@ fn parse_propfind_zip_entries(xml: &str) -> Vec<RemoteBackupEntry> {
             Ok(Event::CData(c)) if in_response => {
                 if matches!(
                     current_tag,
-                    DavTag::Href | DavTag::ContentLength | DavTag::LastModified
+                    DavTag::Href | DavTag::ContentLength | DavTag::LastModified | DavTag::Status
                 ) {
                     text_buf.push_str(&String::from_utf8_lossy(c.as_ref()));
                 }
@@ -399,17 +440,43 @@ fn parse_propfind_zip_entries(xml: &str) -> Vec<RemoteBackupEntry> {
                                         href = val.to_string();
                                     }
                                 }
+                                DavTag::Status if in_propstat => {
+                                    ps_status_ok = is_propstat_status_ok(val);
+                                }
                                 DavTag::ContentLength => {
                                     if let Ok(parsed) = val.parse::<u64>() {
-                                        size = Some(parsed);
+                                        if in_propstat {
+                                            ps_size = Some(parsed);
+                                        } else {
+                                            size = Some(parsed);
+                                        }
                                     }
                                 }
-                                DavTag::LastModified => modified = Some(val.to_string()),
+                                DavTag::LastModified => {
+                                    if in_propstat {
+                                        ps_modified = Some(val.to_string());
+                                    } else {
+                                        modified = Some(val.to_string());
+                                    }
+                                }
                                 _ => {}
                             }
                         }
                     }
-                    if tag == DavTag::Response {
+                    if tag == DavTag::Propstat && in_propstat {
+                        if ps_status_ok {
+                            if ps_size.is_some() {
+                                size = ps_size;
+                            }
+                            if ps_modified.is_some() {
+                                modified = ps_modified.take();
+                            }
+                            if ps_collection {
+                                is_collection = true;
+                            }
+                        }
+                        in_propstat = false;
+                    } else if tag == DavTag::Response {
                         if !is_collection {
                             let href_no_query = href.split(['?', '#']).next().unwrap_or(&href);
                             let is_zip = href_no_query.len() >= 4
@@ -432,6 +499,7 @@ fn parse_propfind_zip_entries(xml: &str) -> Vec<RemoteBackupEntry> {
                             }
                         }
                         in_response = false;
+                        in_propstat = false;
                     }
                 }
                 current_tag = DavTag::Other;
@@ -516,6 +584,38 @@ mod tests {
             remote_dir: "/../secret".to_string(),
         };
         assert!(validate_config(&bad_dir).is_err());
+    }
+
+    #[test]
+    fn test_parse_propfind_ignores_404_propstat_overrides() {
+        let xml = r#"<?xml version="1.0" encoding="utf-8"?>
+        <d:multistatus xmlns:d="DAV:">
+          <d:response>
+            <d:href>/dav/KeloNoteBackups/kelonote-backup-20260401.zip</d:href>
+            <d:propstat>
+              <d:prop>
+                <d:getcontentlength>4096</d:getcontentlength>
+                <d:getlastmodified>Wed, 01 Apr 2026 10:00:00 GMT</d:getlastmodified>
+              </d:prop>
+              <d:status>HTTP/1.1 200 OK</d:status>
+            </d:propstat>
+            <d:propstat>
+              <d:prop>
+                <d:resourcetype><d:collection/></d:resourcetype>
+                <d:getcontentlength>0</d:getcontentlength>
+              </d:prop>
+              <d:status>HTTP/1.1 404 Not Found</d:status>
+            </d:propstat>
+          </d:response>
+        </d:multistatus>"#;
+        let list = parse_propfind_zip_entries(xml);
+        assert_eq!(list.len(), 1);
+        assert_eq!(list[0].name, "kelonote-backup-20260401.zip");
+        assert_eq!(list[0].size_bytes, Some(4096));
+        assert_eq!(
+            list[0].last_modified.as_deref(),
+            Some("Wed, 01 Apr 2026 10:00:00 GMT")
+        );
     }
 
     #[test]

@@ -73,6 +73,14 @@ impl Database {
         total
     }
 
+    /// 轻量级非阻塞 WAL 刷盘（用于最小化到托盘等高频场景，避免阻塞 UI 线程）
+    #[cfg(any(desktop, test))]
+    pub fn checkpoint_passive(&self) {
+        if let Ok(conn) = self.conn.lock() {
+            let _ = conn.execute_batch("PRAGMA wal_checkpoint(PASSIVE);");
+        }
+    }
+
     /// 主动优化查询计划并刷盘截断 WAL，确保绿色便携模式下主数据库文件自包含
     pub fn checkpoint(&self) {
         if let Ok(conn) = self.conn.lock() {
@@ -429,23 +437,36 @@ impl Database {
             .flatten()
             .filter(|p: &String| p != id);
 
-        // 校验 fallback_notebook_id 是否真实存在
-        let valid_fallback: Option<String> = fallback_notebook_id
-            .filter(|f| *f != id)
-            .and_then(|f| {
-                let exists: bool = tx
-                    .query_row(
-                        "SELECT EXISTS(SELECT 1 FROM notebooks WHERE id = ?1)",
-                        params![f],
-                        |row| row.get(0),
-                    )
-                    .unwrap_or(false);
-                if exists {
-                    Some(f.to_string())
+        // 校验 fallback_notebook_id 是否真实存在；若调用方明确请求迁移但目标已失效，自动回退至首个剩余笔记本防止误删数据
+        let valid_fallback: Option<String> = match fallback_notebook_id {
+            Some(f) => {
+                let requested = if f != id {
+                    let exists: bool = tx
+                        .query_row(
+                            "SELECT EXISTS(SELECT 1 FROM notebooks WHERE id = ?1)",
+                            params![f],
+                            |row| row.get(0),
+                        )
+                        .unwrap_or(false);
+                    if exists {
+                        Some(f.to_string())
+                    } else {
+                        None
+                    }
                 } else {
                     None
-                }
-            });
+                };
+                requested.or_else(|| {
+                    tx.query_row(
+                        "SELECT id FROM notebooks WHERE id != ?1 ORDER BY created_at ASC LIMIT 1",
+                        params![id],
+                        |row| row.get::<_, String>(0),
+                    )
+                    .ok()
+                })
+            }
+            None => None,
+        };
 
         if let Some(ref fallback) = valid_fallback {
             tx.execute(
@@ -512,11 +533,26 @@ impl Database {
             if exists {
                 note.notebook_id.clone()
             } else {
-                let mut fallback_stmt =
-                    conn.prepare_cached("SELECT id FROM notebooks ORDER BY created_at ASC LIMIT 1")?;
-                match fallback_stmt.query_row([], |row| row.get::<_, String>(0)) {
+                let fallback_res = {
+                    let mut fallback_stmt = conn
+                        .prepare_cached("SELECT id FROM notebooks ORDER BY created_at ASC LIMIT 1")?;
+                    fallback_stmt.query_row([], |row| row.get::<_, String>(0))
+                };
+                match fallback_res {
                     Ok(fid) => fid,
-                    Err(rusqlite::Error::QueryReturnedNoRows) => note.notebook_id.clone(),
+                    Err(rusqlite::Error::QueryReturnedNoRows) => {
+                        let now = Utc::now().timestamp_millis();
+                        let default_nb = Notebook {
+                            id: "nb-default".to_string(),
+                            title: "默认笔记本".to_string(),
+                            parent_id: None,
+                            icon: "📁".to_string(),
+                            created_at: now,
+                            updated_at: now,
+                        };
+                        Self::upsert_notebook_conn(conn, &default_nb)?;
+                        default_nb.id
+                    }
                     Err(e) => return Err(e),
                 }
             }
@@ -706,6 +742,7 @@ impl Database {
             }
         }
 
+        // 直接检索已剔除 Base64 图片载荷且标签已展开的 notes_fts 视图，避免大图片磁盘 I/O 与 JSON 反序列化开销
         let lower_tokens: Vec<String> = tokens.iter().map(|t| t.to_lowercase()).collect();
         let mut matched_ids = Vec::new();
         let mut collect_matches = |rows: &mut rusqlite::Rows<'_>| -> Result<(), String> {
@@ -713,24 +750,15 @@ impl Database {
                 let id: String = row.get(0).map_err(|e| e.to_string())?;
                 let title: String = row.get(1).map_err(|e| e.to_string())?;
                 let body: String = row.get(2).map_err(|e| e.to_string())?;
-                let tags_raw: String = row.get(3).map_err(|e| e.to_string())?;
+                let tags: String = row.get(3).map_err(|e| e.to_string())?;
                 let title_l = title.to_lowercase();
-                let tags_l = if tags_raw == "[]" || tags_raw.is_empty() {
-                    String::new()
-                } else {
-                    serde_json::from_str::<Vec<String>>(&tags_raw)
-                        .unwrap_or_default()
-                        .join(" ")
-                        .to_lowercase()
-                };
+                let tags_l = tags.to_lowercase();
                 let mut body_l: Option<String> = None;
                 let matched = lower_tokens.iter().all(|t| {
                     if title_l.contains(t) || tags_l.contains(t) {
                         return true;
                     }
-                    let bl = body_l.get_or_insert_with(|| {
-                        Self::strip_inline_data_images(&body).to_lowercase()
-                    });
+                    let bl = body_l.get_or_insert_with(|| body.to_lowercase());
                     bl.contains(t)
                 });
                 if matched {
@@ -743,14 +771,15 @@ impl Database {
         if let Some(anchor_pattern) = Self::select_anchor_pattern(&tokens) {
             let mut stmt = conn
                 .prepare_cached(
-                    "SELECT id, title, body, tags_json
-                     FROM notes
-                     WHERE is_trashed = 0 AND (
-                        title LIKE ?1 ESCAPE '\\'
-                        OR body LIKE ?1 ESCAPE '\\'
-                        OR tags_json LIKE ?1 ESCAPE '\\'
+                    "SELECT n.id, f.title, f.body, f.tags
+                     FROM notes n
+                     INNER JOIN notes_fts f ON f.rowid = n.rowid
+                     WHERE n.is_trashed = 0 AND (
+                        f.title LIKE ?1 ESCAPE '\\'
+                        OR f.body LIKE ?1 ESCAPE '\\'
+                        OR f.tags LIKE ?1 ESCAPE '\\'
                      )
-                     ORDER BY is_pinned DESC, updated_at DESC",
+                     ORDER BY n.is_pinned DESC, n.updated_at DESC",
                 )
                 .map_err(|e| e.to_string())?;
             let mut rows = stmt.query(params![anchor_pattern]).map_err(|e| e.to_string())?;
@@ -758,10 +787,11 @@ impl Database {
         } else {
             let mut stmt = conn
                 .prepare_cached(
-                    "SELECT id, title, body, tags_json
-                     FROM notes
-                     WHERE is_trashed = 0
-                     ORDER BY is_pinned DESC, updated_at DESC",
+                    "SELECT n.id, f.title, f.body, f.tags
+                     FROM notes n
+                     INNER JOIN notes_fts f ON f.rowid = n.rowid
+                     WHERE n.is_trashed = 0
+                     ORDER BY n.is_pinned DESC, n.updated_at DESC",
                 )
                 .map_err(|e| e.to_string())?;
             let mut rows = stmt.query([]).map_err(|e| e.to_string())?;
@@ -1108,6 +1138,23 @@ mod tests {
         assert_eq!(db.search_note_ids("diagram").unwrap(), vec!["n-img"]);
         assert!(db.search_note_ids("uklgrh4").unwrap().is_empty());
 
+        db.checkpoint_passive();
         db.checkpoint();
+    }
+
+    #[test]
+    fn test_delete_notebook_invalid_fallback_rescues_notes() {
+        let db = Database::open_in_memory().unwrap();
+        db.upsert_notebook(&sample_nb("nb-keep", "Keep", None)).unwrap();
+        db.upsert_notebook(&sample_nb("nb-del", "DeleteMe", None)).unwrap();
+        db.upsert_note(&sample_note("n-save", "nb-del", "Important", "Do not lose"))
+            .unwrap();
+
+        // 传入不存在的 fallback ID 时，应自动回退至剩余有效笔记本而非静默级联删除笔记
+        db.delete_notebook("nb-del", Some("nb-gone")).unwrap();
+        let snap = db.export_snapshot().unwrap();
+        assert_eq!(snap.notebooks.len(), 1);
+        assert_eq!(snap.notes.len(), 1);
+        assert_eq!(snap.notes[0].notebook_id, "nb-keep");
     }
 }

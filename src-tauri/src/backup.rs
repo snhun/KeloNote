@@ -1,6 +1,7 @@
 use crate::models::{Note, Notebook, WorkspaceSnapshot};
+use chrono::Utc;
 use serde::Deserialize;
-use std::collections::HashSet;
+use std::collections::{HashMap, HashSet};
 use std::io::{Cursor, Read, Write};
 use zip::write::SimpleFileOptions;
 use zip::{CompressionMethod, ZipArchive, ZipWriter};
@@ -90,7 +91,9 @@ pub fn parse_zip_bytes(bytes: &[u8]) -> Result<WorkspaceSnapshot, String> {
         }
     }
 
-    let idx = manifest_index.ok_or_else(|| "ZIP 备份中缺少 manifest.json 文件".to_string())?;
+    let Some(idx) = manifest_index else {
+        return parse_markdown_only_zip(&mut archive);
+    };
     let manifest_file = archive
         .by_index(idx)
         .map_err(|_| "ZIP 备份中缺少 manifest.json 文件".to_string())?;
@@ -120,6 +123,293 @@ pub fn parse_zip_bytes(bytes: &[u8]) -> Result<WorkspaceSnapshot, String> {
         notebooks: raw.notebooks,
         notes: raw.notes,
     })
+}
+
+
+/// 兼容解析不含 manifest.json 的纯 Markdown ZIP 归档（按目录层级自动构建嵌套笔记本并解析 Frontmatter）
+fn parse_markdown_only_zip<R: Read + std::io::Seek>(
+    archive: &mut ZipArchive<R>,
+) -> Result<WorkspaceSnapshot, String> {
+    let now = Utc::now().timestamp_millis();
+    let mut notebooks: Vec<Notebook> = Vec::new();
+    let mut nb_by_path: HashMap<String, String> = HashMap::new();
+    let mut notes: Vec<Note> = Vec::new();
+    let mut total_uncompressed: u64 = 0;
+
+    for i in 0..archive.len() {
+        let raw_name = match archive.name_for_index(i) {
+            Some(n) => n.to_string(),
+            None => continue,
+        };
+        if raw_name.ends_with('/') || raw_name.ends_with('\\') {
+            continue;
+        }
+        let normalized = raw_name.replace('\\', "/");
+        let segs: Vec<&str> = normalized
+            .split('/')
+            .map(str::trim)
+            .filter(|s| !s.is_empty() && *s != ".")
+            .collect();
+        if segs.is_empty()
+            || segs.iter().any(|s| {
+                *s == ".."
+                    || s.starts_with('.')
+                    || matches!(
+                        *s,
+                        "__MACOSX" | "node_modules" | ".git" | ".obsidian" | ".vscode"
+                    )
+            })
+        {
+            continue;
+        }
+        let file_name = *segs.last().unwrap_or(&"");
+        let lower = file_name.to_ascii_lowercase();
+        if !(lower.ends_with(".md") || lower.ends_with(".markdown")) {
+            continue;
+        }
+
+        let entry = archive
+            .by_index(i)
+            .map_err(|e| format!("读取 ZIP 条目失败: {e}"))?;
+        if entry.size() > 16 * 1024 * 1024 {
+            continue;
+        }
+        let remaining = MAX_MANIFEST_BYTES.saturating_sub(total_uncompressed);
+        if remaining == 0 {
+            return Err("ZIP 解压总体积超过安全限制 (64 MB)".to_string());
+        }
+        let mut content = String::new();
+        entry
+            .take(remaining + 1)
+            .read_to_string(&mut content)
+            .map_err(|e| format!("读取 Markdown 条目失败: {e}"))?;
+        total_uncompressed = total_uncompressed.saturating_add(content.len() as u64);
+        if total_uncompressed > MAX_MANIFEST_BYTES {
+            return Err("ZIP 解压总体积超过安全限制 (64 MB)".to_string());
+        }
+
+        let dir_segs = &segs[..segs.len() - 1];
+        let mut parent_id: Option<String> = None;
+        let mut path_key = String::new();
+        for dir in dir_segs {
+            if !path_key.is_empty() {
+                path_key.push('/');
+            }
+            path_key.push_str(dir);
+            if let Some(existing_id) = nb_by_path.get(&path_key) {
+                parent_id = Some(existing_id.clone());
+            } else {
+                let nb_id = format!("nb-zip-{}-{}", now, notebooks.len());
+                notebooks.push(Notebook {
+                    id: nb_id.clone(),
+                    title: (*dir).to_string(),
+                    parent_id: parent_id.clone(),
+                    icon: "📁".to_string(),
+                    created_at: now + notebooks.len() as i64,
+                    updated_at: now + notebooks.len() as i64,
+                });
+                nb_by_path.insert(path_key.clone(), nb_id.clone());
+                parent_id = Some(nb_id);
+            }
+        }
+
+        let notebook_id = match parent_id {
+            Some(pid) => pid,
+            None => {
+                if let Some(root_id) = nb_by_path.get("__root__") {
+                    root_id.clone()
+                } else {
+                    let nb_id = format!("nb-zip-{}-root", now);
+                    notebooks.push(Notebook {
+                        id: nb_id.clone(),
+                        title: "导入的笔记".to_string(),
+                        parent_id: None,
+                        icon: "📁".to_string(),
+                        created_at: now,
+                        updated_at: now,
+                    });
+                    nb_by_path.insert("__root__".to_string(), nb_id.clone());
+                    nb_id
+                }
+            }
+        };
+
+        let fallback_title = file_name
+            .rsplit_once('.')
+            .map(|(stem, _)| stem)
+            .unwrap_or(file_name)
+            .to_string();
+        let (title, body, tags, is_todo, todo_completed, is_pinned, created_at, updated_at) =
+            parse_simple_frontmatter(&content, &fallback_title, now);
+        notes.push(Note {
+            id: format!("n-zip-{}-{}", now, notes.len()),
+            notebook_id,
+            title,
+            body,
+            is_todo,
+            todo_completed,
+            is_pinned,
+            is_trashed: false,
+            tags,
+            created_at,
+            updated_at,
+        });
+    }
+
+    if notes.is_empty() {
+        return Err("ZIP 备份中缺少 manifest.json 或有效的 Markdown (.md) 文件".to_string());
+    }
+
+    Ok(WorkspaceSnapshot {
+        version: env!("CARGO_PKG_VERSION").to_string(),
+        exported_at: now,
+        notebooks,
+        notes,
+    })
+}
+
+fn unquote_yaml(raw: &str) -> String {
+    let trimmed = raw.trim();
+    let inner = if (trimmed.starts_with('"') && trimmed.ends_with('"') && trimmed.len() >= 2)
+        || (trimmed.starts_with('\'') && trimmed.ends_with('\'') && trimmed.len() >= 2)
+    {
+        &trimmed[1..trimmed.len() - 1]
+    } else {
+        trimmed
+    };
+    let mut out = String::with_capacity(inner.len());
+    let mut chars = inner.chars();
+    while let Some(c) = chars.next() {
+        if c == '\\' {
+            match chars.next() {
+                Some('n') => out.push('\n'),
+                Some('r') => out.push('\r'),
+                Some('t') => out.push('\t'),
+                Some('"') => out.push('"'),
+                Some('\\') => out.push('\\'),
+                Some(other) => {
+                    out.push('\\');
+                    out.push(other);
+                }
+                None => out.push('\\'),
+            }
+        } else {
+            out.push(c);
+        }
+    }
+    out
+}
+
+fn parse_simple_frontmatter(
+    raw: &str,
+    fallback_title: &str,
+    now: i64,
+) -> (String, String, Vec<String>, bool, bool, bool, i64, i64) {
+    let norm = raw
+        .strip_prefix('\u{feff}')
+        .unwrap_or(raw)
+        .replace("\r\n", "\n")
+        .replace('\r', "\n");
+    let mut title = fallback_title.to_string();
+    let mut tags: Vec<String> = Vec::new();
+    let mut is_todo = false;
+    let mut todo_completed = false;
+    let mut is_pinned = false;
+    let mut created_at = now;
+    let mut updated_at = now;
+
+    if let Some(rest) = norm.strip_prefix("---\n") {
+        if let Some(end_idx) = rest.find("\n---") {
+            let fm_block = &rest[..end_idx];
+            let after_delim = &rest[end_idx + 4..];
+            if after_delim.is_empty() || after_delim.starts_with('\n') {
+                let mut in_tags = false;
+                let mut parsed_any = false;
+                for line in fm_block.lines() {
+                    if in_tags {
+                        if let Some(item) = line.trim_start().strip_prefix("- ") {
+                            let v = unquote_yaml(item);
+                            if !v.is_empty() {
+                                tags.push(v);
+                            }
+                            continue;
+                        }
+                        in_tags = false;
+                    }
+                    if let Some((k, v)) = line.split_once(':') {
+                        let key = k.trim();
+                        let val = v.trim();
+                        if !key.is_empty()
+                            && key
+                                .chars()
+                                .all(|c| c.is_ascii_alphanumeric() || matches!(c, '_' | '-'))
+                        {
+                            parsed_any = true;
+                            match key {
+                                "title" if !val.is_empty() => title = unquote_yaml(val),
+                                "is_todo" => is_todo = val.eq_ignore_ascii_case("true"),
+                                "todo_completed" => {
+                                    todo_completed = val.eq_ignore_ascii_case("true")
+                                }
+                                "is_pinned" => is_pinned = val.eq_ignore_ascii_case("true"),
+                                "created_at" => {
+                                    if let Ok(ts) = val.parse::<i64>() {
+                                        if ts > 0 {
+                                            created_at = ts;
+                                        }
+                                    }
+                                }
+                                "updated_at" => {
+                                    if let Ok(ts) = val.parse::<i64>() {
+                                        if ts > 0 {
+                                            updated_at = ts;
+                                        }
+                                    }
+                                }
+                                "tags" => {
+                                    if val.is_empty() {
+                                        in_tags = true;
+                                    } else if val.starts_with('[') && val.ends_with(']') {
+                                        for part in val[1..val.len() - 1].split(',') {
+                                            let tag = unquote_yaml(part);
+                                            if !tag.is_empty() {
+                                                tags.push(tag);
+                                            }
+                                        }
+                                    }
+                                }
+                                _ => {}
+                            }
+                        }
+                    }
+                }
+                if parsed_any {
+                    let body = after_delim.trim_start_matches('\n').to_string();
+                    return (
+                        title,
+                        body,
+                        tags,
+                        is_todo,
+                        todo_completed,
+                        is_pinned,
+                        created_at,
+                        updated_at,
+                    );
+                }
+            }
+        }
+    }
+
+    (
+        title,
+        norm,
+        tags,
+        is_todo,
+        todo_completed,
+        is_pinned,
+        created_at,
+        updated_at,
+    )
 }
 
 /// 取安全过滤后 ID 的末尾 8 位（保留随机熵，避免同时段创建的 uid 前缀碰撞）
@@ -280,5 +570,24 @@ mod tests {
         assert_eq!(restored.notes.len(), 1);
         assert_eq!(restored.notes[0].title, snap.notes[0].title);
         assert!(parse_zip_bytes(b"not a zip").is_err());
+    }
+
+    #[test]
+    fn test_parse_markdown_only_zip_fallback() {
+        let mut buffer = Cursor::new(Vec::new());
+        {
+            let mut zip = ZipWriter::new(&mut buffer);
+            let opts = SimpleFileOptions::default().compression_method(CompressionMethod::Deflated);
+            zip.start_file("Work/Specs/arch.md", opts).unwrap();
+            zip.write_all(b"---\ntitle: \"Architecture\"\ntags: [\"design\", \"rust\"]\n---\n\n# Core\n")
+                .unwrap();
+            zip.finish().unwrap();
+        }
+        let snap = parse_zip_bytes(&buffer.into_inner()).unwrap();
+        assert_eq!(snap.notebooks.len(), 2);
+        assert_eq!(snap.notes.len(), 1);
+        assert_eq!(snap.notes[0].title, "Architecture");
+        assert_eq!(snap.notes[0].tags, vec!["design", "rust"]);
+        assert_eq!(snap.notes[0].body, "# Core\n");
     }
 }
